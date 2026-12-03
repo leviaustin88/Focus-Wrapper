@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Host — utilities: formatting, time, hashing, identifiers
+   TABLESIDE — utilities: formatting, time, hashing, identifiers
    ========================================================================== */
 'use strict';
 

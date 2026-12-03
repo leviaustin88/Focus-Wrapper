@@ -2,7 +2,7 @@
    State, the service clock, the append-only ledger, and the demo night
    ========================================================================== */
 
-const KEY = 'host.v3';
+const KEY = 'tableside.v3';
 let S = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 

@@ -1,4 +1,4 @@
-# Host
+# TABLESIDE
 
 A phone-first tool for running a dining room: the book, the waitlist, the floor, seat-by-seat ordering and payment. A facade on LiQUID, in the Lilli Lab look.
 
@@ -58,7 +58,7 @@ Sources, newest ruling first. Nothing was invented where a source existed.
 | Noto Serif Display, Source Sans 3, IBM Plex Mono, Nothing You Could Do | Same | Display and titles; body; ids, counts and fields; one aside per page, upper right |
 | Black Pearl: `#0a0a0a`, sand `#c9b79a`, Cormorant Garamond 300 | LILLILAB-BUILD-PROMPT and `lilli-style.js` | The low-light register. Follows the device, or set it in the house |
 | Corner keys, sizes, margins, lotus glyph | Corner Keys Fibonacci, composition E; the CornerKeys component | The frame of every signed-in screen |
-| Sign-in door: ringed dot, place name between hairlines, one solid pill, one outlined | Lilli Brand Guidelines, SignInDoor | The first screen |
+| Sign-in door: ringed dot, name between hairlines, one solid pill, one outlined | Lilli Brand Guidelines, SignInDoor | The first screen |
 | Powered by LiQUID capsule, light and Black Pearl | QUID Brand Kit Rev. 04 | Door, house, guest payment screens. Linked to gotquid.com |
 | LILLI LAB wordmark, ink and nacre | QUID Brand Kit Rev. 04 | Once, in the house footer |
 | Lilli leaf | LLAB ROLL UP assets | The top-left key |
@@ -117,7 +117,7 @@ Types are `object.verb`, past tense.
 
 Both need Playwright and a built `index.html`.
 
-- `node tests/walkthrough.js` is a scripted click-through of both roles with 272 checks: key geometry, 44 px tap targets, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
+- `node tests/walkthrough.js` is a scripted click-through of both roles with 273 checks: key geometry, 44 px tap targets, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
 - `node tests/stress.js` is a random-tap run of 4,500 actions across three roles, auditing the chain, the ledger for personal data, and the frame for overflow.
 
 ## Working on it

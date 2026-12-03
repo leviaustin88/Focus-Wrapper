@@ -20,6 +20,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   };
   /* the door */
   await voice('door');
+  ok(await p.title() === 'TABLESIDE' && (await p.locator('.door .place').innerText()).trim() === 'TABLESIDE', 'the app is named TABLESIDE on the door and in the title');
   ok(await p.locator('.k-leaf').count() === 0, 'no corner keys before sign-in');
   ok(await p.locator('.door a.pwlink[href="https://gotquid.com"]').count() === 1, 'Powered by LiQUID on the door, linked to gotquid.com');
   await tap('[data-a=doorHow]'); await voice('how'); await tap('.sheet [data-a=closeSheet]');

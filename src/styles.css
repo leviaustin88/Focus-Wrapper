@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Host — Lilli Lab Design System v0.1, light register (pearlescent daylight).
+   TABLESIDE — Lilli Lab Design System v0.1, light register (pearlescent daylight).
    Low light is Black Pearl: the same material, redefined as tokens below.
    Spacing and the corner keys follow the Fibonacci set 8 13 21 34 55 89.
    ========================================================================== */
@@ -250,7 +250,8 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .door .ring i{width:21px;height:21px;border-radius:50%;background:var(--pearl);box-shadow:var(--pearl-sh)}
 .door .place{display:flex;align-items:center;gap:13px;width:100%;margin:34px 0 21px}
 .door .place::before,.door .place::after{content:'';flex:1;height:1px;background:var(--line2)}
-.door h1{margin-bottom:34px}
+.door h1{margin-bottom:13px}
+.door .venue{margin-bottom:34px;font-size:15px;color:var(--ink3)}
 .door .btn{width:100%;font:500 12px/1 var(--mono);letter-spacing:.24em;text-transform:uppercase}
 .door .btn+.btn{margin-top:13px;background:none;border-color:var(--line2)}
 .door .lines{margin:34px 0 8px;font:300 17px/1.6 var(--serif);color:var(--ink2)}
@@ -263,6 +264,7 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .foot{margin-top:55px;display:flex;flex-direction:column;align-items:center;gap:13px;text-align:center}
 .foot .lab{height:21px;width:auto}
 .foot .eyebrow{font-size:9.5px;color:var(--ink3)}
+.foot .app{font-size:11px;color:var(--eyebrow)}
 
 /* ---------- floor ---------- */
 .plan{margin:13px -8px 0;border-radius:22px;background:var(--glass);border:1px solid var(--glass-b);box-shadow:var(--glass-sh);padding:8px}

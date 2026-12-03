@@ -28,7 +28,7 @@ SCREENS.os = () => {
       <button data-a="resetDemo"><span class="lb"><b>Restart the night</b><span>Back to 7:07 PM with a fresh book</span></span>${I.chev}</button></div>
     <div class="gh"><span class="eyebrow">How identity works here</span><b>${QUID_RULES.length} rules</b></div>
     ${QUID_RULES.map(([t, d]) => `<div class="rule"><b>${t}</b>${d}</div>`).join('')}
-    <div class="foot">${powered()}${labMark()}<p class="eyebrow">Made in New York</p><p class="small">A sample venue. Nothing on this device is live.</p></div>
+    <div class="foot"><p class="eyebrow app">${APP}</p>${powered()}${labMark()}<p class="eyebrow">Made in New York</p><p class="small">A sample venue. Nothing on this device is live.</p></div>
   </div>`, { back: ['Back', 'osBack'] });
 };
 

@@ -3,6 +3,7 @@
    Everything here is sample data. No name, id or place below is in any Lilli register.
    ========================================================================== */
 
+const APP = 'TABLESIDE';
 const VENUE = { tenant: 'tnt_sample', node: 'NODE-HOS-000', name: 'Sample House', place: 'plc_house', service: 'Dinner' };
 const ROOM_LIST = [
   { id: 'dining', place: 'plc_dining', name: 'Dining Room', vb: [100, 112], bar: 'Kitchen' },
