@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Icons and brand marks (inline SVG, thin line to match the Lilli hairline style)
+   Line icons (1.4 stroke) and the brand layer.
+   Brand marks are the approved files, embedded untouched by build.mjs as BRAND.*. Nothing is redrawn here.
    ========================================================================== */
 const I = {
   back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -44,30 +45,10 @@ const I = {
   user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.500" r="3.800"/><path d="M4.500 20.500c1-4 4-6 7.500-6s6.500 2 7.500 6"/></svg>',
 };
 
-/* The LILLI wordmark, redrawn from the brand PNG ("Lilli Multicolor"): five monoline strokes, L I L L I,
-   each with one rounded corner, set very wide, in the mint → cyan → violet → magenta spectrum.            */
-function wordmark(cls = '', mono = false) {
-  const L = x => `M${x} 6V65a35 35 0 0 0 35 35H${x + 70}`;
-  const Ig = x => `M${x} 6V65a35 35 0 0 0 35 35h2`;
-  const d = [L(6), Ig(196), L(353), L(543), Ig(733)].join('');
-  return `<svg class="wordmark ${cls}" viewBox="0 0 776 106" role="img" aria-label="LILLI">
-    <path d="${d}" fill="none" stroke="${mono ? 'currentColor' : 'url(#lilli-spectrum)'}" stroke-width="11" stroke-linecap="butt" stroke-linejoin="round"/></svg>`;
-}
+/* The Wise Lotus glyph, as published in the CornerKeys component. */
+const LOTUS = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5.5c-3.6 4.4-3.6 10.6 0 16 3.6-5.4 3.6-11.6 0-16z"/><path d="M16 21.5c-5.6-.6-9.4-4.6-9.8-10 3.8.7 7.4 4.6 9.8 10z"/><path d="M16 21.5c5.6-.6 9.4-4.6 9.8-10-3.8.7-7.4 4.6-9.8 10z"/><path d="M16 22.6c-5 1.5-10.4.2-13.4-3.3 4.5-.8 9.4.6 13.4 3.3z"/><path d="M16 22.6c5 1.5 10.4.2 13.4-3.3-4.5-.8-9.4.6-13.4 3.3z"/><path d="M5 26.6c3.6-1.3 7.6-1.3 11 0s7.4 1.3 11 0" opacity=".7"/></svg>';
 
-/* Gradient definitions shared by every inline SVG on the page. */
-const SVG_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <linearGradient id="lilli-spectrum" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="776" y2="0">
-    <stop offset="0" stop-color="#4DFFA6"/><stop offset=".12" stop-color="#63FFB8"/><stop offset=".27" stop-color="#49EDBC"/>
-    <stop offset=".46" stop-color="#2DEFDC"/><stop offset=".56" stop-color="#45F4FF"/><stop offset=".71" stop-color="#AE90FF"/>
-    <stop offset=".8" stop-color="#F95CF6"/><stop offset=".95" stop-color="#FF22FF"/>
-  </linearGradient>
-  <linearGradient id="spec" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#4DFFA6"/><stop offset=".45" stop-color="#2DEFDC"/><stop offset=".75" stop-color="#AE90FF"/><stop offset="1" stop-color="#FF22FF"/>
-  </linearGradient>
-</defs></svg>`;
-
-/* QUID seal: a spectrum hexagon for a verified QUID, a dashed outline for a provisional identity. */
-function seal(g, size = 16) {
-  if (g && g.quid) return `<svg class="seal" style="width:${size}px;height:${size}px" viewBox="0 0 24 24" aria-label="QUID verified"><path d="M12 2.800l7.900 4.600v9.200L12 21.200l-7.900-4.600V7.400z" fill="none" stroke="url(#spec)" stroke-width="2.200"/><path d="M8.400 12.300l2.500 2.500 4.800-5.200" fill="none" stroke="url(#spec)" stroke-width="2.200"/></svg>`;
-  return `<svg class="seal prov" style="width:${size}px;height:${size}px" viewBox="0 0 24 24" aria-label="Provisional identity"><path d="M12 2.800l7.900 4.600v9.200L12 21.200l-7.900-4.600V7.400z" fill="none" stroke="currentColor" stroke-width="1.600" stroke-dasharray="3 2.600"/></svg>`;
-}
+/* Powered by LiQUID: the official capsule, light or Black Pearl, linked to gotquid.com. Presence is not optional. */
+const powered = () => `<a class="pwlink" href="https://gotquid.com" target="_blank" rel="noopener" aria-label="Powered by LiQUID">
+  <img class="pwimg pw-day" src="${BRAND.poweredLight}" alt="Powered by LiQUID"><img class="pwimg pw-pearl" src="${BRAND.poweredPearl}" alt=""></a>`;
+const labMark = () => `<img class="lab pw-day" src="${BRAND.labInk}" alt="Lilli Lab"><img class="lab pw-pearl" src="${BRAND.labNacre}" alt="">`;

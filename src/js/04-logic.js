@@ -49,7 +49,8 @@ const LIVE = ['booked', 'confirmed', 'arrived', 'seated'];
 const UPCOMING = ['booked', 'confirmed'];
 const isLate = r => UPCOMING.includes(r.status) && now() > r.at + 10 * MIN;
 const resStatus = r => UPCOMING.includes(r.status) && isLate(r) ? 'late' : r.status;
-const STATUS_LABEL = { booked: 'Booked', confirmed: 'Confirmed', late: 'Late', arrived: 'At the door', seated: 'Seated', finished: 'Finished', cancelled: 'Cancelled', noshow: 'No-show' };
+const STATUS_LABEL = { booked: 'Booked', confirmed: 'Confirmed', late: 'Late', arrived: 'At the door', seated: 'Seated', finished: 'Finished', cancelled: 'Cancelled', noshow: 'Missed' };
+const STATUS_TONE = { booked: 'dashed', confirmed: '', late: 'amber', arrived: 'signal', seated: 'sage', finished: '', cancelled: '', noshow: 'coral' };
 const resOn = key => S.res.filter(r => dayKey(r.at) === key);
 const todayKey = () => dayKey(now());
 const nextRes = id => S.res.filter(r => r.table === id && dayKey(r.at) === todayKey() && ['booked', 'confirmed', 'arrived'].includes(r.status)).sort((a, b) => a.at - b.at)[0] || null;
@@ -167,16 +168,18 @@ function quoteWait(party) {
 
 /* ---------- guests ---------- */
 const digits = s => String(s || '').replace(/\D/g, '');
+const gid = g => g.quid || g.anon;
 function findGuests(q) {
   q = q.trim().toLowerCase();
   if (!q) return [];
   const qd = digits(q);
-  return S.guests.filter(g => g.name.toLowerCase().includes(q) || (qd.length >= 3 && (digits(g.phone).includes(qd) || (g.quid && g.quid.includes(qd)))));
+  return S.guests.filter(g => g.name.toLowerCase().includes(q) || (qd.length >= 3 && (digits(g.phone).includes(qd) || gid(g).includes(qd))));
 }
-const guestByQuid = q => S.guests.find(g => g.quid === q || (g.aliases || []).includes(q)) || null;
-const dupesOf = g => S.guests.filter(x => x.pid !== g.pid && digits(x.phone) && digits(x.phone) === digits(g.phone));
+const guestByQuid = q => S.guests.find(g => g.quid === q) || null;
 const favItems = g => Object.entries(g.fav || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => ({ item: ITEMS[k], n })).filter(x => x.item);
 const guestTonight = g => S.res.find(r => r.pid === g.pid && dayKey(r.at) === todayKey() && LIVE.includes(r.status)) || null;
+/* Blank means nobody looked. Missing means somebody did. */
+const allergyState = g => g.allergies.length ? 'some' : g.asked ? 'none' : g.quid && !g.shares.includes('allergies') ? 'unshared' : 'blank';
 
 function shiftStats() {
   const key = todayKey(), closed = S.checks.filter(c => c.status === 'closed' && dayKey(c.closed) === key), open = S.checks.filter(c => c.status === 'open');
@@ -191,3 +194,37 @@ function shiftStats() {
     seatsFree: sum(TABLE_LIST.filter(t => !openFor(t.id) && !S.dirty[t.id]), t => t.cap), seats: sum(TABLE_LIST, t => t.cap),
   };
 }
+
+/* slots tonight that take more covers than the kitchen's pace */
+const overPace = dayMs => pacing(dayMs).filter(p => p.covers > S.settings.pace);
+
+/* ---------- LILLI: answers read straight from tonight's book. No model is called. ---------- */
+const ASK = {
+  next: { q: 'Who is next', a() {
+    const n = now(), out = [];
+    S.res.filter(r => r.status === 'arrived').sort((a, b) => a.arrivedAt - b.arrivedAt).forEach(r => out.push([`${guestName(r.pid)}, party of ${r.party}`, `At the door ${fmtDur((n - r.arrivedAt) / MIN)}${r.table ? ' · table ' + r.table : ''}`, 'OBSERVED']));
+    S.wait.filter(w => ['waiting', 'notified'].includes(w.status)).sort((a, b) => a.joined - b.joined).forEach(w => out.push([`${guestName(w.pid)}, party of ${w.party}`, `Waiting ${fmtDur((n - w.joined) / MIN)} of ${w.quote} quoted`, 'OBSERVED']));
+    S.res.filter(r => UPCOMING.includes(r.status) && dayKey(r.at) === todayKey() && r.at > n && r.at - n < 45 * MIN).sort((a, b) => a.at - b.at).forEach(r => out.push([`${guestName(r.pid)}, party of ${r.party}`, `Booked ${fmtTime(r.at)}${r.table ? ' · table ' + r.table : ' · no table yet'}`, 'COMMITTED']));
+    return out.length ? out.slice(0, 6) : [['No one', 'Nobody at the door, and nothing booked in the next 45 minutes', 'OBSERVED']];
+  } },
+  wait: { q: 'How long is the wait', a: () => [2, 4, 6].map(p => { const m = quoteWait(p); return [m ? `${m} minutes for ${p}` : `A table for ${p} is free now`, 'From open checks, resets and the next bookings', m ? 'FORECAST' : 'OBSERVED']; }) },
+  late: { q: 'Who is late', a() {
+    const n = now(), l = S.res.filter(isLate).sort((a, b) => a.at - b.at);
+    return l.length ? l.map(r => [`${guestName(r.pid)}, party of ${r.party}`, `Booked ${fmtTime(r.at)} · ${fmtDur((n - r.at) / MIN)} late${r.table ? ' · holding table ' + r.table : ''}`, 'OBSERVED']) : [['No one', 'Every booking so far has arrived', 'OBSERVED']];
+  } },
+  allergy: { q: 'Any allergies on the floor', a() {
+    const out = [];
+    S.checks.filter(c => c.status === 'open').forEach(c => {
+      const pids = new Set(Object.values(c.seatPid || {})); if (c.pid) pids.add(c.pid);
+      pids.forEach(pid => { const g = guestOf(pid); if (!g) return; const st = allergyState(g);
+        if (st === 'some') out.push([`Table ${c.table} · ${g.allergies.join(', ').toLowerCase()}`, `${g.name} · stated by ${g.asked ? g.asked.by : 'the guest'}`, 'OBSERVED']); });
+    });
+    const blank = S.checks.filter(c => c.status === 'open' && !Object.values(c.seatPid || {}).some(pid => { const g = guestOf(pid); return g && ['some', 'none'].includes(allergyState(g)); })).length;
+    if (blank) out.push([`${plural(blank, 'table')} not asked`, 'Blank is not the same as none', 'OBSERVED']);
+    return out.length ? out : [['None stated', 'Every seated guest has been asked', 'OBSERVED']];
+  } },
+  pace: { q: 'Where is the night tight', a() {
+    const o = overPace(now()), n = now(), up = o.filter(p => p.at + 15 * MIN > n);
+    return up.length ? up.map(p => [`${fmtTime(p.at)} · ${p.covers} covers`, `Over the pace of ${S.settings.pace} per 15 minutes`, 'COMMITTED']) : [['Nowhere', `No slot ahead is over ${S.settings.pace} covers`, 'COMMITTED']];
+  } },
+};

@@ -1,81 +1,64 @@
 /* ==========================================================================
-   Guests: the guest book and the profile, built around the QUID
+   Guests: the guest book and the person record.
+   Linking is always the person's act. This app never matches two records by phone, device or name,
+   and it never shows where else a person is known.
    ========================================================================== */
 
 function guestRow(g) {
   const r = guestTonight(g);
-  const sub = r ? `${fmtTime(r.at)} · ${plural(r.party, 'guest')} · ${r.table ? 'Table ' + r.table : 'no table yet'}` : g.visits ? `${plural(g.visits, 'visit')} · last ${fmtDay(g.last)}` : 'First visit';
-  return `<button class="g-row" data-a="guestOpen" data-p="${g.pid}">${avatar(g.name, 'sm')}
-    <span class="gb"><b>${gname(g)}</b><span>${sub}</span><span class="res-f">${guestFlags(g)}</span></span>
-    <span class="ge">${g.visits ? g.visits + '×' : ''}<br>${g.spend ? money0(g.spend) : ''}</span></button>`;
+  const meta = r ? `${fmtTime(r.at)} · party of ${r.party} · ${r.table ? 'table ' + r.table : 'no table yet'}` : g.visits ? `${plural(g.visits, 'visit')} · last ${fmtDM(g.last)}` : 'First visit';
+  return `<div class="row"><button class="row-main" data-a="guestOpen" data-p="${g.pid}"><span class="b"><span class="name">${gname(g)}</span><span class="meta">${meta}</span>
+    <span class="flags">${algPills(g)}${g.tags.includes('VIP') ? pill('VIP') : ''}</span></span></button></div>`;
 }
 TABS.guests = () => {
-  const f = ui.gFilter, q = ui.gq.trim();
-  let list = q ? findGuests(q) : S.guests.slice();
-  if (!q) {
-    if (f === 'tonight') list = list.filter(g => guestTonight(g) || S.wait.some(w => w.pid === g.pid && ['waiting', 'notified'].includes(w.status)));
-    if (f === 'quid') list = list.filter(g => g.quid);
-    if (f === 'prov') list = list.filter(g => !g.quid);
-    if (f === 'vip') list = list.filter(g => g.tags.includes('VIP') || g.member);
-  }
-  list.sort((a, b) => a.name.localeCompare(b.name));
+  const q = ui.gq.trim(), byName = (a, b) => a.name.localeCompare(b.name);
+  const tonight = S.guests.filter(g => guestTonight(g) || S.wait.some(w => w.pid === g.pid && ['waiting', 'notified'].includes(w.status))).sort(byName);
+  const hits = q ? findGuests(q).sort(byName) : [];
   const nq = S.guests.filter(g => g.quid).length;
-  return mainHdr('Guests', `${S.guests.length} guests · ${nq} QUID`) + `
-  <div class="searchrow">
-    <input class="field" data-in="gq" data-focus="gq" placeholder="Name, phone or QUID" value="${esc(ui.gq)}" autocomplete="off" enterkeyhint="search">
-    <button class="btn sq" style="height:46px;min-height:46px;width:46px" data-a="quidOpen" data-mode="find" aria-label="Enter a QUID">${I.scan}</button>
-  </div>
-  <div class="hscroll filters" data-scroll="gf">${[['tonight', 'Tonight'], ['all', 'Everyone'], ['quid', 'QUID'], ['prov', 'Provisional'], ['vip', 'VIP & members']].map(([k, l]) => `<button class="chip" data-a="gFilter" data-f="${k}" aria-pressed="${!q && f === k}">${l}</button>`).join('')}</div>
-  <div class="scroll" data-scroll="main" style="padding-bottom:20px">
-    ${list.map(guestRow).join('') || `<div class="empty"><b>No one by that name.</b>Try a phone number, or enter their QUID.</div>`}
-  </div>`;
+  return page(`<div class="scroll" data-scroll="main">
+    ${head(`${esc(VENUE.name)} · Guest book`, 'Guests', { asof: false, sub: `<span class="asof">${S.guests.length} people · ${nq} with a QUID</span>` })}
+    <div class="search"><input class="field" data-in="gq" data-focus="gq" placeholder="Name, phone or QUID" value="${esc(ui.gq)}" autocomplete="off" enterkeyhint="search">
+      <button class="ib" data-a="quidOpen" data-mode="find" aria-label="Enter a QUID">${I.scan}</button></div>
+    ${q ? `<div class="gh"><span class="eyebrow">Found</span><b>${hits.length}</b></div>${hits.map(guestRow).join('') || `<div class="empty"><b>No one by that name</b>Try a phone number, or enter their QUID.</div>`}`
+      : `<div class="gh"><span class="eyebrow">Tonight</span><b>${tonight.length}</b></div>${tonight.map(guestRow).join('')}
+         <div class="gh"><span class="eyebrow">Everyone</span><b>${S.guests.length}</b></div>${S.guests.slice().sort(byName).map(guestRow).join('')}`}
+  </div>`);
 };
 
 SCREENS.guest = () => {
   const g = guestOf(ui.guestPid);
   if (!g) { ui.screen = 'main'; return SCREENS.main(); }
-  const r = guestTonight(g), favs = favItems(g), dupes = dupesOf(g), avg = g.visits ? g.spend / g.visits : 0;
-  const upcoming = S.res.filter(x => x.pid === g.pid && UPCOMING.includes(x.status) && dayKey(x.at) !== todayKey() && x.at > now()).sort((a, b) => a.at - b.at);
-  const stated = [...g.allergies.map(a => `<span class="alg">${I.warn}${esc(a)}</span>`), ...g.diet.map(d => `<span class="tagc">${esc(d)}</span>`), ...g.seating.map(s => `<span class="tagc">${SEATING_NAME[s]} table</span>`)].join('');
-  const quidCard = g.quid
-    ? `<div class="card spec quid"><div class="eyebrow gold" style="display:flex;justify-content:space-between"><span>QUID · Verified</span><span>Scheme v${g.quid[0]}</span></div>
-        <div class="digits">${quidFmt(g.quid)} ${seal(g, 18)}</div>
-        <p>One identity across every Lilli place. Preferences travel with the person, not with the venue.</p>
-        ${g.known.length ? `<p style="margin-top:8px">Also known at <b style="color:var(--ink-2);font-weight:500">${g.known.map(esc).join(' · ')}</b></p>` : ''}
-        <p class="mono" style="font-size:10.500px;margin-top:8px;letter-spacing:.04em">${g.pid}${g.aliases.length ? ' · ' + plural(g.aliases.length, 'retired QUID') + ' still resolve' : ''}</p></div>`
-    : `<div class="card quid prov"><div class="eyebrow">Provisional identity</div>
-        <div class="digits">${g.pid}</div>
-        <p>No QUID on file. Their history is kept under a provisional identity and moves across, intact, the moment a QUID is presented.</p>
-        ${g.invite ? `<p style="margin-top:8px;color:var(--gold-soft)">Invitation issued ${fmtTime(g.invite.at)}. The email is held as a hash until it is accepted.</p>` : ''}
-        <div class="row2"><button class="btn sm grow primary" data-a="quidOpen" data-mode="identify" data-p="${g.pid}">${I.scan}Enter QUID</button>
-        ${g.invite ? `<button class="btn sm grow" data-a="inviteAccept" data-p="${g.pid}">Simulate accept</button>` : `<button class="btn sm grow" data-a="inviteOpen" data-p="${g.pid}">Invite to Lilli</button>`}</div></div>`;
-  return `
-  <header class="hdr">
-    <button class="ib" data-a="guestBack" aria-label="Back">${I.back}</button>
-    <div class="title"><h1>Guest</h1><p>${g.quid ? 'QUID ' + quidShort(g.quid) : 'Provisional'}${g.member ? ' · ' + esc(g.member.standing) : ''}</p></div>
-    <button class="ib" data-a="prefsOpen" data-p="${g.pid}" aria-label="Edit preferences">${I.edit}</button>
-  </header>
-  <div class="scroll" data-scroll="guest" style="padding-bottom:20px">
-    <div class="prof">${avatar(g.name, 'lg')}<h2>${esc(g.name)}</h2><div class="sub">${esc(g.phone)}${g.member ? ' · ' + esc(g.member.role) : ''}</div>
-      <div class="res-f" style="justify-content:center;margin-top:12px">${guestFlags(g, { full: 1 })}</div></div>
-    ${quidCard}
-    <div class="statgrid">
-      <div class="card"><div class="stat gold"><b>${g.visits}</b><span>Visits</span></div></div>
-      <div class="card"><div class="stat"><b>${g.spend ? money0(g.spend) : '—'}</b><span>Spend</span></div></div>
-      <div class="card"><div class="stat"><b>${avg ? money0(avg) : '—'}</b><span>Per visit</span></div></div>
-      <div class="card"><div class="stat"><b style="font-size:15px;line-height:22px">${g.last ? `${new Date(g.last).getDate()} ${MO[new Date(g.last).getMonth()]}` : '—'}</b><span>Last here</span></div></div>
+  const r = guestTonight(g), favs = favItems(g), n = now();
+  const upcoming = S.res.filter(x => x.pid === g.pid && UPCOMING.includes(x.status) && dayKey(x.at) !== todayKey() && x.at > n).sort((a, b) => a.at - b.at);
+  const reads = S.access.filter(a => a.pid === g.pid).slice().reverse();
+  const f = (label, v, col) => `<div class="f"><span class="eyebrow">${label}</span><span class="v ${col ? 'col' : ''}">${v}</span></div>`;
+  const list = (arr, map = x => x) => arr.length ? arr.map(x => `<span>${esc(map(x))}</span>`).join('<span class="muted">·</span>') : `<span class="blank">${g.quid ? 'Nothing shared' : 'Not asked'}</span>`;
+  const idv = g.quid
+    ? `${quidLine(g)}<span class="small">Person · 16 digits · check digit valid</span>`
+    : `<span><span class="anon-tag">ANON</span> ${quidLine(g)}</span><span class="small">Merges forward on the person’s act. Expires if never claimed.</span>
+       ${g.invite ? `<span class="small">Invitation issued ${fmtTime(g.invite.at)}. The address is held as a hash.</span>` : ''}
+       <span class="links"><button class="link" data-a="quidOpen" data-mode="identify" data-p="${g.pid}">Enter their QUID</button>${g.invite ? `<button class="link" data-a="inviteAccept" data-p="${g.pid}">Simulate accept</button>` : `<button class="link" data-a="inviteOpen" data-p="${g.pid}">Invite</button>`}</span>`;
+  return page(`<div class="scroll" data-scroll="main">
+    ${head(g.visits ? `Guest · ${plural(g.visits, 'visit')}` : 'Guest · first visit', esc(g.name), { asof: false, sub: g.tags.map(t => pill(esc(t))).join('') })}
+    ${(g.merged || []).map((m, i) => `<div class="callout quiet" style="margin-bottom:21px">An anon record for <b>${esc(m.snap.name)}</b> merged forward when they presented this QUID. Nothing was deleted. <button class="link" style="min-height:34px" data-a="unmerge" data-p="${g.pid}" data-i="${i}">Undo</button></div>`).join('')}
+    <div class="kv">
+      ${f(g.quid ? 'QUID' : 'Identity', idv, 1)}
+      ${r ? f('Tonight', `<button class="link" data-a="resOpen" data-id="${r.id}">${fmtTime(r.at)} · party of ${r.party} · ${r.table ? 'table ' + r.table : 'no table yet'}</button>`) : ''}
+      ${f('Allergies', allergyField(g))}
+      ${f('Diet', list(g.diet))}
+      ${f('Seating', list(g.seating, z => SEATING_NAME[z]))}
+      ${f('Orders', favs.length ? favs.map(x => `<span>${esc(x.item.n)} <span class="mono muted">×${x.n}</span></span>`).join('<span class="muted">·</span>') + `<span style="width:100%;margin-top:3px">${tag('OBSERVED')}</span>` : `<span class="blank">No orders yet</span>`)}
+      ${f('Phone', g.phone ? `<span class="mono">${esc(g.phone)}</span>` : `<span class="blank">Not recorded</span>`)}
     </div>
-    ${r ? `<div class="mini left"><span class="n">§</span> Tonight</div><button class="pick" style="margin:0 14px;width:calc(100% - 28px)" data-a="resOpen" data-id="${r.id}"><span class="rk">${r.table || '—'}</span><span class="pb2"><b>${fmtTime(r.at)} · ${plural(r.party, 'guest')}</b><span>${r.occasion ? '✦ ' + esc(r.occasion) + ' · ' : ''}${r.table ? 'Table ' + r.table : 'No table yet'}</span></span>${pill(resStatus(r))}</button>` : ''}
-    ${dupes.map(d => `<div class="banner amber" style="margin:12px 14px 0">${I.guests}<span><b>${esc(d.name)}</b> has the same phone number. Probably the same person.</span><button class="btn sm" data-a="merge" data-keep="${g.pid}" data-drop="${d.pid}">Merge</button></div>`).join('')}
-    ${(g.merged || []).map((m, i) => `<div class="banner" style="margin:12px 14px 0">${I.chain}<span>Merged with <b>${esc(m.snap.name)}</b>. Nothing was deleted, so it can be undone.</span><button class="btn sm" data-a="unmerge" data-p="${g.pid}" data-i="${i}">Undo</button></div>`).join('')}
-    <div class="mini left"><span class="n">§</span> Preference</div>
-    <div class="card kv"><h3>Stated <small>What they tell us</small></h3>
-      <div class="res-f" style="margin:0">${stated || '<span class="muted" style="font-size:13.500px">Nothing on file yet.</span>'}</div></div>
-    <div class="card kv"><h3>Revealed <small>What they order</small></h3>
-      ${favs.map(f => `<div class="fav"><span>${esc(f.item.n)}</span><span class="num">${f.n}×</span></div>`).join('') || '<p class="muted">Builds from their first order.</p>'}</div>
-    <div class="card kv"><h3>Notes</h3><textarea class="field" rows="2" data-in="gNotes" placeholder="What should the floor know?">${esc(g.notes)}</textarea></div>
-    ${upcoming.length ? `<div class="mini left"><span class="n">§</span> Booked ahead</div>${upcoming.map(x => `<button class="pick" style="margin:0 14px 8px;width:calc(100% - 28px)" data-a="resOpen" data-id="${x.id}"><span class="rk">${x.table || '—'}</span><span class="pb2"><b>${fmtDay(x.at)} · ${fmtTime(x.at)}</b><span>${plural(x.party, 'guest')}</span></span>${pill(x.status)}</button>`).join('')}` : ''}
-    ${g.history.length ? `<div class="mini left"><span class="n">§</span> History</div><div class="card kv">${g.history.map(h => `<div class="fav"><span><b style="font-weight:500">${fmtDay(h.at)}</b> <span class="muted">· table ${h.table} · ${h.party}</span><br><span class="muted" style="font-size:12.500px">${h.items.map(esc).join(', ')}</span></span><span class="num">${money0(h.total)}</span></div>`).join('')}</div>` : ''}
-  </div>
-  <div class="dock"><button class="btn grow" data-a="textOpen" data-p="${g.pid}">${I.msg}Text</button><button class="btn primary grow" data-a="nrStart" data-p="${g.pid}">Book a table</button></div>`;
+    <p class="small" style="margin-top:13px">${g.quid ? 'Stated by the guest and shared for dining. They can see it, change it, or take it back.' : 'Held by this venue alone. It moves to the person the moment they claim it.'}</p>
+    <div class="links"><button class="link" data-a="prefsOpen" data-p="${g.pid}">Edit what they told us</button><button class="link" data-a="textOpen" data-p="${g.pid}">Text</button></div>
+    <div class="gh"><span class="eyebrow">Notes</span><b>this venue only</b></div>
+    <textarea class="field" style="margin-top:13px" rows="2" data-in="gNotes" placeholder="What should the floor know">${esc(g.notes)}</textarea>
+    ${upcoming.length ? `<div class="gh"><span class="eyebrow">Booked ahead</span><b>${upcoming.length}</b></div>${upcoming.map(x => `<div class="row"><button class="row-main" data-a="resOpen" data-id="${x.id}"><span class="t">${fmtT(x.at)[0]}<small>${fmtT(x.at)[1]}</small></span><span class="b"><span class="name">${fmtDay(x.at)}</span><span class="meta">Party of ${x.party} · ${x.table ? 'Table ' + x.table : 'no table yet'}</span><span class="flags">${x.status === 'booked' ? pill('Not confirmed', 'dashed') : stPill(x.status)}</span></span></button></div>`).join('')}` : ''}
+    ${g.history.length ? `<div class="gh"><span class="eyebrow">Visits</span><b>${plural(g.visits, 'visit')}</b></div><div class="kv">${g.history.map(h => f(fmtDM(h.at), `<span>Party of ${h.party} · table ${h.table}</span><span class="small">${h.items.map(esc).join(', ')}</span>`, 1)).join('')}</div>` : ''}
+    <div class="gh"><span class="eyebrow">Access log</span><b>${plural(reads.length, 'read')}</b></div>
+    <div class="kv">${reads.slice(0, 5).map(a => f(fmtTime(a.at), `<span>${esc(a.name)} · ${esc(a.purpose)}</span>`)).join('')}</div>
+    <p class="small" style="margin-top:13px">Every read of this record is written down. ${esc(firstName(g.name))} can ask to see who looked, and why.</p>
+  </div>`, { back: [ui.guestFrom === 'order' || ui.guestFrom === 'check' ? 'Table' : ui.guestFrom === 'main' && ui.tab !== 'guests' ? ui.tab : 'Guests', 'guestBack'],
+    mid: `<button class="btn primary" data-a="nrStart" data-p="${g.pid}">Book a table</button>` });
 };

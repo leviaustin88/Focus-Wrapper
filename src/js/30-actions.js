@@ -2,49 +2,59 @@
    Domain operations (what changes and what the ledger records) and UI actions
    ========================================================================== */
 
-/* ---------- people ---------- */
+/* ---------- people ----------
+   Linking is always the person's act. Nothing here matches two records by phone, device or name. */
 function blankGuest(o) {
-  return { pid: '', quid: null, aliases: [], name: '', phone: '', email: '', tags: ['First visit'], allergies: [], diet: [], seating: [], notes: '', visits: 0, spend: 0, last: null, fav: {}, known: [], member: null, history: [], merged: [], invite: null, ...o };
+  return { pid: '', quid: null, anon: null, name: '', phone: '', tags: [], allergies: [], diet: [], seating: [], asked: null, shares: [], notes: '', visits: 0, last: null, fav: {}, history: [], merged: [], invite: null, ...o };
 }
+/* someone with no QUID: an anon record, held by this venue until the person claims it */
 function addGuest(name, phone) {
-  const g = blankGuest({ pid: 'prov_' + sha256('prov:' + name + phone + Date.now()).slice(0, 10), name, phone: phone || '' });
+  const anon = anonDemo(Math.random), g = blankGuest({ pid: actorIdFor(anon), anon, name, phone: phone || '' });
   S.guests.push(g);
   return g;
 }
+/* what a person shares for dining, and nothing else */
+function sharedFrom(p) {
+  const has = k => p.shares.includes(k);
+  return { allergies: has('allergies') ? [...p.allergies] : [], diet: has('diet') ? [...p.diet] : [], seating: has('seating') ? [...p.seating] : [], shares: [...p.shares], asked: has('allergies') ? { at: now(), by: 'the guest' } : null };
+}
 /* A QUID was presented. Find the person, bringing them into this venue's guest book if they are new here. */
-function resolveQuid(q) {
-  let g = guestByQuid(q);
-  if (g) return { g, how: 'book' };
-  const p = DIRECTORY[q];
-  g = blankGuest(p ? { pid: p.pid, quid: q, name: p.name, allergies: [...p.allergies], diet: [...p.diet], seating: [...p.seating], known: [...p.known] }
-    : { pid: personIdFor(q), quid: q, name: 'Guest ' + q.slice(-4) });
-  S.guests.push(g);
-  if (p && (g.allergies.length || g.diet.length || g.seating.length)) emit('preference.captured', { person: g.pid, payload: { kind: 'stated', source: 'quid', allergies: g.allergies, diet: g.diet, seating: g.seating } });
-  return { g, how: p ? 'directory' : 'idlayer' };
+function resolveQuid(q, purpose) {
+  let g = guestByQuid(q), how = 'book';
+  if (!g) {
+    const p = DIRECTORY[q];
+    g = blankGuest(p ? { pid: p.pid, quid: q, name: p.name, ...sharedFrom(p) } : { pid: actorIdFor(q), quid: q, name: 'Unnamed guest' });
+    S.guests.push(g);
+    how = p ? 'directory' : 'idlayer';
+    if (p && p.shares.length) emit('preference.captured', { actor: g.pid, payload: { kind: 'stated', source: 'quid', shared: p.shares, allergies: g.allergies, diet: g.diet, seating: g.seating } });
+  }
+  logRead(g.pid, purpose || 'QUID presented');
+  return { g, how };
 }
 function repoint(oldPid, newPid) {
   S.res.forEach(r => { if (r.pid === oldPid) r.pid = newPid; });
   S.wait.forEach(w => { if (w.pid === oldPid) w.pid = newPid; });
   S.checks.forEach(c => { if (c.pid === oldPid) c.pid = newPid; Object.keys(c.seatPid || {}).forEach(k => { if (c.seatPid[k] === oldPid) c.seatPid[k] = newPid; }); });
+  S.access.forEach(a => { if (a.pid === oldPid) a.pid = newPid; });
   if (ui.guestPid === oldPid) ui.guestPid = newPid;
   if (ui.nr && ui.nr.pid === oldPid) ui.nr.pid = newPid;
 }
-function mergeGuests(keep, drop, reason) {
+/* An anon record merges forward into the person who claimed it. Reversible: nothing is deleted. */
+function mergeForward(keep, drop) {
   const snap = JSON.parse(JSON.stringify(drop));
-  const moved = { res: S.res.filter(r => r.pid === drop.pid).map(r => r.id), wait: S.wait.filter(w => w.pid === drop.pid).map(w => w.id), checks: S.checks.filter(c => c.pid === drop.pid).map(c => c.id) };
-  const before = { visits: keep.visits, spend: keep.spend, last: keep.last, allergies: [...keep.allergies], notes: keep.notes, fav: { ...keep.fav }, history: keep.history.slice(), tags: [...keep.tags] };
+  const moved = { res: S.res.filter(r => r.pid === drop.pid).map(r => r.id), wait: S.wait.filter(w => w.pid === drop.pid).map(w => w.id), checks: S.checks.filter(c => c.pid === drop.pid).map(c => c.id), access: S.access.filter(a => a.pid === drop.pid).length };
+  const before = { visits: keep.visits, last: keep.last, allergies: [...keep.allergies], asked: keep.asked, notes: keep.notes, fav: { ...keep.fav }, history: keep.history.slice(), tags: [...keep.tags] };
   repoint(drop.pid, keep.pid);
-  keep.visits += drop.visits; keep.spend += drop.spend; keep.last = Math.max(keep.last || 0, drop.last || 0) || null;
+  keep.visits += drop.visits; keep.last = Math.max(keep.last || 0, drop.last || 0) || null;
   keep.allergies = [...new Set([...keep.allergies, ...drop.allergies])];
+  if (!keep.asked && drop.asked) keep.asked = drop.asked;
   keep.history = [...keep.history, ...drop.history].sort((a, b) => b.at - a.at);
   if (drop.notes && !keep.notes.includes(drop.notes)) keep.notes = [keep.notes, drop.notes].filter(Boolean).join(' ');
   Object.entries(drop.fav).forEach(([k, n]) => keep.fav[k] = (keep.fav[k] || 0) + n);
-  if (keep.visits) keep.tags = keep.tags.filter(t => t !== 'First visit');
   S.guests = S.guests.filter(x => x !== drop);
-  const ev = emit('person.merged', { person: keep.pid, payload: { kept: keep.pid, merged: drop.pid, reason } });
+  const ev = emit('person.merged', { actor: keep.pid, payload: { kept: keep.pid, merged: drop.pid, reason: 'person presented their QUID' } });
   keep.merged.push({ snap, moved, before, ev });
 }
-/* person.merged "must be reversible": put both records back exactly as they were */
 function unmergeGuest(keep, i) {
   const m = keep.merged[i];
   S.guests.push(m.snap);
@@ -55,27 +65,29 @@ function unmergeGuest(keep, i) {
   reverseEvent(m.ev, 'merge undone');
   keep.merged.splice(i, 1);
 }
-/* A provisional guest presents a QUID: their identity becomes real and everything they did here moves with it. */
-function identify(prov, q) {
+/* The guest behind an anon record presents their QUID. Their act: the record becomes theirs and everything moves with it. */
+function identify(anonG, q) {
   const existing = guestByQuid(q);
-  if (existing && existing.pid !== prov.pid) { mergeGuests(existing, prov, 'same person, QUID presented'); return existing; }
-  const p = DIRECTORY[q], oldPid = prov.pid, newPid = p ? p.pid : personIdFor(q);
-  prov.quid = q; prov.pid = newPid;
+  if (existing && existing.pid !== anonG.pid) { mergeForward(existing, anonG); logRead(existing.pid, 'QUID presented'); return existing; }
+  const p = DIRECTORY[q], oldPid = anonG.pid, newPid = p ? p.pid : actorIdFor(q);
+  anonG.quid = q; anonG.anon = null; anonG.pid = newPid; anonG.invite = null;
   repoint(oldPid, newPid);
   if (p) {
-    prov.allergies = [...new Set([...prov.allergies, ...p.allergies])]; prov.diet = [...new Set([...prov.diet, ...p.diet])];
-    prov.seating = [...new Set([...prov.seating, ...p.seating])]; prov.known = [...new Set([...prov.known, ...p.known])];
-  }
-  emit('person.identified', { person: newPid, payload: { from_provisional: oldPid, method: 'quid' } });
-  return prov;
+    const sh = sharedFrom(p);
+    anonG.allergies = [...new Set([...anonG.allergies, ...sh.allergies])]; anonG.diet = [...new Set([...anonG.diet, ...sh.diet])];
+    anonG.seating = [...new Set([...anonG.seating, ...sh.seating])]; anonG.shares = sh.shares; anonG.asked = sh.asked || anonG.asked;
+  } else anonG.shares = ['allergies', 'diet', 'seating'];
+  emit('person.identified', { actor: newPid, payload: { from_anon: oldPid, method: 'quid' } });
+  logRead(newPid, 'QUID presented');
+  return anonG;
 }
 
 /* ---------- reservations ---------- */
-const resPlace = r => ROOMS[r.table ? TABLES[r.table].room : 'canopy'].place;
+const resPlace = r => ROOMS[r.table ? TABLES[r.table].room : 'dining'].place;
 function doArrive(r) {
   const g = guestOf(r.pid);
   r.prev = r.status; r.status = 'arrived'; r.arrivedAt = now();
-  if (g && g.quid) emit('door.entered', { person: g.pid, place: resPlace(r), payload: { reservation: r.id, method: 'quid' } });
+  if (g && g.quid) emit('door.entered', { actor: g.pid, place: resPlace(r), payload: { reservation: r.id, method: 'quid' } });
 }
 function undoArrive(r) {
   const e = lastEvent('door.entered', x => x.payload.reservation === r.id);
@@ -94,11 +106,11 @@ function seatParty(o, tableId) {
   };
   S.checks.push(c);
   if (r) r.checkId = c.id;
-  if (g) emit('place.visited', { person: g.pid, place: tablePlace(tableId), thing: 'chk_' + c.id, payload: { party: guests, ...(r ? { reservation: r.id } : {}), ...(w ? { waitlist: w.id } : {}) } });
+  if (g) emit('place.visited', { actor: g.pid, place: tablePlace(tableId), thing: 'chk_' + c.id, payload: { party: guests, ...(r ? { reservation: r.id } : {}), ...(w ? { waitlist: w.id } : {}) } });
   return c;
 }
 function closeCheck(ch) {
-  const n = now(), tt = totals(ch), r = ch.resId && resById(ch.resId);
+  const n = now(), r = ch.resId && resById(ch.resId);
   ch.status = 'closed'; ch.closed = n; S.dirty[ch.table] = n;
   if (r) { r.status = 'finished'; r.doneAt = n; }
   emit('check.closed', { place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { covers: ch.guests, minutes: Math.round((n - ch.opened) / MIN) } });
@@ -110,9 +122,8 @@ function closeCheck(ch) {
     const seats = Object.entries(ch.seatPid || {}).filter(([, p]) => p === pid).map(([s]) => +s);
     const lines = ch.items.filter(l => seats.includes(l.seat) || (pid === ch.pid && l.seat === 0));
     lines.forEach(l => g.fav[l.iid] = (g.fav[l.iid] || 0) + l.qty);
-    g.tags = g.tags.filter(t => t !== 'First visit');
-    if (pid === ch.pid) { g.visits++; g.spend += tt.total; g.last = n; g.history.unshift({ at: n, party: ch.guests, table: ch.table, total: Math.round(tt.total), items: [...new Set(lines.map(l => l.name))].slice(0, 4) }); }
-    if (lines.length) emit('preference.captured', { person: pid, payload: { kind: 'revealed', source: 'order', items: [...new Set(lines.map(l => l.iid))] } });
+    if (pid === ch.pid) { g.visits++; g.last = n; g.history.unshift({ at: n, party: ch.guests, table: ch.table, items: [...new Set(lines.map(l => l.name))].slice(0, 4) }); }
+    if (lines.length) emit('preference.captured', { actor: pid, payload: { kind: 'revealed', source: 'order', items: [...new Set(lines.map(l => l.iid))] } });
   });
 }
 
@@ -129,7 +140,7 @@ function addLine(ch, iid, o = {}) {
 let lastAdd = null;
 function openOrder(ch) {
   ui.checkId = ch.id; ui.seat = 1; ui.course = 'auto'; ui.searching = false; ui.q = '';
-  ui.cat = ch.items.length ? 'hearth' : 'zero';
+  ui.cat = ch.items.length ? 'main' : 'zero';
   go('order');
 }
 const keyMs = key => new Date(key + 'T00:00:00').getTime();
@@ -137,35 +148,39 @@ const sheetId = d => d.id || (ui.sheet && ui.sheet.id);
 const tgl = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
 
 Object.assign(A, {
-  /* ----- sign in ----- */
-  pin(d) {
-    if (ui.pin.length >= 4) return;
-    buzz(); ui.pin += d.d; ui.pinErr = false;
-    if (ui.pin.length < 4) return render();
-    if (STAFF[ui.pin]) {
-      S.user = ui.pin; ui.pin = ''; ui.tab = STAFF[S.user].home;
-      emit('session.started', { person: me().pid, place: VENUE.place, payload: { kind: 'staff' } });
-      save(); go('main'); toast(`Good evening, ${firstName(me().name)}.`);
-      return;
-    }
-    ui.pinErr = true; render(); buzz(60);
-    setTimeout(() => { ui.pin = ''; render(); }, 450);
+  /* ----- the door ----- */
+  doorQuid() { ui.sheet = { type: 'passkey' }; render(); },
+  doorNone() { ui.sheet = { type: 'doorNone' }; render(); },
+  doorHow() { ui.sheet = { type: 'doorHow' }; render(); },
+  signin(d) {
+    if (!STAFF[d.id]) return;
+    S.user = d.id; ui.tab = me().home; ui.mineOnly = false;
+    emit('session.started', { actor: me().pid, place: VENUE.place, payload: { kind: 'staff', method: 'passkey', simulated: true } });
+    save(); go('main'); toast(`Good evening, ${esc(firstName(me().name))}.`);
   },
-  pinDel() { ui.pin = ui.pin.slice(0, -1); ui.pinErr = false; render(); },
-  signout() { if (S.user) emit('session.ended', { person: me().pid, payload: { kind: 'staff' } }); S.user = null; save(); ui.pin = ''; go('login'); },
+  signout() { if (S.user) emit('session.ended', { actor: me().pid, payload: { kind: 'staff' } }); S.user = null; save(); go('door'); },
   resetDemo() { ui.sheet = { type: 'confirmReset' }; render(); },
-  resetDemoGo() { const u = S.user; S = seed(); S.user = u; save(); ui.day = null; ui.checkId = null; ui.verify = null; go('main'); toast('A fresh night. It is 7:07 PM.'); },
+  resetDemoGo() { const u = S.user, look = S.settings.look; S = seed(); S.user = u; S.settings.look = look; save(); ui.day = null; ui.checkId = null; ui.verify = null; ui.tab = me().home; go('main'); toast('A fresh night. It is 7:07 PM.'); },
+
+  /* ----- the corner keys ----- */
+  os() { if (ui.screen === 'os') return A.osBack(); ui.osFrom = ui.screen; go('os'); },
+  osOpen() { go('os'); },
+  osBack() { const f = ui.osFrom; go(f && SCREENS[f] && !['os', 'ledger', 'door'].includes(f) ? f : 'main'); },
+  invite() { ui.sheet = { type: 'invite' }; hideToast(); render(); },
+  you() { ui.sheet = { type: 'you' }; hideToast(); render(); },
+  ask() { ui.sheet = { type: 'ask', q: '', k: '' }; hideToast(); render(); },
+  askQ(d) { ui.sheet = { type: 'ask', q: d.q, k: d.q }; render(); },
+  look(d) { S.settings.look = d.v; save(); applyLook(); render(); },
 
   /* ----- navigation ----- */
   tab(d) { ui.tab = d.t; if (d.t === 'book') ui.tlInit = true; go('main'); },
   toMain() { go('main'); },
   closeSheet() { ui.sheet = null; render(); },
-  addMenu() { ui.sheet = { type: 'add' }; render(); },
 
   /* ----- book ----- */
-  day(d) { ui.day = d.k === todayKey() ? null : d.k; ui.resFilter = 'all'; ui.tlInit = true; render(); },
+  day(d) { ui.day = d.k === todayKey() ? null : d.k; ui.tlInit = true; ui.showDone = false; resetScroll.add('main'); render(); },
+  showDone() { ui.showDone = true; render(); },
   bookView(d) { ui.bookView = d.v; ui.tlInit = true; render(); },
-  resFilter(d) { ui.resFilter = d.f; render(); },
   resOpen(d) { ui.sheet = { type: 'res', id: d.id, k: d.id }; hideToast(); render(); },
   resConfirm(d) { const r = resById(sheetId(d)); r.status = 'confirmed'; emit('reservation.confirmed', { thing: r.id, payload: { channel: 'host' } }); save(); render(); toast(`${esc(firstName(guestName(r.pid)))} confirmed.`); },
   resArrive(d) {
@@ -173,7 +188,7 @@ Object.assign(A, {
     doArrive(r); save(); buzz(12);
     if (ui.sheet && ui.sheet.type === 'res') ui.sheet = null;
     render();
-    toast(`${esc(firstName(g.name))} is here${g.quid ? ' · QUID verified at the door' : ''}.`, 'resSeat', 'Seat', `data-id="${r.id}"`);
+    toast(`${esc(firstName(g.name))} is here.`, 'resSeat', 'Seat', `data-id="${r.id}"`);
   },
   resUnarrive(d) { const r = resById(sheetId(d)); undoArrive(r); save(); render(); toast('Check-in undone.'); },
   resSeat(d) { const id = sheetId(d); ui.sheet = { type: 'seat', kind: 'res', id, k: 'r' + id }; hideToast(); render(); },
@@ -190,8 +205,8 @@ Object.assign(A, {
   },
   resNoShow(d) {
     const r = resById(sheetId(d));
-    r.prev = r.status; r.status = 'noshow'; r.endEv = emit('reservation.no_show', { thing: r.id, payload: { minutes_late: Math.round((now() - r.at) / MIN) } });
-    save(); ui.sheet = null; render(); toast(`Marked as a no-show${r.table ? `. Table ${r.table} is released.` : '.'}`, 'resRestore', 'Undo', `data-id="${r.id}"`);
+    r.prev = r.status; r.status = 'noshow'; r.endEv = emit('reservation.missed', { thing: r.id, payload: { minutes_late: Math.round((now() - r.at) / MIN) } });
+    save(); ui.sheet = null; render(); toast(`Marked as missed${r.table ? `. Table ${r.table} is released.` : '.'}`, 'resRestore', 'Undo', `data-id="${r.id}"`);
   },
   resRestore(d) { const r = resById(d.id); reverseEvent(r.endEv, 'restored by host'); r.status = r.prev || 'confirmed'; save(); hideToast(); render(); },
   pickTable() { ui.sheet = { type: 'pickTable', id: ui.sheet.id, k: 'pt' + ui.sheet.id }; render(); },
@@ -205,11 +220,12 @@ Object.assign(A, {
   textSend(d) {
     const sh = ui.sheet, r = sh.id && resById(sh.id), g = guestOf(r ? r.pid : sh.pid);
     S.texts.push({ pid: g.pid, at: now(), msg: d.m });
-    save(); ui.sheet = null; render(); toast(`Text sent to ${esc(firstName(g.name))} (simulated).`);
+    save(); ui.sheet = null; render(); toast(`Text to ${esc(firstName(g.name))}, simulated.`);
   },
 
   /* ----- waitlist and walk-ins ----- */
-  wlOpen() { ui.sheet = { type: 'wlAdd', party: 2, name: '', phone: '', pid: null, quote: null }; render(); },
+  wlAdd() { ui.sheet = { type: 'wlAdd', party: 2, name: '', phone: '', pid: null, quote: null }; render(); },
+  wlOpen(d) { ui.sheet = { type: 'wait', id: d.id, k: d.id }; hideToast(); render(); },
   wlParty(d) { ui.sheet.party = +d.n; ui.sheet.quote = null; render(); },
   wlClear() { ui.sheet.pid = null; render(); },
   wlQuote(d) { const sh = ui.sheet; sh.quote = Math.max(0, (sh.quote ?? quoteWait(sh.party)) + +d.d); render(); },
@@ -217,18 +233,18 @@ Object.assign(A, {
     const sh = ui.sheet, g = sh.pid ? guestOf(sh.pid) : addGuest(sh.name.trim(), sh.phone.trim());
     const w = { id: 'W-' + (++S.seq.wl), pid: g.pid, party: sh.party, joined: now(), quote: sh.quote ?? quoteWait(sh.party), notified: null, status: 'waiting', notes: '' };
     S.wait.push(w);
-    emit('waitlist.joined', { person: g.pid, place: ROOMS.canopy.place, thing: w.id, payload: { party: w.party, quote_min: w.quote } });
-    save(); ui.tab = 'book'; ui.bookView = 'wait'; ui.day = null; go('main'); toast(`${esc(firstName(g.name))} is on the list. Quoted ${w.quote} minutes.`);
+    emit('waitlist.joined', { actor: g.pid, place: ROOMS.dining.place, thing: w.id, payload: { party: w.party, quote_min: w.quote } });
+    save(); ui.tab = 'book'; ui.bookView = 'list'; ui.day = null; go('main'); toast(`${esc(firstName(g.name))} is on the list. Quoted ${w.quote} minutes.`);
   },
   wlNotify(d) {
     const w = waitById(d.id), g = guestOf(w.pid);
     w.status = 'notified'; w.notified = now();
     emit('waitlist.notified', { thing: w.id, payload: { channel: 'text' } });
     S.texts.push({ pid: g.pid, at: now(), msg: 'Your table is ready.' });
-    save(); render(); toast(`Texted ${esc(firstName(g.name))}: your table is ready (simulated).`);
+    save(); ui.sheet = null; render(); toast(`Texted ${esc(firstName(g.name))}: your table is ready. Simulated.`);
   },
   wlSeat(d) { ui.sheet = { type: 'seat', kind: 'wait', id: d.id, k: 'w' + d.id }; hideToast(); render(); },
-  wlLeft(d) { const w = waitById(d.id); w.status = 'left'; emit('waitlist.left', { thing: w.id, payload: { waited_min: Math.round((now() - w.joined) / MIN) } }); save(); render(); toast('Removed from the waitlist.'); },
+  wlLeft(d) { const w = waitById(d.id); w.status = 'left'; emit('waitlist.left', { thing: w.id, payload: { waited_min: Math.round((now() - w.joined) / MIN) } }); save(); ui.sheet = null; render(); toast('Removed from the waitlist.'); },
   walkinOpen() { ui.sheet = { type: 'walkin' }; render(); },
   walkinParty(d) { ui.sheet = { type: 'seat', kind: 'walkin', party: +d.n, k: 'wi' + d.n }; render(); },
   seatAt(d) {
@@ -237,7 +253,7 @@ Object.assign(A, {
     save(); buzz([15, 30, 15]); ui.sheet = null;
     if (c.server === S.user) { openOrder(c); toast(`Table ${c.table} is yours. ${plural(c.guests, 'guest')} seated.`); return; }
     render();
-    toast(`Seated at table ${c.table} · ${esc(firstName(STAFF[c.server].name))}’s section.`, 'openCheck', 'Check', `data-id="${c.id}"`);
+    toast(`Seated at table ${c.table}, ${esc(firstName(STAFF[c.server].name))}’s section.`, 'openCheck', 'Check', `data-id="${c.id}"`);
   },
 
   /* ----- new reservation ----- */
@@ -270,11 +286,11 @@ Object.assign(A, {
       r = { id: 'R-' + (++S.seq.res), pid: g.pid, party: nr.party, at: nr.at, dur, table, status: 'booked', occasion: nr.occasion, notes: nr.notes.trim(), source: 'host', seating: nr.seating, checkId: null, arrivedAt: null, seatedAt: null, doneAt: null, by: S.user, created: now() };
       S.res.push(r);
     }
-    emit('reservation.booked', { person: g.pid, place: resPlace(r), thing: r.id, payload: { party: r.party, for: isoAt(r.at), source: 'host', ...(r.occasion ? { occasion: r.occasion } : {}), ...(nr.editId ? { supersedes: true } : {}) } });
+    emit('reservation.booked', { actor: g.pid, place: resPlace(r), thing: r.id, payload: { party: r.party, for: isoAt(r.at), source: 'host', ...(r.occasion ? { occasion: r.occasion } : {}), ...(nr.editId ? { supersedes: true } : {}) } });
     save();
-    ui.day = dayKey(r.at) === todayKey() ? null : dayKey(r.at); ui.bookView = 'list'; ui.resFilter = 'all'; ui.tab = 'book'; ui.nr = null;
+    ui.day = dayKey(r.at) === todayKey() ? null : dayKey(r.at); ui.bookView = 'list'; ui.tab = 'book'; ui.nr = null;
     go('main');
-    toast(`${nr.editId ? 'Changed' : 'Booked'}: ${esc(firstName(g.name))}, ${fmtDay(r.at)} at ${fmtTime(r.at)}${table ? ` · table ${table}` : ''}.`, 'resOpen', 'View', `data-id="${r.id}"`);
+    toast(`${nr.editId ? 'Changed' : 'Booked'}. ${esc(firstName(g.name))}, ${fmtDay(r.at)} at ${fmtTime(r.at)}${table ? `, table ${table}` : ''}.`, 'resOpen', 'View', `data-id="${r.id}"`);
   },
 
   /* ----- floor ----- */
@@ -290,16 +306,22 @@ Object.assign(A, {
   },
 
   /* ----- guests and QUID ----- */
-  gFilter(d) { ui.gFilter = d.f; ui.gq = ''; resetScroll.add('main'); render(); },
-  guestOpen(d) { if (ui.screen !== 'guest') ui.guestFrom = ui.screen; ui.guestPid = d.p; go('guest'); },
-  guestBack() { go(ui.guestFrom && SCREENS[ui.guestFrom] && ui.guestFrom !== 'newres' ? ui.guestFrom : 'main'); },
-  prefsOpen(d) { const g = guestOf(d.p); ui.sheet = { type: 'prefs', pid: g.pid, allergies: [...g.allergies], diet: [...g.diet], seating: [...g.seating], tags: [...g.tags] }; render(); },
-  prefToggle(d) { ui.sheet[d.k] = tgl(ui.sheet[d.k], d.v); render(); },
+  guestOpen(d) {
+    const from = ui.screen, sh = ui.sheet;
+    const why = sh && sh.type === 'res' ? 'booking' : sh && sh.type === 'wait' ? 'waitlist' : (from === 'order' || from === 'check' || (sh && ['table', 'seatGuests'].includes(sh.type))) ? 'table service' : from === 'main' && ui.tab === 'guests' ? 'guest book' : 'host stand';
+    if (from !== 'guest') ui.guestFrom = from;
+    logRead(d.p, why); save();
+    ui.guestPid = d.p; go('guest');
+  },
+  guestBack() { go(ui.guestFrom && SCREENS[ui.guestFrom] && !['newres', 'guest', 'os', 'ledger', 'pay'].includes(ui.guestFrom) && (ui.guestFrom === 'main' || cur()) ? ui.guestFrom : 'main'); },
+  prefsOpen(d) { const g = guestOf(d.p); ui.sheet = { type: 'prefs', pid: g.pid, allergies: [...g.allergies], diet: [...g.diet], seating: [...g.seating], tags: [...g.tags], none: !!(g.asked && !g.allergies.length) }; render(); },
+  prefToggle(d) { ui.sheet[d.k] = tgl(ui.sheet[d.k], d.v); if (d.k === 'allergies') ui.sheet.none = false; render(); },
+  prefNone() { ui.sheet.none = !ui.sheet.none; render(); },
   prefSave() {
-    const sh = ui.sheet, g = guestOf(sh.pid);
-    Object.assign(g, { allergies: sh.allergies, diet: sh.diet, seating: sh.seating, tags: sh.tags });
-    emit('preference.captured', { person: g.pid, payload: { kind: 'stated', source: 'host', allergies: g.allergies, diet: g.diet, seating: g.seating } });
-    save(); ui.sheet = null; render(); toast('Preferences saved to the person.');
+    const sh = ui.sheet, g = guestOf(sh.pid), looked = sh.allergies.length || sh.none;
+    Object.assign(g, { allergies: sh.allergies, diet: sh.diet, seating: sh.seating, tags: sh.tags, asked: looked ? { at: now(), by: firstName(me().name) } : null });
+    emit('preference.captured', { actor: g.pid, payload: { kind: 'stated', source: 'host', allergies: g.allergies, allergies_asked: !!looked, diet: g.diet, seating: g.seating } });
+    save(); ui.sheet = null; render(); toast(g.quid ? `Saved to ${esc(firstName(g.name))}’s record. They can see it.` : 'Saved. Held by this venue.');
   },
   quidOpen(d) { ui.sheet = { type: 'quid', mode: d.mode, pid: d.p || null, seat: +d.s || null, val: '', k: d.mode, prev: ui.sheet }; render(); },
   quidKey(d) { if (ui.sheet.val.length < 16) { ui.sheet.val += d.d; buzz(); render(); } },
@@ -312,63 +334,61 @@ Object.assign(A, {
   quidGo() {
     const sh = ui.sheet, q = sh.val, chk = quidCheck(q);
     if (!chk.ok) {
-      emit('door.refused', { place: VENUE.place, payload: { reason: chk.why, at: 'host stand' } });
-      save(); buzz(80); sh.val = ''; render(); toast(`QUID not accepted: ${chk.why.toLowerCase()}.`);
+      emit('door.refused', { place: VENUE.place, payload: { reason: chk.why } });
+      save(); buzz(80); sh.val = ''; render(); toast(`Not accepted. ${chk.why}.`);
       return;
     }
     if (sh.mode === 'identify') {
       const g = identify(guestOf(sh.pid), q);
       ui.guestPid = g.pid; ui.sheet = null; save(); render();
-      toast(`${esc(firstName(g.name))} is verified. Their history moved across intact.`);
+      toast(`The record is ${esc(firstName(g.name))}’s now. Everything moved with it.`);
       return;
     }
-    const { g, how } = resolveQuid(q), first = esc(firstName(g.name));
-    const note = how === 'directory' ? `${first}’s first visit here. Preferences came with the QUID.` : how === 'idlayer' ? 'Valid QUID. Resolved at the id layer (simulated).' : `${first} is in your guest book.`;
-    if (sh.mode === 'find') { ui.sheet = null; save(); A.guestOpen({ p: g.pid }); toast(note); return; }
+    const purpose = { find: 'guest book', nr: 'booking', wl: 'waitlist', seat: 'table service' }[sh.mode];
+    const { g, how } = resolveQuid(q, purpose), first = esc(firstName(g.name));
+    const note = how === 'directory' ? `${first}’s first visit here. What they share came with the QUID.` : how === 'idlayer' ? 'A valid QUID. Resolved at the id layer, simulated.' : `${first} is in your guest book.`;
+    if (sh.mode === 'find') { ui.sheet = null; ui.guestFrom = 'main'; ui.guestPid = g.pid; save(); go('guest'); toast(note); return; }
     if (sh.mode === 'nr') { ui.nr.pid = g.pid; ui.nr.newName = ''; ui.sheet = null; save(); render(); toast(note); return; }
     if (sh.mode === 'wl') { ui.sheet = { ...sh.prev, pid: g.pid }; save(); render(); toast(note); return; }
     if (sh.mode === 'seat') {
       const ch = cur();
       ch.seatPid = ch.seatPid || {}; ch.seatPid[sh.seat] = g.pid;
       if (!ch.pid) ch.pid = g.pid;
-      emit('door.entered', { person: g.pid, place: tablePlace(ch.table), payload: { method: 'quid', seat: sh.seat, check: 'chk_' + ch.id } });
-      ui.sheet = { type: 'seatGuests' }; save(); render();
-      toast(`${first} is at seat ${sh.seat}${g.allergies.length ? ` · ${g.allergies.join(', ')} allergy on file` : ''}.`);
+      emit('door.entered', { actor: g.pid, place: tablePlace(ch.table), payload: { method: 'quid', seat: sh.seat, check: 'chk_' + ch.id } });
+      ui.sheet = { type: 'seatGuests' }; save(); buzz(12); render();
     }
   },
   seatGuests() { ui.sheet = { type: 'seatGuests' }; render(); },
   seatClear(d) { const ch = cur(); delete ch.seatPid[+d.s]; save(); render(); },
-  inviteOpen(d) { ui.sheet = { type: 'invite', pid: d.p, email: '' }; render(); },
+  inviteOpen(d) { ui.sheet = { type: 'join', pid: d.p, email: '' }; render(); },
   inviteSend() {
     const sh = ui.sheet, g = guestOf(sh.pid), email = (sh.email || '').trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Enter a valid email address.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('That is not an email address.');
     const hash = sha256(email);                         // the address itself is never stored
-    g.invite = { at: now(), hash, ev: emit('invitation.issued', { person: me().pid, place: VENUE.place, payload: { invitee_hash: hash, for_provisional: g.pid } }) };
-    save(); ui.sheet = null; render(); toast('Invitation issued. The email is held as a hash.');
+    g.invite = { at: now(), hash, ev: emit('invitation.issued', { actor: me().pid, place: VENUE.place, payload: { invitee_hash: hash, for_anon: g.pid } }) };
+    save(); ui.sheet = null; render(); toast('Invitation issued. The address is held as a hash.');
   },
+  /* stands in for the person accepting on their own device: their act, not the venue's */
   inviteAccept(d) {
-    const g = guestOf(d.p), q = quidDemo(mulberry32(parseInt(g.invite.hash.slice(0, 8), 16))), oldPid = g.pid, newPid = personIdFor(q);
-    emit('invitation.accepted', { person: newPid, payload: { invitation: g.invite.ev } });
-    emit('quid.issued', { person: newPid, payload: { scheme: 1, simulated: true } });
-    g.quid = q; g.pid = newPid; g.invite = null;
+    const g = guestOf(d.p), q = quidDemo(mulberry32(parseInt(g.invite.hash.slice(0, 8), 16))), oldPid = g.pid, newPid = actorIdFor(q);
+    emit('invitation.accepted', { actor: newPid, payload: { invitation: g.invite.ev, simulated: true } });
+    emit('quid.issued', { actor: newPid, payload: { scheme: 1 } });
+    g.quid = q; g.anon = null; g.pid = newPid; g.invite = null; g.shares = ['allergies', 'diet', 'seating'];
     repoint(oldPid, newPid);
-    emit('person.identified', { person: newPid, payload: { from_provisional: oldPid, method: 'invitation' } });
-    save(); render(); toast(`${esc(firstName(g.name))} accepted. A QUID was issued by the id layer (simulated).`);
+    emit('person.identified', { actor: newPid, payload: { from_anon: oldPid, method: 'invitation' } });
+    save(); render(); toast(`${esc(firstName(g.name))} accepted. The id layer issued a QUID, simulated.`);
   },
-  merge(d) { const keep = guestOf(d.keep), drop = guestOf(d.drop), name = drop.name; mergeGuests(keep, drop, 'same phone number'); save(); render(); toast(`Merged ${esc(name)} into ${esc(keep.name)}.`); },
   unmerge(d) { unmergeGuest(guestOf(d.p), +d.i); save(); render(); toast('Merge undone. Both records are back.'); },
   algRemember(d) {
     const g = guestOf(d.p), list = d.v.split('|');
-    g.allergies = [...new Set([...g.allergies, ...list])];
-    emit('preference.captured', { person: g.pid, payload: { kind: 'stated', source: 'server', allergies: g.allergies } });
-    save(); hideToast(); render(); toast(`Saved to ${esc(firstName(g.name))}’s profile for next time.`);
+    g.allergies = [...new Set([...g.allergies, ...list])]; g.asked = { at: now(), by: firstName(me().name) };
+    emit('preference.captured', { actor: g.pid, payload: { kind: 'stated', source: 'server', allergies: g.allergies } });
+    save(); hideToast(); render(); toast(`Saved to ${esc(firstName(g.name))}’s record for next time.`);
   },
 
   /* ----- ordering ----- */
   seat(d) { ui.seat = +d.s; buzz(); render(); },
-  nextSeat() { const ch = cur(); ui.seat = ui.seat >= ch.seats ? 1 : ui.seat + 1; buzz(); render(); const el = document.querySelector('.seatbar .seat[aria-pressed=true]'); el && el.scrollIntoView({ inline: 'nearest', block: 'nearest' }); },
-  addSeat() { const ch = cur(); ch.seats++; if (ch.seats > ch.guests) ch.guests = ch.seats; ui.seat = ch.seats; save(); render(); const el = document.querySelector('.seatbar .seat[aria-pressed=true]'); el && el.scrollIntoView({ inline: 'nearest', block: 'nearest' }); },
-  course(d) { ui.course = d.c === 'auto' ? 'auto' : +d.c; render(); },
+  addSeat() { const ch = cur(); ch.seats++; if (ch.seats > ch.guests) ch.guests = ch.seats; ui.seat = ch.seats; save(); render(); const el = document.querySelector('.seats .seat[aria-pressed=true]'); el && el.scrollIntoView({ inline: 'nearest', block: 'nearest' }); },
   cat(d) { ui.cat = d.c; resetScroll.add('list'); render(); },
   searchOn() { ui.searching = true; ui.q = ''; render(); const i = document.querySelector('[data-focus=q]'); i && i.focus(); },
   searchOff() { ui.searching = false; ui.q = ''; resetScroll.add('list'); render(); },
@@ -379,7 +399,7 @@ Object.assign(A, {
     if (hits.length) { ui.sheet = { type: 'alert', iid: d.i, seat: ui.seat, hits, k: d.i }; hideToast(); buzz(60); return render(); }
     const r = addLine(ch, d.i);
     lastAdd = { lid: r.line.lid, prev: r.prev }; save(); buzz(12); render();
-    toast(`${esc(it.n)} → ${seatName(r.line.seat)}`, 'undo', 'Undo');
+    toast(`${esc(it.n)}, ${seatName(r.line.seat).toLowerCase()}`, 'undo', 'Undo');
   },
   alertAdd() {
     const sh = ui.sheet, ch = cur(), r = addLine(ch, sh.iid, { seat: sh.seat, allergens: sh.hits });
@@ -428,7 +448,7 @@ Object.assign(A, {
     lastAdd = { lid: r.line.lid, prev: r.prev }; save(); ui.sheet = null; buzz(12); render();
     const pid = sh.seat && ch.seatPid && ch.seatPid[sh.seat], fresh = allergens.filter(a => !on.includes(a));
     if (pid && fresh.length) toast(`Added. Remember ${esc(fresh.join(', ').toLowerCase())} for ${esc(firstName(guestName(pid)))}?`, 'algRemember', 'Save', `data-p="${pid}" data-v="${esc(fresh.join('|'))}"`);
-    else toast(`${esc(it.n)} → ${seatName(sh.seat)}${hits.length ? ' · allergy alert on' : ''}`, 'undo', 'Undo');
+    else toast(`${esc(it.n)}, ${seatName(sh.seat).toLowerCase()}${hits.length ? '. Allergy alert on' : ''}`, 'undo', 'Undo');
   },
   tray() { ui.sheet = { type: 'tray' }; hideToast(); render(); },
   qty(d) { const ch = cur(), l = ch.items.find(x => x.lid === d.l); l.qty += +d.d; if (l.qty <= 0) ch.items = ch.items.filter(x => x !== l); save(); if (!pending(ch).length) ui.sheet = null; render(); },
@@ -447,6 +467,7 @@ Object.assign(A, {
   /* ----- check ----- */
   toCheck() { go('check'); },
   toOrder() { go('order'); },
+  toChecks() { ui.tab = 'checks'; go('main'); },
   checkView(d) { ui.checkView = d.v; render(); },
   print() { ui.sheet = { type: 'print' }; render(); },
   printTo(d) { const ch = cur(); if (ch.status === 'open') ch.printedAt = now(); save(); ui.sheet = null; render(); toast(`Check printed at ${esc(d.p)}.`); },
@@ -460,7 +481,6 @@ Object.assign(A, {
   setCount(d) { const ch = cur(), n = +d.n; ch.guests = n; ch.seats = Math.max(n, ...ch.items.map(l => l.seat), 1); save(); ui.sheet = null; render(); },
   openCheck(d) { const ch = checkById(d.id); ui.checkId = ch.id; hideToast(); if (canEdit(ch)) return openOrder(ch); go('check'); },
   checksTab(d) { ui.checksTab = d.t; resetScroll.add('main'); render(); },
-  checksMine() { ui.checksMine = !ui.checksMine; render(); },
   reopen() {
     const ch = cur(), r = ch.resId && resById(ch.resId);
     if (openFor(ch.table)) return toast(`Table ${ch.table} has an open check. Move it first.`);
@@ -475,7 +495,7 @@ Object.assign(A, {
   pay() { const ch = cur(); if (pending(ch).length) return toast('Send the new items before taking payment.', 'send', 'Send'); ui.pay = { step: 'amount', split: 1 }; go('pay'); },
   split(d) { const ch = cur(); ui.pay.split = Math.min(Math.max(1, ui.pay.split + +d.d), Math.max(ch.guests, 2) + 2); render(); },
   payBack() { ui.pay = null; go('check'); },
-  toGuest() { ui.pay.amount = Math.round(totals(cur()).due / ui.pay.split * 100) / 100; ui.pay.step = 'tip'; render(); },
+  toGuest() { hideToast(); ui.pay.amount = Math.round(totals(cur()).due / ui.pay.split * 100) / 100; ui.pay.step = 'tip'; render(); },
   payCancel() { ui.pay.step = 'amount'; render(); },
   tip(d) { ui.pay.tip = Math.round(ui.pay.amount * +d.p) / 100; ui.pay.step = 'tap'; render(); },
   tapCard() { ui.pay.step = 'processing'; render(); buzz(30); setTimeout(() => { if (ui.pay && ui.pay.step === 'processing') { ui.pay.step = 'receipt'; buzz([30, 60, 30]); render(); } }, 1300); },
@@ -483,7 +503,7 @@ Object.assign(A, {
   receiptDone() {
     const ch = cur(), P = ui.pay, token = 'tok_' + sha256(uid() + ch.id).slice(0, 16);
     ch.payments.push({ amount: P.amount, tip: P.tip, at: now(), token });
-    emit('payment.recorded', { person: ch.pid, thing: 'chk_' + ch.id, payload: { token, amount: P.amount, tip: P.tip, method: 'contactless' } });
+    emit('payment.recorded', { actor: ch.pid, thing: 'chk_' + ch.id, payload: { token, amount: P.amount, tip: P.tip, method: 'contactless' } });
     if (totals(ch).due < 0.02) closeCheck(ch);
     save(); P.step = 'done'; render();
   },
@@ -496,7 +516,6 @@ Object.assign(A, {
 
   /* ----- more ----- */
   ledgerOpen() { ui.verify = null; ui.ledgerOpen = null; go('ledger'); },
-  rulesToggle() { ui.rulesOpen = !ui.rulesOpen; render(); },
   pace(d) { S.settings.pace = Math.min(30, Math.max(6, S.settings.pace + +d.d)); save(); render(); },
   verify() { ui.verify = verifyChain(); buzz(12); render(); },
   ledgerGroup(d) { ui.ledgerGroup = d.g; resetScroll.add('main'); render(); },
@@ -516,7 +535,6 @@ Object.assign(IN, {
   gq(v) { ui.gq = v; resetScroll.add('main'); render(); },
   gNotes(v) { const g = guestOf(ui.guestPid); if (g) { g.notes = v; save(); } },
   q(v) { ui.q = v; resetScroll.add('list'); render(); },
-  checksQ(v) { ui.checksQ = v; render(); },
   receiptTo(v) { ui.pay.receiptTo = v; },
   wlName(v) { ui.sheet.name = v; const b = document.querySelector('[data-a=wlSave]'); if (b) b.disabled = !v.trim(); },
   wlPhone(v) { ui.sheet.phone = v; },

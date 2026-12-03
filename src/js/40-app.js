@@ -2,16 +2,24 @@
    Render loop and event wiring
    ========================================================================== */
 const app = $('#app'), sheetEl = $('#sheet');
-let lastSheet = null;
+let lastSheet = null, lastView = null;
+
+/* Daylight by default. Black Pearl in low light: by the device setting, or by choice in the house. */
+function applyLook() {
+  const look = (S && S.settings && S.settings.look) || 'auto';
+  if (look === 'auto') delete document.documentElement.dataset.look; else document.documentElement.dataset.look = look;
+}
 
 function render() {
   const keep = {};
   document.querySelectorAll('[data-scroll]').forEach(el => keep[el.dataset.scroll] = [el.scrollTop, el.scrollLeft]);
   const ae = document.activeElement, focusKey = ae && ae.dataset && ae.dataset.focus, caret = focusKey ? ae.selectionStart : null;
 
-  app.className = ui.screen === 'pay' && ui.pay && ui.pay.step !== 'amount' ? 'guest' : '';
+  if (!S.user && ui.screen !== 'door') ui.screen = 'door';
   app.innerHTML = SCREENS[ui.screen]();
-  $('#toast').style.bottom = ui.screen === 'main' && ui.tab === 'book' ? 'calc(146px + var(--sb))' : '';
+  const view = ui.screen + (ui.screen === 'main' ? ':' + ui.tab : ui.screen === 'pay' ? ':' + ui.pay.step : '');
+  if (view !== lastView) { const pg = app.querySelector('.page'); pg && pg.classList.add('enter'); lastView = view; }
+  $('#toast').classList.toggle('up', !!app.querySelector('.sumline'));
 
   if (ui.sheet && ui.toast) hideToast();
   if (!ui.sheet) { if (lastSheet) { sheetEl.innerHTML = ''; lastSheet = null; } }
@@ -29,7 +37,7 @@ function render() {
   resetScroll.clear();
   if (ui.screen === 'main' && ui.tab === 'book' && ui.bookView === 'time' && ui.tlInit) {
     const el = document.querySelector('[data-scroll=tl]'), n = now();
-    if (el) { el.scrollLeft = Math.max(0, (n - dayStart(n) - SERVICE.open * MIN) / MIN / SERVICE.slot * TLW - 150); ui.tlInit = false; }
+    if (el) { el.scrollLeft = Math.max(0, (n - dayStart(n) - SERVICE.open * MIN) / MIN / SERVICE.slot * TLW - 144); ui.tlInit = false; }
   }
   if (focusKey) { const el = document.querySelector(`[data-focus="${focusKey}"]`); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(caret, caret); } catch (e) {} } }
 }
@@ -42,9 +50,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.in; if (k && IN[k]) IN[k](e.target.value, e.target); });
 document.addEventListener('keydown', e => {
-  if (ui.screen === 'login' && /^[0-9]$/.test(e.key)) A.pin({ d: e.key });
-  if (ui.screen === 'login' && e.key === 'Backspace') A.pinDel();
   if (e.key === 'Escape' && ui.sheet) A.closeSheet();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('g[data-a]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
 });
 /* keep clocks, waits and table timers fresh without disturbing someone who is typing or in a sheet */
 setInterval(() => {
@@ -52,7 +59,10 @@ setInterval(() => {
   if (!ui.sheet && !typing && ui.screen === 'main') render();
 }, 20000);
 
-document.body.insertAdjacentHTML('afterbegin', SVG_DEFS);
+/* nothing outside a list ever scrolls: put the frame back if a focus or scrollIntoView nudges it */
+['#shell', '#app'].forEach(sel => $(sel).addEventListener('scroll', e => { e.target.scrollTop = 0; e.target.scrollLeft = 0; }));
+
 loadState();
-if (S.user && STAFF[S.user]) { ui.screen = 'main'; ui.tab = STAFF[S.user].home; }
+applyLook();
+if (S.user && STAFF[S.user]) { ui.screen = 'main'; ui.tab = STAFF[S.user].home; } else S.user = null;
 render();

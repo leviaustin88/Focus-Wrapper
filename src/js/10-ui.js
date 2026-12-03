@@ -1,52 +1,75 @@
 /* ==========================================================================
-   UI state and shared components
+   UI state, the corner keys, and shared pieces
    ========================================================================== */
 let ui = {
-  screen: 'login', tab: 'book', pin: '', pinErr: false,
-  day: null, bookView: 'list', resFilter: 'all', tlInit: true,
-  room: 'canopy', mineOnly: false,
-  gq: '', gFilter: 'tonight', guestPid: null,
-  checkId: null, seat: 1, course: 'auto', cat: 'zero', searching: false, q: '', checkView: 'course', checksTab: 'open', checksMine: false, checksQ: '', prev: null,
+  screen: 'door', tab: 'book',
+  day: null, bookView: 'list', tlInit: true, showDone: false,
+  room: 'dining', mineOnly: false,
+  gq: '', guestPid: null, guestFrom: null,
+  checkId: null, seat: 1, course: 'auto', cat: 'zero', searching: false, q: '', checkView: 'course', checksTab: 'open',
   nr: null, pay: null, ticketTs: null,
-  ledgerGroup: 'all', ledgerOpen: null, verify: null, rulesOpen: false,
+  ledgerGroup: 'all', ledgerOpen: null, verify: null, osFrom: null,
   sheet: null, toast: null,
 };
 const resetScroll = new Set();
 const SCREENS = {}, TABS = {}, SHEETS = {}, A = {}, IN = {};
 
-const avatar = (name, cls = '') => `<span class="avatar ${cls}">${esc(initials(name))}</span>`;
-const pill = st => `<span class="pill ${st}">${STATUS_LABEL[st]}</span>`;
-const algChips = list => (list || []).map(a => `<span class="alg">${I.warn}${esc(a)}</span>`).join('');
-function guestFlags(g, o = {}) {
+/* ---------- small pieces ---------- */
+const pill = (label, tone = '') => `<span class="pill ${tone}">${label}</span>`;
+const stPill = st => pill(STATUS_LABEL[st], STATUS_TONE[st]);
+const tag = t => `<span class="tag ${t === 'FORECAST' ? 'fc' : t === 'COMMITTED' ? 'cm' : ''}">${t}</span>`;
+/* A pearl beside a name means a QUID. A dashed ANON tag means the person has not claimed one. */
+const qmark = g => !g ? '' : g.quid ? '<i class="qdot" role="img" aria-label="QUID"></i>' : '<span class="anon-tag">ANON</span>';
+const gname = g => `${esc(g ? g.name : 'Walk-in')}${qmark(g)}`;
+const quidLine = g => `<span class="quid ${g.quid ? '' : 'anon'}">${quidFmt(gid(g))}</span>`;
+const algPills = g => g ? g.allergies.map(a => pill('Allergy · ' + esc(a), 'coral')).join('') : '';
+function guestFlags(g) {
   if (!g) return '';
-  let h = algChips(g.allergies);
-  if (g.tags.includes('VIP')) h += `<span class="tagc vip">${I.star}VIP</span>`;
-  if (g.member) h += `<span class="tagc vip">${esc(g.member.standing)}</span>`;
-  (g.diet || []).slice(0, o.full ? 9 : 1).forEach(d => h += `<span class="tagc">${esc(d)}</span>`);
-  if (o.full) g.tags.filter(t => t !== 'VIP').forEach(t => h += `<span class="tagc">${esc(t)}</span>`);
-  else if (g.tags.includes('First visit')) h += `<span class="tagc">First visit</span>`;
+  let h = algPills(g);
+  if (g.tags.includes('VIP')) h += pill('VIP');
+  if (!g.visits) h += pill('First visit', 'dashed');
   return h;
 }
-const gname = (g, size) => `<span>${esc(g ? g.name : 'Walk-in')}</span>${g ? seal(g, size || 15) : ''}`;
-
-function mainHdr(title, sub) {
-  const t = fmtT(now());
-  return `<header class="hdr">
-    <span class="mark" aria-hidden="true"></span>
-    <div class="title"><h1>${title}</h1><p>${sub}</p></div>
-    <div class="clock">${t[0]}<small>${t[1]} · Live</small></div>
-    <button class="avatar" data-a="tab" data-t="more" aria-label="${esc(me().name)}">${esc(initials(me().name))}</button>
-  </header>`;
+/* the allergy field, written out in each of its four states */
+function allergyField(g) {
+  const st = allergyState(g);
+  if (st === 'some') return algPills(g) + `<span class="small" style="width:100%">Stated by ${esc(g.asked ? g.asked.by : 'the guest')}${g.asked ? ' · ' + fmtDM(g.asked.at) : ''}</span>`;
+  if (st === 'none') return `<span>None</span><span class="small" style="width:100%">Checked ${fmtDM(g.asked.at)} · by ${esc(g.asked.by)}</span>`;
+  if (st === 'unshared') return `<span class="blank">Not shared with this venue</span>`;
+  return `<span class="blank">Not asked</span>`;
 }
+const NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const numWord = n => NUMW[n] || String(n);
+
+/* ---------- the corner keys ----------
+   Composition E, the golden frame, at phone size: 21 margin, leaf 34, invite 34, pearl 34, lotus 55 with a 34 glyph.
+   Leaf opens the house (Lilli OS). Invite brings a guest in. The pearl is you. The lotus is LILLI.
+   Never a fifth key, and no key leaves its corner. The row between pearl and lotus carries the tabs or the one
+   primary action of the view.                                                                                   */
 function navBar() {
   const door = S.res.filter(r => r.status === 'arrived').length + S.wait.filter(w => ['waiting', 'notified'].includes(w.status)).length;
   const unsent = S.checks.filter(c => c.status === 'open' && isMine(c) && pending(c).length).length;
-  const tabs = [['book', 'Book', I.book, door], ['floor', 'Floor', I.floor, 0], ['guests', 'Guests', I.guests, 0], ['checks', 'Checks', I.receipt, unsent], ['more', 'More', I.more, 0]];
-  return `<nav class="nav">${tabs.map(([k, l, ic, n]) => `<button data-a="tab" data-t="${k}" aria-current="${ui.tab === k}">${ic}<span>${l}</span>${n ? `<i class="badge">${n}</i>` : ''}</button>`).join('')}</nav>`;
+  return `<nav class="nav">${[['book', 'Book', door], ['floor', 'Floor', 0], ['guests', 'Guests', 0], ['checks', 'Checks', unsent]].map(([k, l, n]) =>
+    `<button data-a="tab" data-t="${k}" aria-current="${ui.screen === 'main' && ui.tab === k}">${l}${n ? `<sup>${n}</sup>` : ''}</button>`).join('')}</nav>`;
 }
-SCREENS.main = () => TABS[ui.tab]() + navBar();
+function keys(o = {}) {
+  return `<div class="keys">
+    <button class="k-leaf" data-a="os" aria-label="The house"><img src="${BRAND.leaf}" alt=""></button>
+    ${o.back ? `<button class="k-back" data-a="${o.back[1]}">‹ ${o.back[0]}</button>` : ''}
+    <button class="k-invite" data-a="invite">Invite</button>
+    <button class="k-pearl" data-a="you" aria-label="You, ${esc(me().name)}"></button>
+    <div class="k-mid">${o.mid ?? navBar()}</div>
+    ${o.sum ? `<div class="sumline">${o.sum}</div>` : ''}
+    <button class="k-lotus" data-a="ask" aria-label="Ask LILLI">${LOTUS}</button>
+  </div>`;
+}
+const page = (inner, o) => `<div class="page">${inner}</div>${keys(o)}`;
+const head = (eyebrow, title, o = {}) => `<header class="head"><p class="eyebrow">${eyebrow}</p><h1 class="display">${title}</h1>
+  ${o.aside ? `<p class="aside" aria-hidden="true">${o.aside}</p>` : ''}
+  <div class="sub">${o.asof === false ? '' : `<span class="asof">As of ${fmtAsOf(now())}</span>`}${o.sub || ''}</div></header>`;
+SCREENS.main = () => TABS[ui.tab]();
 
-const sheetHead = (title, sub, name) => `<div class="grab"></div><div class="sh-h"><div class="title"><h2 class="${name ? 'name' : ''}">${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div><button class="ib" data-a="closeSheet" aria-label="Close">${I.x}</button></div>`;
+const sheetHead = (title, sub, eyebrow) => `<div class="sh-h"><div>${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ''}<h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div><button class="ib" data-a="closeSheet" aria-label="Close">${I.x}</button></div>`;
 
 function toast(msg, act, label, attrs = '') {
   clearTimeout(toast.t);
@@ -54,12 +77,13 @@ function toast(msg, act, label, attrs = '') {
   const el = $('#toast');
   el.innerHTML = `<span>${msg}</span>${act ? `<button data-a="${act}" ${attrs}>${label}</button>` : ''}`;
   el.classList.add('show');
-  toast.t = setTimeout(hideToast, act ? 5000 : 2600);
+  toast.t = setTimeout(hideToast, act ? 5000 : 2800);
 }
 function hideToast() { clearTimeout(toast.t); ui.toast = null; const el = $('#toast'); el && el.classList.remove('show'); }
 function go(screen, o = {}) {
+  hideToast();
   ui.screen = screen; ui.sheet = null;
   if (o.tab) ui.tab = o.tab;
-  ['list', 'check', 'main', 'guest', 'newres'].forEach(k => resetScroll.add(k));
+  ['list', 'main'].forEach(k => resetScroll.add(k));
   render();
 }

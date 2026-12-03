@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Hosted by LILLI — utilities: formatting, time, hashing, QUID
+   Host — utilities: formatting, time, hashing, identifiers
    ========================================================================== */
 'use strict';
 
@@ -25,6 +25,8 @@ const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'
 const fmtT = ms => { const d = new Date(ms), h = d.getHours(); return [`${h % 12 || 12}:${pad2(d.getMinutes())}`, h < 12 ? 'AM' : 'PM']; };
 const fmtTime = ms => fmtT(ms).join(' ');
 const fmtDay = ms => { const d = new Date(ms); return `${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`; };
+const fmtDM = ms => { const d = new Date(ms); return `${d.getDate()} ${MO[d.getMonth()]}`; };
+const fmtAsOf = ms => { const d = new Date(ms); return `${fmtTime(ms)} · ${d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`; };
 const fmtDur = m => m < 60 ? `${Math.max(0, Math.round(m))}m` : `${Math.floor(m / 60)}h ${pad2(Math.round(m % 60))}`;
 const isoAt = ms => new Date(ms).toISOString();
 
@@ -78,10 +80,11 @@ function sha256(str) {
   return out;
 }
 
-/* ---------- QUID ----------
-   Lilli Event Type Vocabulary, quid.issued: "One per person. Scheme version + 14 random + Luhn."
-   Read here as: 1 decimal digit of scheme version, 14 random decimal digits, 1 Luhn (mod 10) check digit = 16 digits.
-   This node never mints a QUID. It only validates one before any lookup; minting belongs to the id layer.            */
+/* ---------- identifiers ----------
+   Four-group display, Luhn check digit, never truncated. A person's QUID is 16 digits (an organization's is 20,
+   an agent's 24). Read here as: 1 digit of scheme version, 14 random digits, 1 Luhn (mod 10) check digit.
+   This node never mints a QUID. It validates one before any lookup; minting belongs to the id layer.
+   A guest with no QUID is a QUID ANON: the same shape, opening 0000, which merges forward on the person's act. */
 const QUID_VERSIONS = ['1'];
 function luhnDigit(payload) {
   let s = 0, dbl = true;
@@ -92,15 +95,29 @@ const quidClean = q => String(q || '').replace(/\D/g, '');
 function quidCheck(q) {
   q = quidClean(q);
   if (q.length !== 16) return { ok: false, why: `${q.length} of 16 digits` };
-  if (!QUID_VERSIONS.includes(q[0])) return { ok: false, why: `Unknown scheme version “${q[0]}”` };
+  if (q.startsWith('0000')) return { ok: false, why: 'That is an anon id, not a QUID' };
+  if (!QUID_VERSIONS.includes(q[0])) return { ok: false, why: `Unknown scheme version ${q[0]}` };
   if (luhnDigit(q.slice(0, 15)) !== +q[15]) return { ok: false, why: 'Check digit does not match' };
-  return { ok: true, why: 'Scheme v1 · check digit valid' };
+  return { ok: true, why: 'Scheme 1 · check digit valid' };
 }
 const quidFmt = q => quidClean(q).replace(/(\d{4})(?=\d)/g, '$1 ');
-const quidShort = q => '···· ' + quidClean(q).slice(-4);
-function quidDemo(rng) {            // demo data only: stands in for QUIDs the id layer would have issued
+function quidDemo(rng) {            // sample data only: stands in for QUIDs the id layer would have issued
   let s = '1';
   for (let i = 0; i < 14; i++) s += Math.floor(rng() * 10);
   return s + luhnDigit(s);
 }
-const personIdFor = quid => 'per_' + sha256('quid:' + quid).slice(0, 12);
+function anonDemo(rng) {            // sample data only: stands in for an anon id from the id layer
+  let s = '0000';
+  for (let i = 0; i < 11; i++) s += Math.floor(rng() * 10);
+  return s + luhnDigit(s);
+}
+const actorIdFor = id => (id.startsWith('0000') ? 'anon_' : 'per_') + sha256('quid:' + id).slice(0, 12);
+
+/* event_id is a ULID: 48 bits of time, 80 of randomness, Crockford base 32. Sorts by time. */
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function ulid(ms, rng = Math.random) {
+  let t = '', r = '';
+  for (let i = 0; i < 10; i++) { t = B32[ms % 32] + t; ms = Math.floor(ms / 32); }
+  for (let i = 0; i < 16; i++) r += B32[Math.floor(rng() * 32)];
+  return t + r;
+}
