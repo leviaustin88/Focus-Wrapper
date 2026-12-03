@@ -45,7 +45,7 @@ SHEETS.seat = () => {
   const sug = suggestTables(party, now(), turnFor(party), { now: true, ignoreId, pref });
   if (assigned) sug.sort((a, b) => (b.t.id === assigned) - (a.t.id === assigned));
   const held = assigned && !sug.some(x => x.t.id === assigned), clean = sug.some(x => !x.warn);
-  const rows = sug.map((x, i) => `<button data-a="seatAt" data-t="${x.t.id}"><span class="rk">${x.t.id}</span>
+  const rows = sug.map((x, i) => `<button data-a="seatAt" data-t="${x.t.id}" ${x.blocked ? 'disabled' : ''}><span class="rk">${x.t.id}</span>
       <span class="lb"><b>${x.t.label ? esc(x.t.label) : ROOMS[x.t.room].name}${x.t.id === assigned ? pill('Assigned', 'signal') : i === 0 && !x.warn ? pill('Best fit', 'sage') : ''}</b>
       <span>${esc(x.why.join(' · '))}</span>${x.warn ? `<span class="w">${esc(x.warn)}</span>` : ''}</span>${I.chev}</button>`).join('');
   return sheetHead(`Seat ${g ? esc(firstName(g.name)) : 'a walk-in'}`, `Party of ${party}. Ranked by fit, time free and server load.`, g && g.allergies.length ? `Allergy · ${esc(g.allergies.join(', '))}` : '') + `
@@ -71,7 +71,8 @@ SHEETS.table = () => {
       <div class="kv">
         <div class="f"><span class="eyebrow">Guest</span><span class="v">${g ? `<button class="link" style="min-height:26px" data-a="guestOpen" data-p="${g.pid}">${gname(g)}</button>${r && r.occasion ? pill(esc(r.occasion)) : ''}` : `<span class="blank">Walk-in, nobody attached</span>`}</span></div>
         ${g ? `<div class="f"><span class="eyebrow">Allergies</span><span class="v">${allergyField(g)}</span></div>` : ''}
-        <div class="f"><span class="eyebrow">Now</span><span class="v">${stage}</span></div>
+        <div class="f"><span class="eyebrow">Next</span><span class="v">${(up => `<span>${up.label}${up.due && up.kind !== 'hold' ? ' by ' + fmtTime(up.due) : ''}</span>${pill(up.state, up.tone)}<button class="link" style="min-height:26px;width:100%" data-a="stepsOpen" data-id="${ch.id}">Steps of service</button>`)(nextUp(ch))}</span></div>
+        ${s.stage === 'unsent' || s.stage === 'paying' ? `<div class="f"><span class="eyebrow">Now</span><span class="v">${stage}</span></div>` : ''}
         <div class="f"><span class="eyebrow">Check</span><span class="v"><span class="mono">${money(tt.total)}</span><span class="muted mono">· ${ch.id}</span></span></div>
         ${fm < 240 ? `<div class="f"><span class="eyebrow">Next</span><span class="v">Booked again at ${fmtTime(n + fm * MIN)} ${tag('COMMITTED')}</span></div>` : ''}
       </div>
@@ -82,6 +83,10 @@ SHEETS.table = () => {
       : me().home === 'book' ? `<button class="btn" data-a="pickup" data-id="${ch.id}">Take table</button><button class="btn primary grow" data-a="tCheck" data-id="${ch.id}">View check</button>`
       : `<button class="btn" data-a="tCheck" data-id="${ch.id}">View check</button><button class="btn primary grow" data-a="pickup" data-id="${ch.id}">Pick up table</button>`}</div>`;
   }
+  if (s.s === 'paid') { const g = s.ch && s.ch.pid && guestOf(s.ch.pid); return sheetHead(`Table ${t.id}`, `Paid ${fmtDur((n - s.since) / MIN)} ago. ${g ? esc(firstName(g.name)) + '’s party is' : 'The party is'} still at the table.`, eb) + `
+    <div class="sh-b"><p class="note">Paying closes the check. It does not ask anyone to leave.</p>
+      <div class="links"><button class="link" data-a="tCheck" data-id="${s.ch.id}">View the check</button></div></div>
+    <div class="sh-f"><button class="btn primary grow" data-a="tableLeft" data-t="${t.id}">They have left</button></div>`; }
   if (s.s === 'dirty') return sheetHead(`Table ${t.id}`, `Finished ${fmtDur((n - s.since) / MIN)} ago. Needs a reset${s.res ? `. Next booking ${fmtTime(s.res.at)}` : ''}.`, eb) + `
     <div class="sh-b"><p class="note">Cleared, wiped, set. Then it goes back on the floor.</p></div>
     <div class="sh-f"><button class="btn primary grow" data-a="tableReady" data-t="${t.id}">Table is ready</button></div>`;
@@ -266,10 +271,10 @@ SHEETS.print = () => { const ch = cur(); return sheetHead('Print the check', `<s
   <div class="sh-b"><div class="list">${PRINTERS.map((p, i) => `<button data-a="printTo" data-p="${p}"><span class="lb"><b>${p}${i === 0 ? pill('Nearest') : ''}</b></span>${I.chev}</button>`).join('')}</div></div><div class="sh-pad"></div>`; };
 
 SHEETS.move = () => {
-  const ch = cur(), free = TABLE_LIST.filter(t => !openFor(t.id) && t.cap >= ch.guests - 1);
+  const ch = cur(), free = TABLE_LIST.filter(t => !openFor(t.id) && !S.linger[t.id] && !S.dirty[t.id] && t.cap >= ch.guests - 1);
   return sheetHead('Move the table', `${plural(ch.guests, 'guest')}. The check moves with them.`, `Table ${ch.table}`) + `
-  <div class="sh-b"><div class="numgrid">${free.map(t => `<button data-a="moveTo" data-t="${t.id}" class="${nextRes(t.id) || S.dirty[t.id] ? 'over' : ''}">${t.id}</button>`).join('')}</div>
-    <p class="small" style="margin-top:13px">Dashed tables have a booking later tonight or need a reset.</p></div><div class="sh-pad"></div>`;
+  <div class="sh-b"><div class="numgrid">${free.map(t => `<button data-a="moveTo" data-t="${t.id}" class="${nextRes(t.id) ? 'over' : ''}">${t.id}</button>`).join('')}</div>
+    <p class="small" style="margin-top:13px">Dashed tables have a booking later tonight. A table waiting on a reset is not offered.</p></div><div class="sh-pad"></div>`;
 };
 
 SHEETS.count = () => { const ch = cur(), t = TABLES[ch.table]; return sheetHead('Guests', `Table ${ch.table} seats ${t.cap}.`) + `
@@ -287,3 +292,34 @@ SHEETS.pickTable = () => {
 
 SHEETS.confirmReset = () => sheetHead('Restart the night', 'Everything goes back to 7:07 PM: the book, the floor, the guest book and the ledger. Changes made in this demo are cleared.') + `
   <div class="sh-f" style="border-top:0"><button class="btn grow" data-a="closeSheet">Keep going</button><button class="btn primary grow" data-a="resetDemoGo">Restart</button></div>`;
+
+/* ---------- steps of service for one table ---------- */
+SHEETS.steps = () => {
+  const ch = checkById(ui.sheet.id);
+  if (!ch) return sheetHead('Steps of service', '') + `<div class="sh-pad"></div>`;
+  const info = stepInfo(ch), up = nextUp(ch), g = ch.pid && guestOf(ch.pid), n = now(), open = ch.status === 'open';
+  const owed = (ch.promises || []).filter(p => !p.done && !(up.kind === 'promise' && up.pid === p.id)), tip = up.kind === 'step' && STEP[up.id] ? STEP[up.id].tip : '';
+  const row = x => {
+    const r = x.state === 'done' ? `${fmtT(x.at)[0]} · ${x.late ? x.late + ' min late' : 'on time'}` : x.state === 'pending' ? (x.due ? 'by ' + fmtT(x.due)[0] : 'their pace')
+      : x.state === 'blank' ? 'Not recorded' : x.state === 'skip' ? 'Not ordered' : stepWindow(x).toLowerCase();
+    const act = x.state === 'pending' && !x.go && !['farewell', 'reset'].includes(x.id) && !(up.kind === 'step' && up.id === x.id) ? `<button class="link plain" data-a="stepDone" data-id="${ch.id}" data-s="${x.id}">Done</button>`
+      : x.state === 'done' && !x.auto && n - x.at < 3 * MIN && !['farewell', 'reset'].includes(x.id) ? `<button class="link plain" data-a="stepUndo" data-id="${ch.id}" data-s="${x.id}">Undo</button>` : '';
+    return `<div class="st ${x.state}"><span class="sn">${x.n}<small>${x.who}</small></span><span class="sr">${r}</span>${act}</div>`;
+  };
+  return sheetHead(`Table ${ch.table}`, `${g ? esc(g.name) : 'Walk-in'} · ${plural(ch.guests, 'guest')} · seated ${fmtDur((n - ch.opened) / MIN)}`, 'Steps of service') + `
+  <div class="sh-b" data-scroll="ssteps">
+    <div class="answer" style="border-top:1px solid var(--line)"><p>${up.label}<small>${up.kind === 'hold' ? 'A quiet table can be exactly on pace.' : up.due ? 'By ' + fmtTime(up.due) : 'Never presented unasked.'}${tip ? ' ' + tip : ''}</small></p>${pill(up.state, up.tone)}</div>
+    ${owed.map(p => `<div class="st pending"><span class="sn">Owed: ${PROMISES[p.kind][0].toLowerCase()}<small>Asked ${fmtDur((n - p.at) / MIN)} ago</small></span><span class="sr">by ${fmtT(p.due)[0]}</span><button class="link plain" data-a="promiseKept" data-id="${ch.id}" data-p="${p.id}">Kept</button></div>`).join('')}
+    ${open ? `<div class="sec-l"><span class="eyebrow">They asked for</span><span class="small">starts a clock</span></div>
+    <div class="chips">${Object.entries(PROMISES).map(([k, [l]]) => `<button class="chip" data-a="promise" data-id="${ch.id}" data-k="${k}">${l}</button>`).join('')}<button class="chip" data-a="askCheck" data-id="${ch.id}" aria-pressed="${!!ch.asked}" ${ch.asked ? 'disabled' : ''}>The check</button></div>
+    <div class="sec-l"><span class="eyebrow">Give them space</span><span class="small">the whole team sees it</span></div>
+    <div class="chips">${ch.hold ? `<button class="chip" data-a="holdEnd" data-id="${ch.id}" aria-pressed="true">End the quiet</button>` : [[10, '10 minutes'], [15, '15 minutes'], [0, 'Until they signal']].map(([m, l]) => `<button class="chip" data-a="hold" data-id="${ch.id}" data-m="${m}">${l}</button>`).join('')}</div>` : ''}
+    <div class="sec-l"><span class="eyebrow">The standard</span><button class="link plain" style="min-height:26px" data-a="standardOpen">Windows</button></div>
+    ${info.map(row).join('')}
+  </div>
+  ${up.act ? `<div class="sh-f"><button class="btn primary grow" data-a="${up.act[0]}" data-id="${ch.id}" data-s="${up.id || ''}" data-p="${up.pid || ''}" data-t="${ch.table}">${up.act[1] === 'Done' ? 'Mark done' : up.act[1]}</button></div>` : `<div class="sh-pad"></div>`}`;
+};
+
+SHEETS.note = () => sheetHead('Shift note', 'For everyone on tonight. Keep guests\u2019 private details out of it.') + `
+  <div class="sh-b"><textarea class="field" rows="3" data-in="noteText" data-focus="noteText" placeholder="What should the whole team know">${esc(ui.sheet.text || '')}</textarea></div>
+  <div class="sh-f"><button class="btn primary grow" data-a="noteSave">Add the note</button></div>`;

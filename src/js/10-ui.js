@@ -4,7 +4,7 @@
 let ui = {
   screen: 'door', tab: 'book',
   day: null, bookView: 'list', tlInit: true, showDone: false,
-  room: 'dining', mineOnly: false,
+  room: 'dining', mineOnly: false, floorView: 'plan', paceSel: null,
   gq: '', guestPid: null, guestFrom: null,
   checkId: null, seat: 1, course: 'auto', cat: 'zero', searching: false, q: '', checkView: 'course', checksTab: 'open',
   nr: null, pay: null, ticketTs: null,
@@ -13,6 +13,11 @@ let ui = {
 };
 const resetScroll = new Set();
 const SCREENS = {}, TABS = {}, SHEETS = {}, A = {}, IN = {};
+
+/* ---------- each person's own settings: which views, how dense, where they land ---------- */
+const PREF_DEFAULT = { plan: 'detail', floor: 'plan', pace: 'words', density: 'comfortable' };
+const pref = k => { const p = (S.prefs && S.prefs[S.user]) || {}; return p[k] ?? (k === 'home' ? (me() ? me().home : 'book') : PREF_DEFAULT[k]); };
+const setPref = (k, v) => { S.prefs = S.prefs || {}; S.prefs[S.user] = { ...(S.prefs[S.user] || {}), [k]: v }; save(); };
 
 /* ---------- small pieces ---------- */
 const pill = (label, tone = '') => `<span class="pill ${tone}">${label}</span>`;
@@ -37,6 +42,12 @@ function allergyField(g) {
   if (st === 'none') return `<span>None</span><span class="small" style="width:100%">Checked ${fmtDM(g.asked.at)} · by ${esc(g.asked.by)}</span>`;
   if (st === 'unshared') return `<span class="blank">Not shared with this venue</span>`;
   return `<span class="blank">Not asked</span>`;
+}
+/* the one line a server needs about a table: what is next, by when, and how it stands */
+function nextLine(ch) {
+  const up = nextUp(ch);
+  return `<button class="strip" data-a="stepsOpen" data-id="${ch.id}"><span class="eyebrow" style="letter-spacing:.3em">Next</span>
+    <span class="x"><span class="nx">${up.label}${up.due && up.kind !== 'hold' ? ` <span class="mono muted">by ${fmtT(up.due)[0]}</span>` : ''}</span></span>${pill(up.state, up.tone)}${I.chev}</button>`;
 }
 const NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const numWord = n => NUMW[n] || String(n);

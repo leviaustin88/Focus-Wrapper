@@ -2,7 +2,7 @@
    State, the service clock, the append-only ledger, and the demo night
    ========================================================================== */
 
-const KEY = 'tableside.v3';
+const KEY = 'tableside.v4';
 let S = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -80,8 +80,8 @@ function seed() {
   const T = (h, m = 0, off = 0) => day0 + off * DAY + (h * 60 + m) * MIN;
   const ago = m => sim0 - m * MIN;
   const st = {
-    v: 3, clock: { real0, sim0 }, user: null, seq: { res: 2040, chk: 400049, wl: 30 }, settings: { pace: 14, look: 'auto' },
-    guests: [], res: [], wait: [], checks: [], dirty: {}, ledger: [], texts: [], access: [],
+    v: 4, clock: { real0, sim0 }, user: null, seq: { res: 2040, chk: 400049, wl: 30 }, settings: { pace: 14, look: 'auto' }, prefs: {},
+    guests: [], res: [], wait: [], checks: [], dirty: {}, linger: {}, ledger: [], texts: [], access: [], notes: [],
   };
   const evs = [];
   const ev = (type, at, o = {}) => evs.push({ type, o: { ...o, at } });
@@ -171,6 +171,7 @@ function seed() {
     const c = {
       id: ++st.seq.chk, table, guests, seats: guests, server: TABLES[table].server, opened: ago(openedAgo), status: 'open', closed: null, payments: [], items: lines,
       resId: o.res ? o.res.id : null, pid: g ? g.pid : null, seatPid: g ? { 1: g.pid } : {}, printedAt: o.printed ? ago(o.printed) : null,
+      steps: {}, promises: [], hold: null, asked: o.printed ? ago(o.printed + 2) : null,
     };
     st.checks.push(c);
     if (o.res) o.res.checkId = c.id;
@@ -245,6 +246,32 @@ function seed() {
     ev('preference.captured', ago(17), { person: grace.pid, payload: { kind: 'revealed', source: 'order', items: ['oysters', 'fish', 'pot'] } });
   }
 
+  /* where each table stands in the steps of service, read back from what was sent and when */
+  st.checks.forEach(c => {
+    const sentC = k => { const t = c.items.filter(l => l.sent && l.course === k).map(l => l.sent); return t.length ? Math.min(...t) : null; };
+    const s0 = sentC(0), s1 = sentC(1), s2 = sentC(2), s3 = sentC(3), lim = (c.closed || sim0) - MIN;
+    const put = (id, at) => (at && at <= lim ? (c.steps[id] = { at, late: 0, by: c.server }) : null);
+    put('greet', c.opened + MIN);
+    if (s0) put('pour', s0 + 4 * MIN);
+    if (s1 && put('first', s1 + 9 * MIN)) { put('back1', s1 + 11 * MIN); put('clear1', s1 + 23 * MIN); }
+    if (s2 && (!s1 || c.steps.clear1)) {
+      const m = Math.max(s2 + 14 * MIN, c.steps.clear1 ? c.steps.clear1.at + 6 * MIN : 0);
+      if (put('main', m)) { put('back2', m + 2 * MIN); put('clear2', s3 ? Math.min(m + 18 * MIN, Math.max(s3 + 2 * MIN, m + 12 * MIN)) : m + 20 * MIN); }
+    }
+    const cleared = s2 ? c.steps.clear2 : c.steps.clear1;
+    if (cleared && !s3) put('sweet', cleared.at + 3 * MIN);
+    if (cleared && s3) put('dessert', Math.max(s3 + 8 * MIN, cleared.at + 5 * MIN));
+  });
+  {
+    const by = t => st.checks.find(c => c.table === t);
+    Object.assign(by('21').steps.back1, { at: by('21').steps.back1.at + 3 * MIN, late: 3 });            // one honest miss on the record
+    by('21').promises.push({ id: 'p1', kind: 'answer', at: ago(4), due: sim0 + MIN, by: 'sam', done: null });
+    by('41').hold = { at: ago(6), until: T(19, 20), by: 'jordan' };                                     // a toast in progress
+    delete by('71').steps.clear1; delete by('71').steps.sweet;                                          // a table running behind
+    cg.steps.farewell = { at: ago(14), late: 0, by: 'alex' };
+  }
+  st.notes.push({ id: 'n1', text: 'Table 22 is a birthday. Candle with dessert, on the host’s signal.', by: 'Noor', at: T(16, 40) });
+
   /* waitlist */
   const wl = (g, party, joinedAgo, quote, notes = '') => {
     const w = { id: 'W-' + (++st.seq.wl), pid: g.pid, party, joined: ago(joinedAgo), quote, notified: null, status: 'waiting', notes };
@@ -279,6 +306,6 @@ function seed() {
 
 function loadState() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
-  const stale = !S || S.v !== 3 || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.500 * 3600000;
+  const stale = !S || S.v !== 4 || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.500 * 3600000;
   if (stale) { S = seed(); save(); }
 }

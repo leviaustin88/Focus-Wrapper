@@ -99,10 +99,11 @@ function seatParty(o, tableId) {
   let r = null, w = null, g = o.pid ? guestOf(o.pid) : null, guests = o.party || 2;
   if (o.kind === 'res') { r = resById(o.id); g = guestOf(r.pid); guests = r.party; if (r.status !== 'arrived') doArrive(r); r.status = 'seated'; r.seatedAt = n; r.table = tableId; }
   if (o.kind === 'wait') { w = waitById(o.id); g = guestOf(w.pid); guests = w.party; w.status = 'seated'; }
-  delete S.dirty[tableId];
+  delete S.dirty[tableId]; delete S.linger[tableId];
   const c = {
     id: ++S.seq.chk, table: tableId, guests, seats: guests, server: TABLES[tableId].server, opened: n, status: 'open', closed: null, payments: [], items: [],
     resId: r ? r.id : null, pid: g ? g.pid : null, seatPid: g ? { 1: g.pid } : {}, printedAt: null,
+    steps: {}, promises: [], hold: null, asked: null,
   };
   S.checks.push(c);
   if (r) r.checkId = c.id;
@@ -111,7 +112,7 @@ function seatParty(o, tableId) {
 }
 function closeCheck(ch) {
   const n = now(), r = ch.resId && resById(ch.resId);
-  ch.status = 'closed'; ch.closed = n; S.dirty[ch.table] = n;
+  ch.status = 'closed'; ch.closed = n; ch.hold = null; S.linger[ch.table] = { at: n, id: ch.id };
   if (r) { r.status = 'finished'; r.doneAt = n; }
   emit('check.closed', { place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { covers: ch.guests, minutes: Math.round((n - ch.opened) / MIN) } });
   const pids = new Set(Object.values(ch.seatPid || {}));
@@ -154,13 +155,13 @@ Object.assign(A, {
   doorHow() { ui.sheet = { type: 'doorHow' }; render(); },
   signin(d) {
     if (!STAFF[d.id]) return;
-    S.user = d.id; ui.tab = me().home; ui.mineOnly = false;
+    S.user = d.id; ui.tab = pref('home'); ui.floorView = pref('floor'); ui.mineOnly = false; applyLook();
     emit('session.started', { actor: me().pid, place: VENUE.place, payload: { kind: 'staff', method: 'passkey', simulated: true } });
     save(); go('main'); toast(`Good evening, ${esc(firstName(me().name))}.`);
   },
   signout() { if (S.user) emit('session.ended', { actor: me().pid, payload: { kind: 'staff' } }); S.user = null; save(); go('door'); },
   resetDemo() { ui.sheet = { type: 'confirmReset' }; render(); },
-  resetDemoGo() { const u = S.user, look = S.settings.look; S = seed(); S.user = u; S.settings.look = look; save(); ui.day = null; ui.checkId = null; ui.verify = null; ui.tab = me().home; go('main'); toast('A fresh night. It is 7:07 PM.'); },
+  resetDemoGo() { const u = S.user, look = S.settings.look, prefs = S.prefs; S = seed(); S.user = u; S.settings.look = look; S.prefs = prefs || {}; save(); ui.day = null; ui.checkId = null; ui.verify = null; ui.tab = pref('home'); go('main'); toast('A fresh night. It is 7:07 PM.'); },
 
   /* ----- the corner keys ----- */
   os() { if (ui.screen === 'os') return A.osBack(); ui.osFrom = ui.screen; go('os'); },
@@ -175,7 +176,7 @@ Object.assign(A, {
   /* ----- navigation ----- */
   tab(d) { ui.tab = d.t; if (d.t === 'book') ui.tlInit = true; go('main'); },
   toMain() { go('main'); },
-  closeSheet() { ui.sheet = null; render(); },
+  closeSheet() { const back = ui.sheet && ui.sheet.back; ui.sheet = back && back.type === 'steps' ? back : null; render(); },
 
   /* ----- book ----- */
   day(d) { ui.day = d.k === todayKey() ? null : d.k; ui.tlInit = true; ui.showDone = false; resetScroll.add('main'); render(); },
@@ -248,6 +249,7 @@ Object.assign(A, {
   walkinOpen() { ui.sheet = { type: 'walkin' }; render(); },
   walkinParty(d) { ui.sheet = { type: 'seat', kind: 'walkin', party: +d.n, k: 'wi' + d.n }; render(); },
   seatAt(d) {
+    if (openFor(d.t) || S.linger[d.t] || S.dirty[d.t]) return toast(`Table ${d.t} is not ready to seat.`);
     const sh = ui.sheet || {}, o = { kind: d.kind || sh.kind, id: d.id || sh.id, party: +d.party || sh.party, pid: sh.pid };
     const c = seatParty(o, d.t);
     save(); buzz([15, 30, 15]); ui.sheet = null;
@@ -297,7 +299,74 @@ Object.assign(A, {
   room(d) { ui.room = d.r; render(); },
   mineOnly() { ui.mineOnly = !ui.mineOnly; render(); },
   tableOpen(d) { ui.sheet = { type: 'table', t: d.t, k: d.t }; hideToast(); render(); },
-  tableReady(d) { delete S.dirty[d.t]; save(); ui.sheet = null; render(); toast(`Table ${d.t} is back on the floor.`); },
+  tableReady(d) {
+    const c = lastClosed(d.t), n = now();
+    if (c && c.steps && c.steps.farewell && !c.steps.reset) {
+      const late = Math.max(0, Math.round((n - c.steps.farewell.at) / MIN) - STEP.reset.win);
+      c.steps.reset = { at: n, late, by: S.user };
+      emit('step.completed', { actor: me().pid, place: tablePlace(d.t), thing: 'chk_' + c.id, payload: { step: 'reset', late_min: late } });
+    }
+    delete S.dirty[d.t]; save(); ui.sheet = null; hideToast(); render(); toast(`Table ${d.t} is back on the floor.`);
+  },
+  /* paid, lingering, departed, reset: four states. A teammate confirms the last two. */
+  tableLeft(d) {
+    const L = S.linger[d.t]; if (!L) return;
+    const c = checkById(L.id), n = now();
+    if (c) { c.steps = c.steps || {}; c.steps.farewell = { at: n, late: 0, by: S.user }; emit('step.completed', { actor: me().pid, place: tablePlace(d.t), thing: 'chk_' + c.id, payload: { step: 'farewell', late_min: 0 } }); }
+    delete S.linger[d.t]; S.dirty[d.t] = n; save(); ui.sheet = null; render(); toast(`Table ${d.t} needs a reset.`, 'tableReady', 'Ready', `data-t="${d.t}"`);
+  },
+
+  /* ----- steps of service ----- */
+  floorView(d) { ui.floorView = d.v; resetScroll.add('main'); render(); },
+  planStyle() { setPref('plan', pref('plan') === 'open' ? 'detail' : 'open'); render(); },
+  pref(d) { setPref(d.k, d.v); if (d.k === 'floor') ui.floorView = d.v; applyLook(); render(); },
+  settingsOpen() { ui.sheet = { type: 'settings' }; render(); },
+  standardOpen() { ui.sheet = { type: 'standard', back: ui.sheet && ui.sheet.type === 'steps' ? ui.sheet : null }; render(); },
+  stepsOpen(d) { ui.sheet = { type: 'steps', id: +d.id, k: d.id }; hideToast(); render(); },
+  stepDone(d) {
+    const ch = checkById(d.id), x = ch && stepInfo(ch).find(s => s.id === d.s);
+    if (!x || x.state !== 'pending') return;
+    const n = now(), late = x.due && n > x.due ? Math.round((n - x.due) / MIN) : 0;
+    ch.steps = ch.steps || {}; ch.steps[d.s] = { at: n, late, by: S.user };
+    ch.stepEv = ch.stepEv || {}; ch.stepEv[d.s] = emit('step.completed', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { step: d.s, late_min: late } });
+    save(); buzz(12); render();
+    if (!ui.sheet) toast(`${STEP[d.s].n}. Table ${ch.table}${late ? `, ${late} min late` : ''}.`, 'stepUndo', 'Undo', `data-id="${ch.id}" data-s="${d.s}"`);
+  },
+  stepUndo(d) { const ch = checkById(d.id); if (!ch || !ch.steps || !ch.steps[d.s]) return; reverseEvent(ch.stepEv && ch.stepEv[d.s], 'step unmarked'); delete ch.steps[d.s]; save(); hideToast(); render(); },
+  promise(d) {
+    const ch = checkById(d.id), n = now(), win = PROMISES[d.k][1];
+    ch.promises = ch.promises || []; ch.promises.push({ id: uid('p'), kind: d.k, at: n, due: n + win * MIN, by: S.user, done: null });
+    emit('promise.made', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { kind: d.k, due_min: win } });
+    save(); buzz(12); render();
+  },
+  promiseKept(d) {
+    const ch = checkById(d.id), p = ch && (ch.promises || []).find(x => x.id === d.p);
+    if (!p || p.done) return;
+    const n = now(); p.done = n;
+    emit('promise.kept', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { kind: p.kind, minutes: Math.round((n - p.at) / MIN), late_min: Math.max(0, Math.round((n - p.due) / MIN)) } });
+    save(); buzz(12); render();
+    if (!ui.sheet) toast(`${PROMISES[p.kind][0]} is with table ${ch.table}.`);
+  },
+  askCheck(d) {
+    const ch = checkById(d.id); if (!ch || ch.asked) return;
+    ch.asked = now(); emit('promise.made', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { kind: 'check', due_min: STEP.check.win } });
+    save(); buzz(12); render();
+  },
+  hold(d) {
+    const ch = checkById(d.id), n = now(), m = +d.m;
+    ch.hold = { at: n, until: m ? n + m * MIN : null, by: S.user };
+    emit('quiet.requested', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: m ? { minutes: m } : { until: 'signal' } });
+    save(); buzz(12); render();
+  },
+  holdEnd(d) {
+    const ch = checkById(d.id); if (!ch || !ch.hold) return;
+    emit('quiet.ended', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { minutes: Math.round((now() - ch.hold.at) / MIN) } });
+    ch.hold = null; save(); render();
+  },
+  noteOpen() { ui.sheet = { type: 'note', text: '' }; render(); },
+  noteSave() { const t = (ui.sheet.text || '').trim(); if (!t) return; S.notes.push({ id: uid('n'), text: t, by: firstName(me().name), at: now() }); save(); ui.sheet = null; render(); },
+  noteDone(d) { S.notes = S.notes.filter(x => x.id !== d.id); save(); render(); },
+  paceSel(d) { ui.paceSel = ui.paceSel === +d.i ? null : +d.i; render(); },
   tOrder(d) { const ch = checkById(d.id); ui.sheet = null; openOrder(ch); },
   tCheck(d) { ui.checkId = +d.id; go('check'); },
   pickup(d) {
@@ -470,7 +539,7 @@ Object.assign(A, {
   toChecks() { ui.tab = 'checks'; go('main'); },
   checkView(d) { ui.checkView = d.v; render(); },
   print() { ui.sheet = { type: 'print' }; render(); },
-  printTo(d) { const ch = cur(); if (ch.status === 'open') ch.printedAt = now(); save(); ui.sheet = null; render(); toast(`Check printed at ${esc(d.p)}.`); },
+  printTo(d) { const ch = cur(); if (ch.status === 'open') { ch.printedAt = now(); ch.asked = ch.asked || ch.printedAt; } save(); ui.sheet = null; render(); toast(`Check printed at ${esc(d.p)}.`); },
   moveOpen() { ui.sheet = { type: 'move' }; render(); },
   moveTo(d) {
     const ch = cur(), from = ch.table, r = ch.resId && resById(ch.resId);
@@ -484,7 +553,7 @@ Object.assign(A, {
   reopen() {
     const ch = cur(), r = ch.resId && resById(ch.resId);
     if (openFor(ch.table)) return toast(`Table ${ch.table} has an open check. Move it first.`);
-    ch.status = 'open'; ch.server = S.user; ch.closed = null; delete S.dirty[ch.table];
+    ch.status = 'open'; ch.server = S.user; ch.closed = null; delete S.dirty[ch.table]; delete S.linger[ch.table]; if (ch.steps) { delete ch.steps.farewell; delete ch.steps.reset; }
     if (r) { r.status = 'seated'; r.doneAt = null; }
     const e = lastEvent('check.closed', x => x.thing_id === 'chk_' + ch.id);
     if (e) reverseEvent(e.event_id, 'check reopened');
@@ -510,7 +579,7 @@ Object.assign(A, {
   serverBack() {
     const ch = cur(), P = ui.pay;
     ui.pay = null;
-    if (ch.status === 'closed') { ui.tab = 'floor'; ui.room = TABLES[ch.table].room; go('main'); toast(`Table ${ch.table} is closed and needs a reset. ${money(totals(ch).tips)} gratuity.`); }
+    if (ch.status === 'closed') { ui.tab = 'floor'; ui.room = TABLES[ch.table].room; go('main'); toast(`Table ${ch.table} is paid. They are still at the table.`); }
     else { go('check'); toast(`${money(P.amount)} paid. ${money(totals(ch).due)} still to pay.`); }
   },
 
@@ -540,4 +609,5 @@ Object.assign(IN, {
   wlPhone(v) { ui.sheet.phone = v; },
   inviteEmail(v) { ui.sheet.email = v; },
   mNote(v) { ui.sheet.note = v; },
+  noteText(v) { ui.sheet.text = v; },
 });

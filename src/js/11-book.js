@@ -8,7 +8,7 @@ function resRow(r, isToday) {
   if (r.occasion) meta.push(esc(r.occasion));
   let flags = '';
   if (st === 'late') flags += pill(`Late ${fmtDur((n - r.at) / MIN)}`, 'amber');
-  else if (st === 'arrived') flags += pill(`Waiting ${fmtDur((n - r.arrivedAt) / MIN)}`, 'signal');
+  else if (st === 'arrived') flags += pill(`Waiting ${fmtDur((n - r.arrivedAt) / MIN)}`, n - r.arrivedAt > 5 * MIN ? 'coral' : 'signal');
   else if (st === 'booked') flags += pill('Not confirmed', 'dashed');
   else if (['cancelled', 'noshow', 'finished'].includes(st)) flags += stPill(st);
   flags += guestFlags(g);
@@ -83,6 +83,21 @@ function bookTimeline(dayMs, isToday) {
     <p class="small" style="margin-top:13px">Each block is a party, by family name and size. Solid is seated. Dashed is a walk-in. The line is now.</p>`;
 }
 
+/* Covers arriving per 15 minutes against the kitchen's pace. One series; over-pace bars carry their count. */
+function paceChart(dayMs, isToday) {
+  const pc = pacing(dayMs), lim = S.settings.pace, n = now(), max = Math.max(lim, ...pc.map(p => p.covers)) * 1.2, sel = ui.paceSel != null ? pc[ui.paceSel] : null;
+  const bars = pc.map((p, i) => {
+    const over = p.covers > lim, past = isToday && p.at + 15 * MIN <= n, cur = isToday && p.at <= n && n < p.at + 15 * MIN, pct = p.covers / max * 100;
+    return `<button class="pb ${over ? 'over' : ''} ${past ? 'past' : ''} ${cur ? 'cur' : ''}" data-a="paceSel" data-i="${i}" aria-pressed="${ui.paceSel === i}" title="${fmtTime(p.at)} · ${plural(p.covers, 'cover')}" aria-label="${fmtTime(p.at)}, ${plural(p.covers, 'cover')}${over ? ', over pace' : ''}${cur ? ', now' : ''}"><i style="height:${pct}%"></i>${over ? `<b style="bottom:calc(${pct}% + 3px)">${p.covers}</b>` : ''}</button>`;
+  }).join('');
+  return `<div class="pacechart" role="group" aria-label="Covers arriving per 15 minutes">
+    <div class="pc-plot"><span class="pc-lim" style="bottom:${lim / max * 100}%"><em>Pace ${lim}</em></span>${bars}</div>
+    <div class="pc-x">${['5 PM', '6', '7', '8', '9'].map(l => `<span>${l}</span>`).join('')}</div>
+    <p class="small" style="margin-top:8px">${sel ? `<b style="color:var(--ink)">${fmtTime(sel.at)}</b> · ${plural(sel.covers, 'cover')} booked${sel.covers > lim ? ' · over pace' : ''}` : 'Covers arriving per 15 minutes. Touch a bar to read it.'} ${tag('COMMITTED')}</p></div>`;
+}
+const shiftNotes = () => `<div class="gh"><span class="eyebrow">Shift notes</span><button class="link plain" style="min-height:26px" data-a="noteOpen">Add</button></div>
+  ${S.notes.map(x => `<div class="row"><div class="row-main" style="min-height:0"><span class="b"><span class="note">${esc(x.text)}</span><span class="meta">${esc(x.by)} · ${fmtTime(x.at)}</span></span></div><button class="ib bare" data-a="noteDone" data-id="${x.id}" aria-label="Clear this note">${I.x}</button></div>`).join('') || `<p class="small" style="margin-top:13px">Nothing for the team yet.</p>`}`;
+
 function bookAside(isToday) {
   if (!isToday) return '';
   const n = now(), tight = overPace(n).find(p => p.at + 15 * MIN > n);
@@ -106,7 +121,8 @@ TABS.book = () => {
     <div class="daynav"><button data-a="day" data-k="${dayKey(days[Math.max(0, idx - 1)])}" ${idx === 0 ? 'disabled' : ''}>‹ ${dl(idx - 1)}</button>
       <button data-a="day" data-k="${dayKey(days[Math.min(9, idx + 1)])}" ${idx === 9 ? 'disabled' : ''}>${dl(idx + 1)} ›</button></div>
     <div class="figs">${figs.map(([v, l, t]) => `<div><b>${v}</b><span class="l">${l}</span>${tag(t)}</div>`).join('')}</div>
-    ${tight.map(p => `<div class="callout amber" style="margin-top:21px"><b>${fmtTime(p.at)} is over pace.</b> ${p.covers} covers booked. The kitchen takes ${S.settings.pace} per 15 minutes.</div>`).join('')}
+    ${pref('pace') === 'chart' ? paceChart(dayMs, isToday) : tight.map(p => `<div class="callout amber" style="margin-top:21px"><b>${fmtTime(p.at)} is over pace.</b> ${p.covers} covers booked. The kitchen takes ${S.settings.pace} per 15 minutes.</div>`).join('')}
+    ${isToday ? shiftNotes() : ''}
     <div class="tabs" style="margin-top:34px"><button data-a="bookView" data-v="list" aria-pressed="${ui.bookView !== 'time'}">Book<span class="n">${live.length}</span></button><button data-a="bookView" data-v="time" aria-pressed="${ui.bookView === 'time'}">Timeline</button></div>
     ${ui.bookView === 'time' ? bookTimeline(dayMs, isToday) : `<div style="margin-top:21px">${bookList(key, isToday)}</div>`}
   </div>`);

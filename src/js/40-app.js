@@ -8,6 +8,7 @@ let lastSheet = null, lastView = null;
 function applyLook() {
   const look = (S && S.settings && S.settings.look) || 'auto';
   if (look === 'auto') delete document.documentElement.dataset.look; else document.documentElement.dataset.look = look;
+  document.documentElement.dataset.density = S && S.user ? pref('density') : 'comfortable';
 }
 
 function render() {
@@ -64,5 +65,5 @@ setInterval(() => {
 
 loadState();
 applyLook();
-if (S.user && STAFF[S.user]) { ui.screen = 'main'; ui.tab = STAFF[S.user].home; } else S.user = null;
+if (S.user && STAFF[S.user]) { ui.screen = 'main'; ui.tab = pref('home'); ui.floorView = pref('floor'); applyLook(); } else S.user = null;
 render();

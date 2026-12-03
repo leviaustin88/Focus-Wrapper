@@ -62,6 +62,7 @@ function tableState(id) {
     const stage = ch.printedAt || tt.paid > 0 ? 'paying' : pending(ch).length ? 'unsent' : ch.items.length ? 'dining' : 'seated';
     return { s: 'seated', stage, ch };
   }
+  if (S.linger[id]) return { s: 'paid', since: S.linger[id].at, ch: checkById(S.linger[id].id), res: nextRes(id) };
   if (S.dirty[id]) return { s: 'dirty', since: S.dirty[id], res: nextRes(id) };
   const nx = nextRes(id);
   if (nx && (nx.status === 'arrived' || nx.at - now() <= 45 * MIN)) return { s: 'reserved', res: nx };
@@ -82,6 +83,8 @@ function tableConflicts(id, start, end, ignoreId) {
     const a = ch.opened, b = Math.max(a + turnFor(ch.guests) * MIN, n + 10 * MIN);
     if (a < end && b > start) out.push({ at: a, end: b, occupied: true });
   }
+  /* paid is not gone: the table is theirs until a teammate confirms they have left */
+  if (S.linger[id]) { const a = S.linger[id].at, b = n + 8 * MIN; if (a < end && b > start) out.push({ at: a, end: b, occupied: true }); }
   return out.sort((x, y) => x.at - y.at);
 }
 /* minutes from `from` until the next booking that holds this table */
@@ -101,7 +104,7 @@ function suggestTables(party, start, dur, o = {}) {
   const end = start + dur * MIN, out = [];
   TABLE_LIST.forEach(t => {
     if (t.cap < party || t.cap - party > 3) return;
-    if (o.now && openFor(t.id)) return;
+    if (o.now && (openFor(t.id) || S.linger[t.id])) return;
     const conf = tableConflicts(t.id, start, end, o.ignoreId);
     let score = 100 - (t.cap - party) * 14, warn = '';
     const why = [t.cap === party ? 'Exact fit' : `Seats ${t.cap}`];
@@ -113,12 +116,13 @@ function suggestTables(party, start, dur, o = {}) {
       const fm = freeMinutes(t.id, end, o.ignoreId);
       why.push(fm === Infinity ? 'Free for the night' : `Free until ${fmtTime(end + fm * MIN)}`);
     }
-    if (o.now && S.dirty[t.id]) { score -= 18; warn = warn || 'Needs a reset first'; }
+    const blocked = !!(o.now && S.dirty[t.id]);                       // nobody is seated at a table that has not been reset
+    if (blocked) { score -= 60; warn = 'Waiting on a reset'; }
     if (o.pref && o.pref.some(z => t.zones.includes(z))) { score += 12; why.push(SEATING_NAME[o.pref.find(z => t.zones.includes(z))] + ' as preferred'); }
     const load = serverCovers(t.server);
     score -= load * 1.200;
     why.push(`${firstName(STAFF[t.server].name)} · ${plural(load, 'cover')}`);
-    out.push({ t, score, why, warn });
+    out.push({ t, score, why, warn, blocked });
   });
   return out.sort((a, b) => b.score - a.score);
 }
@@ -159,7 +163,8 @@ function quoteWait(party) {
     if (ch) {
       const r = ch.resId && resById(ch.resId);
       free = (ch.printedAt ? n + 8 * MIN : Math.max(ch.opened + (r ? r.dur : turnFor(ch.guests)) * MIN, n + 8 * MIN)) + 5 * MIN;
-    } else if (S.dirty[t.id]) free = n + 4 * MIN;
+    } else if (S.linger[t.id]) free = n + 10 * MIN;
+    else if (S.dirty[t.id]) free = n + 4 * MIN;
     if (freeMinutes(t.id, free) < turnFor(party) - 15) return;
     best = Math.min(best, free);
   });
@@ -191,9 +196,83 @@ function shiftStats() {
     revenue: sum(closed, c => totals(c).total), openRevenue: sum(open, c => totals(c).total), tips: sum(closed, c => totals(c).tips),
     turn: closed.length ? Math.round(sum(closed, c => (c.closed - c.opened) / MIN) / closed.length) : 0,
     noShows: today.filter(r => r.status === 'noshow').length, late: today.filter(isLate).length,
-    seatsFree: sum(TABLE_LIST.filter(t => !openFor(t.id) && !S.dirty[t.id]), t => t.cap), seats: sum(TABLE_LIST, t => t.cap),
+    seatsFree: sum(TABLE_LIST.filter(t => !openFor(t.id) && !S.dirty[t.id] && !S.linger[t.id]), t => t.cap), seats: sum(TABLE_LIST, t => t.cap),
   };
 }
+
+/* ---------- steps of service ----------
+   Each step is an obligation with an anchor and a window. Evidence completes a step where evidence exists
+   (drinks sent, payment recorded). The rest take one tap. A course is timed from when it lands, not from the ticket.
+   state: done | pending | blank (a later step was marked, this one never was) | skip (not ordered) | later       */
+const lastClosed = t => S.checks.filter(c => c.table === t && c.status === 'closed').sort((a, b) => b.closed - a.closed)[0] || null;
+function stepInfo(ch) {
+  const sentC = c => { const t = ch.items.filter(l => l.sent && l.course === c).map(l => l.sent); return t.length ? Math.min(...t) : null; };
+  const s0 = sentC(0), s1 = sentC(1), s2 = sentC(2), s3 = sentC(3);
+  const food = [s1, s2, s3].filter(Boolean), firstFood = food.length ? Math.min(...food) : null;
+  const all = [s0, ...food].filter(Boolean), firstSent = all.length ? Math.min(...all) : null;
+  const m = ch.steps || {}, at = id => m[id] ? m[id].at : null, M = MIN, closed = ch.status === 'closed';
+  const prevClear = s2 ? at('clear2') : s1 ? at('clear1') : null;
+  const presented = ch.printedAt || (ch.payments.length ? ch.payments[0].at : null) || (closed ? ch.closed : null);
+  /* id: [applies, anchor satisfied, due, evidence time] */
+  const D = {
+    greet: [1, 1, ch.opened + M, firstSent],
+    drinks: [!!s0 || !firstFood, 1, ch.opened + 4 * M, s0],
+    pour: [!!s0, !!s0, s0 + 5 * M, null],
+    order: [1, 1, ch.opened + 12 * M, firstFood],
+    first: [!!s1, !!s1, s1 + 10 * M, null],
+    back1: [!!s1, !!at('first'), at('first') + 2 * M, null],
+    clear1: [!!s1, !!at('first'), at('first') + 18 * M, null],
+    main: [!!s2, !!s2 && (!s1 || !!at('clear1')), Math.max(s2 + 14 * M, s1 ? at('clear1') + 6 * M : 0), null],
+    back2: [!!s2, !!at('main'), at('main') + 2 * M, null],
+    clear2: [!!s2, !!at('main'), at('main') + 22 * M, null],
+    sweet: [!!(s1 || s2), !!prevClear, prevClear + 3 * M, s3],
+    dessert: [!!s3, !!s3 && (!(s1 || s2) || !!prevClear), Math.max(s3 + 8 * M, prevClear ? prevClear + 5 * M : 0), null],
+    check: [1, !!ch.asked, ch.asked ? ch.asked + 2 * M : null, presented],
+    pay: [1, !!presented, presented + 3 * M, closed ? ch.closed : null],
+    farewell: [1, closed, null, null],
+    reset: [1, !!at('farewell'), at('farewell') + 4 * M, null],
+  };
+  const lastMarked = Math.max(-1, ...STEPS.map((st, i) => m[st.id] ? i : -1));
+  return STEPS.map((st, i) => {
+    const [applies, ready, due, ev] = D[st.id], rec = m[st.id];
+    if (rec) return { ...st, state: 'done', at: rec.at, late: rec.late || 0, by: rec.by };
+    if (ev) return { ...st, state: 'done', at: ev, late: due ? Math.max(0, Math.round((ev - due) / MIN)) : 0, auto: true };
+    if (!applies) return { ...st, state: 'skip' };
+    if (i < lastMarked || (closed && i < 13)) return { ...st, state: 'blank' };
+    if (ready) return { ...st, state: 'pending', due };
+    return { ...st, state: 'later' };
+  });
+}
+const dueState = (due, n) => due == null ? ['At their pace', ''] : due - n > 2 * MIN ? ['On pace', 'sage'] : due >= n ? ['Due', 'amber'] : [`Behind ${fmtDur((n - due) / MIN)}`, 'coral'];
+/* The one thing this table needs next: a promise owed, a quiet to protect, or the next step. */
+function nextUp(ch) {
+  const n = now(), open = ch.status === 'open';
+  const owed = open ? (ch.promises || []).filter(p => !p.done).sort((a, b) => a.due - b.due)[0] : null;
+  if (owed) { const [state, tone] = dueState(owed.due, n); return { kind: 'promise', pid: owed.id, label: `Owed: ${PROMISES[owed.kind][0].toLowerCase()}`, due: owed.due, state, tone, act: ['promiseKept', 'Kept'] }; }
+  if (open && ch.hold) {
+    if (ch.hold.until == null || n < ch.hold.until) return { kind: 'hold', label: ch.hold.until ? `Give space until ${fmtTime(ch.hold.until)}` : 'Give space until they signal', due: ch.hold.until, state: 'Quiet', tone: 'signal', act: ['holdEnd', 'End'] };
+    const [state, tone] = dueState(ch.hold.until + 90000, n);
+    return { kind: 'return', label: 'Return, as agreed', due: ch.hold.until + 90000, state, tone, act: ['holdEnd', 'Returned'] };
+  }
+  const pend = stepInfo(ch).filter(x => x.state === 'pending').sort((a, b) => (a.due == null) - (b.due == null) || a.due - b.due)[0];
+  if (!pend) return { kind: 'idle', label: 'Present the check when asked', due: null, state: 'At their pace', tone: '', act: null };
+  const [state, tone] = dueState(pend.due, n);
+  const act = pend.id === 'farewell' ? ['tableLeft', 'They left'] : pend.id === 'reset' ? ['tableReady', 'Ready'] : pend.go === 'order' ? ['openCheck', 'Order'] : pend.go === 'check' ? ['tCheck', pend.id === 'pay' ? 'Pay' : 'Check'] : ['stepDone', 'Done'];
+  return { kind: 'step', id: pend.id, label: pend.n, due: pend.due, state, tone, act };
+}
+const needsYou = up => ['amber', 'coral'].includes(up.tone);
+/* every table with something to do, soonest first: seated, paid and lingering, waiting on a reset */
+function paceRows(mine) {
+  const rows = [], mineT = t => TABLES[t].server === S.user;
+  S.checks.filter(c => c.status === 'open' && (!mine || isMine(c))).forEach(c => rows.push({ t: c.table, ch: c, up: nextUp(c) }));
+  Object.keys(S.linger).filter(t => !mine || mineT(t)).forEach(t => { const c = checkById(S.linger[t].id); if (c) rows.push({ t, ch: c, up: nextUp(c) }); });
+  Object.keys(S.dirty).filter(t => !mine || mineT(t)).forEach(t => {
+    const c = lastClosed(t), due = S.dirty[t] + 4 * MIN, [state, tone] = dueState(due, now());
+    rows.push({ t, ch: c, up: { kind: 'step', id: 'reset', label: 'Reset the table', due, state, tone, act: ['tableReady', 'Ready'] } });
+  });
+  return rows.sort((a, b) => (a.up.due == null) - (b.up.due == null) || a.up.due - b.up.due);
+}
+const stepWindow = st => st.win == null ? 'Their pace' : `${st.win} min from ${st.from}`;
 
 /* slots tonight that take more covers than the kitchen's pace */
 const overPace = dayMs => pacing(dayMs).filter(p => p.covers > S.settings.pace);

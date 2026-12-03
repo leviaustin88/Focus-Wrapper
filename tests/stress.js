@@ -42,6 +42,8 @@ const { chromium, devices } = require('playwright');
       noId: S.guests.filter(g => !(g.quid || g.anon) || (g.quid && g.anon)).length,
       orphanRes: S.res.filter(r => !S.guests.some(g => g.pid === r.pid)).length,
       dupPid: S.guests.length - new Set(S.guests.map(g => g.pid)).size,
+      badLinger: Object.keys(S.linger).filter(t => openFor(t) || S.dirty[t] || !checkById(S.linger[t].id) || checkById(S.linger[t].id).status !== 'closed').length,
+      badSteps: S.checks.filter(c => Object.keys(c.steps || {}).some(k => !STEP[k]) || stepInfo(c).length !== STEPS.length || !nextUp(c).label).length,
       dupOpen: Object.values(S.checks.filter(c => c.status === 'open').reduce((m, c) => (m[c.table] = (m[c.table] || 0) + 1, m), {})).filter(n => n > 1).length }));
     console.log(who, JSON.stringify(st), 'frameShift', shift, 'overflow', JSON.stringify([...overflow].slice(0, 12)));
     const audit = await p.evaluate(() => {

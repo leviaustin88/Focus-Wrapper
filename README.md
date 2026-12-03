@@ -1,6 +1,8 @@
 # TABLESIDE
 
-A phone-first tool for running a dining room: the book, the waitlist, the floor, seat-by-seat ordering and payment. A facade on LiQUID, in the Lilli Lab look.
+A phone-first tool for running a dining room, designed from the guest's evening outward: the book, the floor, the steps of service, seat-by-seat ordering and payment. A facade on LiQUID, in the Lilli Lab look.
+
+The thinking behind it is in the brief, *TABLESIDE · The Brief*. This file describes what the prototype does.
 
 It is a working prototype. Everything is one self-contained file, `index.html`. Fonts, styles, brand files and code are inlined, so it opens on any phone or browser with no server and no signal.
 
@@ -26,9 +28,9 @@ Four corner keys, placed by the Corner Keys Fibonacci guide, composition E (the 
 
 | Corner | Key | Size | Here it opens |
 |---|---|---|---|
-| Top left | Leaf | 34 tall, 21 margin | The house: tonight's figures, pace, light, ledger, the identity rules |
+| Top left | Leaf | 34 tall, 21 margin | The house: tonight's figures, pace, the steps-of-service standard, ledger, the identity rules |
 | Top right | Invite | 34 tall | Bring a guest in: book a table, seat a walk-in, add to the waitlist |
-| Bottom left | Pearl | 34 | You: your QUID, your tables, today |
+| Bottom left | Pearl | 34 | You: your QUID, your tables, today, and your settings |
 | Bottom right | Wise Lotus | 55, glyph 34 | LILLI: five questions answered from tonight's book |
 
 - The bottom row shares one center line. The lotus, the largest key, touches the margin.
@@ -36,16 +38,40 @@ Four corner keys, placed by the Corner Keys Fibonacci guide, composition E (the 
 - No fifth key. No key leaves its corner.
 - The keys are put away in two places: the door, before anyone has signed in, and the payment screens a guest holds.
 
+## Steps of service
+
+One written standard runs on every table, with a clock on each step.
+
+- **18 steps.** Two at the door (welcome, seat) and 16 at the table, from the greeting to the reset. Each has a window, an owner and a completing event. **Leaf → Steps of service** shows them all.
+- **Evidence completes a step where evidence exists.** Sending drinks completes the drinks order. A payment completes payment. The rest take one tap.
+- **A course nobody ordered is skipped, not missed.**
+- **A course is timed from when it lands**, not from when the ticket was sent.
+- **States are words:** on pace, due, behind 4m, quiet, at their pace. A step never marked reads *Not recorded*.
+- **Promises.** "They asked for" water, bread, an answer, a manager or the check starts a clock with an owner. A promise outranks the next step.
+- **Quiet.** "Give them space" for 10 or 15 minutes, or until they signal. The whole team sees the hold and the moment it ends. Returning as agreed is its own step.
+- **Paid is not gone.** Paying closes the check. The table stays theirs until a teammate confirms they have left, and nobody is seated there until the reset is confirmed.
+
+## Every view, kept
+
+| Where | Views |
+|---|---|
+| Floor | **Plan** (a drawn room: walls, windows, the pass, the entry, a chair per seat), with states written on the tables or numbers only. **List**. **Pace**: every table's next step, soonest first, your section before the rest |
+| Book | The night by what needs attention, with the waitlist inside it. **Timeline**. Pace in words or as a chart. Shift notes |
+| Guests | Tonight, everyone, search by name, phone or QUID |
+| Checks | Open and closed, everyone or yours |
+
+Each person chooses what they see first under **Pearl → Your settings**: plan style, the view the floor opens on, the landing tab, pace as words or chart, comfortable or compact lists, and light. The house standard is not a personal setting.
+
 ## A two-minute tour
 
-1. **Sign in as Alex.** *Tonight* shows three figures, each tagged for what it is: seated (observed), covers to come (committed), the wait for two (forecast).
-2. **Seat Daniel Reyes**, at the door. Tables are ranked with their reasons: fit, time free, what the guest likes, server load.
-3. **Elise Fontaine is 22 minutes late.** Open her booking and mark it missed. Table 14 is released. *Undo* restores it, and the ledger gains a reversal instead of losing an event.
-4. **Invite → Book a table.** Each time slot says what it is: open, last table, over pace, full.
-5. **Guests → the scan button → Simulate a guest showing theirs.** A person who has never been here arrives with only what they share for dining.
-6. **Open Camille Laurent.** She has no QUID, so the record is an anon record. Allergies read *Not asked*, not *None*.
-7. **Sign in as Sam.** Check in Maya Okafor, seat her at 22. Her tree nut allergy is on her record, so the Cheese Plate stops before it is added, and the Romesco option says why.
-8. **Pay.** The guest screens carry no keys. Then the device comes back to the server.
+1. **Sign in as Sam.** The floor is a drawn room. Solid tables are yours. A dot means a table needs someone.
+2. **Tap Pace.** Table 21 is owed an answer by 7:08. Table 12's mains are due. Tap **Kept**, then **Done**.
+3. **Tap a row.** The sheet shows the whole standard for that table: what was done and when, what was late, what was never recorded.
+4. **Book → check in Maya Okafor, seat her at 22.** The clock starts: a greeting is owed inside a minute. Her tree nut allergy stops the Cheese Plate before it is added.
+5. **Send, pay.** The guest screens carry no keys. Table 22 reads *Paid*. Tap it, then **They have left**, then **Table is ready**.
+6. **Sign in as Alex.** *Tonight* shows three figures, each tagged observed, committed or forecast. Seat the party at the door: tables are ranked with reasons.
+7. **Open Camille Laurent.** No QUID, so an anon record. Allergies read *Not asked*, not *None*.
+8. **Pearl → Your settings.** Switch the plan to numbers only, or the book's pace to a chart.
 9. **Leaf → Ledger → Verify chain.**
 
 ## Look
@@ -95,6 +121,7 @@ Types are `object.verb`, past tense.
 - **Place:** `place.registered`, `place.visited`
 - **Commerce:** `payment.recorded`
 - **Correction:** `event.reversed`
+- **Service, proposed by this app:** `step.completed`, `promise.made`, `promise.kept`, `quiet.requested`, `quiet.ended`
 - **Hospitality, proposed by this app:** `reservation.booked`, `reservation.confirmed`, `reservation.cancelled`, `reservation.missed`, `waitlist.joined`, `waitlist.notified`, `waitlist.left`, `order.sent`, `check.closed`
 
 ## What is simulated
@@ -112,13 +139,16 @@ Types are `object.verb`, past tense.
 - **Anon ids.** Shown as sixteen digits opening `0000`, as in the design system. Who issues them, and when they expire, is not specified in what I read.
 - **The actor on a booking.** `actor_id` is the guest when the guest acts, and staff when staff act. A booking taken by phone uses the guest as actor.
 - **Reading a list is not logged.** Only opening a record, or resolving a QUID, writes the access log.
+- **The step windows are a first draft.** They are written to be corrected by operators. Editing them in the app is not built.
+- **A promise outranks a quiet hold.** If a guest asked for something, it is still owed during the quiet.
+- **The pace chart uses one series color** with a labeled limit line. Bars over the limit change color and carry their count, so the state is never color alone.
 
 ## Tests
 
 Both need Playwright and a built `index.html`.
 
-- `node tests/walkthrough.js` is a scripted click-through of both roles with 273 checks: key geometry, 44 px tap targets, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
-- `node tests/stress.js` is a random-tap run of 4,500 actions across three roles, auditing the chain, the ledger for personal data, and the frame for overflow.
+- `node tests/walkthrough.js` is a scripted click-through of both roles with 341 checks: key geometry, 44 px tap targets, the steps of service, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
+- `node tests/stress.js` is a random-tap run of 4,500 actions across three roles, auditing the chain, the ledger for personal data, the step and table states, and the frame for overflow.
 
 ## Working on it
 

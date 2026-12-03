@@ -13,7 +13,7 @@ const QUID_RULES = [
 ];
 
 SCREENS.os = () => {
-  const st = shiftStats(), look = S.settings.look || 'auto';
+  const st = shiftStats();
   return page(`<div class="scroll" data-scroll="main">
     ${head(`Lilli OS · ${VENUE.node} · sample`, 'The house')}
     <div class="figs">${[[st.served, 'Guests served'], [st.turn ? `${st.turn}<small>min</small>` : '—', 'Average turn'], [st.noShows, 'Missed bookings']].map(([v, l]) => `<div><b>${v}</b><span class="l">${l}</span>${tag('OBSERVED')}</div>`).join('')}</div>
@@ -21,8 +21,7 @@ SCREENS.os = () => {
     <div class="gh"><span class="eyebrow">Service</span><b>this venue</b></div>
     <div class="setrow"><div><b>Pace</b><span>Covers the kitchen takes per 15 minutes</span></div>
       <div class="stepper"><button class="ib" data-a="pace" data-d="-2" aria-label="Lower">${I.minus}</button><span>${S.settings.pace}</span><button class="ib" data-a="pace" data-d="2" aria-label="Raise">${I.plus}</button></div></div>
-    <div class="setrow"><div><b>Light</b><span>Black Pearl is the same material in low light</span></div></div>
-    <div class="chips" style="margin-top:13px">${[['auto', 'Follow the device'], ['day', 'Daylight'], ['pearl', 'Black Pearl']].map(([k, l]) => `<button class="chip" data-a="look" data-v="${k}" aria-pressed="${look === k}">${l}</button>`).join('')}</div>
+    <div class="list"><button data-a="standardOpen"><span class="lb"><b>Steps of service</b><span>${STEPS.length + DOOR_STEPS.length} steps, each with its window and its owner</span></span>${I.chev}</button></div>
     <div class="gh"><span class="eyebrow">Record</span><b>${S.ledger.length} events</b></div>
     <div class="list"><button data-a="ledgerOpen"><span class="lb"><b>Ledger</b><span>Append-only and hash-chained. Nothing is edited.</span></span>${I.chev}</button>
       <button data-a="resetDemo"><span class="lb"><b>Restart the night</b><span>Back to 7:07 PM with a fresh book</span></span>${I.chev}</button></div>
@@ -64,7 +63,7 @@ SHEETS.you = () => {
     ${f('Closed', `<span>${plural(closed.length, 'check')}</span>`)}
     ${f('Gratuity', closed.length ? `<span class="mono">${money(sum(closed, c => totals(c).tips))}</span>${tag('OBSERVED')}` : `<span class="blank">None yet</span>`)}
   </div></div>
-  <div class="sh-f"><button class="btn grow" data-a="signout">Sign out</button></div>`;
+  <div class="sh-f"><button class="btn grow" data-a="settingsOpen">Your settings</button><button class="btn" data-a="signout">Sign out</button></div>`;
 };
 
 /* the lotus: LILLI */
@@ -76,3 +75,26 @@ SHEETS.ask = () => {
     <div class="sh-b">${ASK[k].a().map(([a, d, t]) => `<div class="answer"><p>${esc(a)}<small>${esc(d)}</small></p>${tag(t)}</div>`).join('')}
       <button class="link" data-a="askQ" data-q="">Ask something else</button></div><div class="sh-pad"></div>`;
 };
+
+/* each person's own views. The house standard is not changed here. */
+SHEETS.settings = () => {
+  const row = (label, k, opts, cur) => `<div class="sec-l"><span class="eyebrow">${label}</span></div><div class="chips">${opts.map(([v, l]) => `<button class="chip" data-a="${k === 'look' ? 'look' : 'pref'}" data-k="${k}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
+  return sheetHead('Your settings', 'Every view stays available. These choose what you see first. Kept for you on this device.', esc(me().name)) + `
+  <div class="sh-b" data-scroll="sset">
+    ${row('Floor plan', 'plan', [['detail', 'States on tables'], ['open', 'Numbers only']], pref('plan'))}
+    ${row('Floor opens on', 'floor', [['plan', 'Plan'], ['list', 'List'], ['pace', 'Pace']], pref('floor'))}
+    ${row('You land on', 'home', [['book', 'Book'], ['floor', 'Floor']], pref('home'))}
+    ${row('Pace on the book', 'pace', [['words', 'In words'], ['chart', 'As a chart']], pref('pace'))}
+    ${row('Lists', 'density', [['comfortable', 'Comfortable'], ['compact', 'Compact']], pref('density'))}
+    ${row('Light', 'look', [['auto', 'Follow the device'], ['day', 'Daylight'], ['pearl', 'Black Pearl']], S.settings.look || 'auto')}
+  </div><div class="sh-pad"></div>`;
+};
+
+/* the house standard, written down once */
+SHEETS.standard = () => sheetHead('Steps of service', 'One standard for every table. A step for a course nobody ordered is skipped, not missed.', esc(VENUE.name)) + `
+  <div class="sh-b" data-scroll="sstd">
+    <div class="sec-l"><span class="eyebrow">At the door</span></div>
+    ${DOOR_STEPS.map(([n, w, who]) => `<div class="st"><span class="sn">${n}<small>${who}</small></span><span class="sr">${w}</span></div>`).join('')}
+    <div class="sec-l"><span class="eyebrow">At the table</span></div>
+    ${STEPS.map(x => `<div class="st"><span class="sn">${x.n}<small>${x.who}${x.tip ? ' · ' + x.tip : ''}</small></span><span class="sr">${stepWindow(x)}</span></div>`).join('')}
+  </div><div class="sh-pad"></div>`;

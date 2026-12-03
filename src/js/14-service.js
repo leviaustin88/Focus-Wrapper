@@ -44,7 +44,7 @@ SCREENS.order = () => {
   else { mid = `<button class="btn primary" data-a="pay" ${ch.items.length && edit ? '' : 'disabled'}>Pay <span class="num">${money(tt.due)}</span></button>`; sm = `<span>${ch.items.length ? 'Everything is with the kitchen' : 'Nothing ordered yet'}</span><button class="link" data-a="toCheck">Check</button>`; }
   return page(`<div class="top">
       <header class="head" style="padding-bottom:13px"><p class="eyebrow">Check ${ch.id} · ${plural(ch.guests, 'guest')} · ${srv}</p><h1 class="display sm">Table ${ch.table}</h1></header>
-      ${guestStrip(ch, ui.seat)}
+      ${guestStrip(ch, ui.seat)}${ch.status === 'open' ? nextLine(ch) : ''}
       <div class="hs seats" data-scroll="seats">
         <button class="seat" data-a="seat" data-s="0" aria-pressed="${ui.seat === 0}" aria-label="Whole table">T</button>
         ${seats.map(s => `<button class="seat" data-a="seat" data-s="${s}" aria-pressed="${ui.seat === s}" aria-label="Seat ${s}${seatAllergies(ch, s).length ? ', allergy on file' : ''}">${s}${seatAllergies(ch, s).length ? '<i></i>' : ''}</button>`).join('')}
@@ -79,7 +79,7 @@ SCREENS.check = () => {
   return page(`<div class="scroll" data-scroll="main">
     ${head(`Table ${ch.table} · ${plural(ch.guests, 'guest')} · ${esc(firstName(STAFF[ch.server].name))}`, `Check ${ch.id}`, { asof: false, sub: state + `<span class="asof">Opened ${fmtTime(ch.opened)}</span>` })}
     ${!open ? `<div class="callout quiet" style="margin-bottom:13px">Paid ${money(tt.paid)}, plus ${money(tt.tips)} gratuity.</div>` : !mine ? `<div class="callout quiet" style="margin-bottom:13px">View only until you pick it up.</div>` : ''}
-    ${guestStrip(ch)}
+    ${guestStrip(ch)}${open || S.linger[ch.table] ? nextLine(ch) : ''}
     <div class="links">
       ${open && mine ? `<button class="link" data-a="toOrder">Add</button>` : ''}
       ${ch.items.some(l => l.sent) ? `<button class="link" data-a="ticket" data-all="1">Ticket</button>` : ''}

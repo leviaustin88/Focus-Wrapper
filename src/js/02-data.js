@@ -60,6 +60,32 @@ const ALLERGENS_BEV = ['Tree Nuts', 'Coconut', 'Soy', 'Milk'];
 const REQ_FOOD = ['On the side', 'No salt', 'Extra crispy', 'No onion', 'Split plate', 'Rush'];
 const REQ_BEV = ['Extra hot', 'Half caf', 'Decaf', 'To go', 'Lemon', 'Neat'];
 
+/* ---------- steps of service: the house standard ----------
+   One written standard every table runs on. win = minutes allowed, counted from `from`. Every window is the
+   house's to set. who = the role that owns the step. Steps for a course nobody ordered are skipped, not missed. */
+const STEPS = [
+  { id: 'greet', n: 'Greet, offer water', win: 1, from: 'seating', who: 'Server', tip: 'Still or sparkling is asked once.' },
+  { id: 'drinks', n: 'Take the drinks order', win: 4, from: 'seating', who: 'Server', go: 'order' },
+  { id: 'pour', n: 'Serve drinks', win: 5, from: 'the order', who: 'Server', tip: 'By seat. Nobody is asked who ordered what.' },
+  { id: 'order', n: 'Take the order', win: 12, from: 'seating', who: 'Server', go: 'order', tip: 'Allergies confirmed by seat, aloud.' },
+  { id: 'first', n: 'Serve the first course', win: 10, from: 'firing', who: 'Runner', tip: 'Cutlery first. The whole table lands together.' },
+  { id: 'back1', n: 'Check back', win: 2, from: 'landing', who: 'Server', tip: 'Two bites. A glance from the aisle can be the check.' },
+  { id: 'clear1', n: 'Clear, set for the main', win: 18, from: 'landing', who: 'Busser', tip: 'Clear together unless they asked otherwise.' },
+  { id: 'main', n: 'Serve the main course', win: 14, from: 'firing', who: 'Runner', tip: 'Wine and water topped before the plate.' },
+  { id: 'back2', n: 'Check back', win: 2, from: 'landing', who: 'Server' },
+  { id: 'clear2', n: 'Clear and crumb', win: 22, from: 'landing', who: 'Busser', tip: 'Crumb the table before dessert is mentioned.' },
+  { id: 'sweet', n: 'Offer dessert and coffee', win: 3, from: 'clearing', who: 'Server' },
+  { id: 'dessert', n: 'Serve dessert', win: 8, from: 'firing', who: 'Runner' },
+  { id: 'check', n: 'Present the check', win: 2, from: 'the ask', who: 'Server', go: 'check', tip: 'Only when asked.' },
+  { id: 'pay', n: 'Take payment', win: 3, from: 'presenting', who: 'Server', go: 'check', tip: 'At the table. The card stays in sight.' },
+  { id: 'farewell', n: 'Thank by name, see them out', win: null, from: 'payment', who: 'Host' },
+  { id: 'reset', n: 'Reset the table', win: 4, from: 'leaving', who: 'Busser' },
+];
+const STEP = Object.fromEntries(STEPS.map(s => [s.id, s]));
+const DOOR_STEPS = [['Welcome', '30 seconds from the door', 'Host'], ['Seat', '5 minutes from the booked time', 'Host']];
+/* what a guest asked for, and how long the house gives itself to bring it */
+const PROMISES = { water: ['Water', 2], bread: ['Bread', 3], answer: ['An answer', 5], manager: ['A manager', 5] };
+
 /* ---------- modifiers: option = [name, price, allergens] ---------- */
 const MILKS = [['Oat'], ['Almond', 0, ['Tree Nuts']], ['Coconut', 0, ['Coconut']], ['Soy', 0, ['Soy']], ['Dairy', 0, ['Milk']]];
 const G = {
@@ -196,6 +222,11 @@ const EV = {
   'place.visited': { group: 'place', carries: 'actor + place + thing' },
   'payment.recorded': { group: 'commerce', carries: 'actor + thing' },
   'event.reversed': { group: 'correction', carries: 'event_id in payload' },
+  'step.completed': { group: 'service', carries: 'actor + place + thing' },
+  'promise.made': { group: 'service', carries: 'actor + place + thing' },
+  'promise.kept': { group: 'service', carries: 'actor + place + thing' },
+  'quiet.requested': { group: 'service', carries: 'actor + place + thing' },
+  'quiet.ended': { group: 'service', carries: 'actor + place + thing' },
   'reservation.booked': { group: 'hospitality', carries: 'actor + place + thing' },
   'reservation.confirmed': { group: 'hospitality', carries: 'thing' },
   'reservation.cancelled': { group: 'hospitality', carries: 'thing' },
@@ -206,7 +237,7 @@ const EV = {
   'order.sent': { group: 'hospitality', carries: 'place + thing' },
   'check.closed': { group: 'hospitality', carries: 'place + thing' },
 };
-const EV_GROUPS = ['identity', 'door', 'preference', 'place', 'commerce', 'hospitality', 'correction'];
+const EV_GROUPS = ['identity', 'door', 'preference', 'place', 'commerce', 'hospitality', 'service', 'correction'];
 
 /* ---------- simulated id layer ----------
    People who hold a QUID and have never been to this venue. Presenting the QUID is their act: it brings only the
