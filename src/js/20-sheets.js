@@ -298,7 +298,7 @@ SHEETS.steps = () => {
   const ch = checkById(ui.sheet.id);
   if (!ch) return sheetHead('Steps of service', '') + `<div class="sh-pad"></div>`;
   const info = stepInfo(ch), up = nextUp(ch), g = ch.pid && guestOf(ch.pid), n = now(), open = ch.status === 'open';
-  const owed = (ch.promises || []).filter(p => !p.done && !(up.kind === 'promise' && up.pid === p.id)), tip = up.kind === 'step' && STEP[up.id] ? STEP[up.id].tip : '';
+  const owed = (ch.promises || []).filter(p => !p.done && !(up.kind === 'promise' && up.pid === p.id)), tip = up.kind === 'step' ? ((info.find(x => x.id === up.id) || {}).tip || '') : '';
   const row = x => {
     const r = x.state === 'done' ? `${fmtT(x.at)[0]} · ${x.late ? x.late + ' min late' : 'on time'}` : x.state === 'pending' ? (x.due ? 'by ' + fmtT(x.due)[0] : 'their pace')
       : x.state === 'blank' ? 'Not recorded' : x.state === 'skip' ? 'Not ordered' : stepWindow(x).toLowerCase();

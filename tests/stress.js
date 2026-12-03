@@ -7,10 +7,10 @@ const { chromium, devices } = require('playwright');
   p.on('pageerror', e => { const k = e.message + ' @ ' + last; errs.set(k, (errs.get(k) || 0) + 1); });
   await p.goto('file://' + require('path').resolve(__dirname, '../index.html'));
   await p.evaluate(() => localStorage.clear()); await p.reload();
-  for (const who of ['alex', 'sam', 'noor']) {
+  for (const who of ['alex', 'sam', 'noor', 'dana']) {
     await p.evaluate((who) => { if (S.user) A.signout(); A.signin({ id: who }); }, who);
     let overflow = new Set(), shift = 0;
-    for (let i = 0; i < 1500; i++) {
+    for (let i = 0; i < 1200; i++) {
       last = await p.evaluate((i) => {
         const skip = ['signout', 'resetDemo', 'resetDemoGo', 'ledgerCopy', 'doorQuid', 'doorNone', 'doorHow', 'signin'];
         const els = [...document.querySelectorAll('[data-a]')].filter(e => !e.disabled && !skip.includes(e.dataset.a) && e.getClientRects().length);
@@ -42,6 +42,7 @@ const { chromium, devices } = require('playwright');
       noId: S.guests.filter(g => !(g.quid || g.anon) || (g.quid && g.anon)).length,
       orphanRes: S.res.filter(r => !S.guests.some(g => g.pid === r.pid)).length,
       dupPid: S.guests.length - new Set(S.guests.map(g => g.pid)).size,
+      badPro: (!LIVE_SVC.includes(svcOfRoom('dining')) || !LIVE_SVC.includes(svcOfRoom('garden')) || LIVE_SVC.some(v => std(v).some(x => x.win != null && (x.win < 1 || x.win > 60))) || !Object.keys(STAFF).some(id => levelOf(id) === 'admin')) ? 1 : 0,
       badLinger: Object.keys(S.linger).filter(t => openFor(t) || S.dirty[t] || !checkById(S.linger[t].id) || checkById(S.linger[t].id).status !== 'closed').length,
       badSteps: S.checks.filter(c => Object.keys(c.steps || {}).some(k => !STEP[k]) || stepInfo(c).length !== STEPS.length || !nextUp(c).label).length,
       dupOpen: Object.values(S.checks.filter(c => c.status === 'open').reduce((m, c) => (m[c.table] = (m[c.table] || 0) + 1, m), {})).filter(n => n > 1).length }));
@@ -55,7 +56,7 @@ const { chromium, devices } = require('playwright');
       const shape = S.ledger.filter(e => !/^[0-9A-HJKMNP-TV-Z]{26}$/.test(e.event_id) || !e.tenant_id || !e.node_id || !e.occurred_at || !e.received_at || !EV[e.event_type] || 'person_id' in e).length;
       return { keys: Object.fromEntries(Object.entries(keys).map(([k, v]) => [k, [...v].sort().join(',')])), bad: bad.map(e => JSON.stringify(e).slice(0, 400)), free: free.length, shape, n: S.ledger.length };
     });
-    if (who === 'noor') console.log(JSON.stringify(audit, null, 1));
+    if (who === 'dana') console.log(JSON.stringify(audit, null, 1));
     else console.log('pii', audit.bad.length, 'free-text', audit.free, 'badShape', audit.shape, 'events', audit.n, audit.bad.slice(0, 2).join('\n'));
   }
   console.log(errs.size ? [...errs].map(([k, n]) => n + '× ' + k).join('\n') : 'no page errors');

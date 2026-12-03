@@ -114,6 +114,56 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   await tap('[data-a=evtToggle]'); ok(await p.locator('.json').count() === 1, 'event opens whole');
   ok(await ev(() => { const e = S.ledger[0]; return ['event_id', 'event_type', 'actor_id', 'place_id', 'thing_id', 'tenant_id', 'node_id', 'occurred_at', 'received_at', 'payload', 'prev_hash', 'hash'].every(k => k in e) && !('person_id' in e); }), 'event carries the five identifiers and the platform field names');
   for (const q of ['next', 'wait', 'late', 'allergy', 'pace']) { await tap('[data-a=ask]'); await tap(`[data-a=askQ][data-q=${q}]`); await voice('ask ' + q); ok(await p.locator('.answer .tag').count() >= 1, `LILLI answers ${q} with a claim tag`); await tap('.sheet [data-a=closeSheet]'); }
+  /* TABLESIDE PRO: set by the seats, read by the floor */
+  const as = id => p.evaluate(id => { if (S.user) A.signout(); A.signin({ id }); A.os(); }, id);
+  await tap('[data-a=osOpen]');
+  ok(await p.locator('[data-a=proOpen]').count() === 1 && await p.locator('[data-a=preshiftOpen]').count() === 1, 'a manager seat sees TABLESIDE PRO and pre-shift in the house');
+  await tap('[data-a=proOpen]'); await voice('pro home');
+  ok(await p.locator('[data-a=proCh]').count() === 7 && await p.locator('.foot a.pwlink').count() === 1, 'seven chapters, Powered by LiQUID');
+  for (const c of ['welcome', 'intro', 'op', 'people', 'vendors', 'service', 'payroll']) { await p.evaluate(c => A.proCh({ c }), c); await voice('chapter ' + c); }
+  await p.evaluate(() => A.proCh({ c: 'welcome' }));
+  ok(/Welcome to TABLESIDE Services Group/.test(await p.locator('h1').innerText()) && await p.getByText('Hospitality for Humanity').count() === 1, 'chapter one is the welcome');
+  ok(await p.locator('.k-mid .btn.primary').innerText() === 'Next · Setting', 'chapters read in order');
+  await p.evaluate(() => A.proCh({ c: 'service' }));
+  ok(await p.locator('[data-a=proSvc]').count() === 9, 'every service type is in the library');
+  for (const s of ['alacarte', 'edr', 'meeting', 'event', 'onfloor', 'counter', 'coffee', 'market', 'lounge']) { await p.evaluate(s => A.proSvc({ s }), s); await voice('service ' + s); }
+  await p.evaluate(() => A.proSvc({ s: 'alacarte' }));
+  ok(await p.locator('[data-a=stdWin]').count() === 0 && await ev(() => std('alacarte')[0].win === 1 && std('alacarte')[1].win === 3 && SVC.alacarte.door[1].startsWith('30 seconds')), 'the card governs: respond in 30 seconds, water in 1 minute, beverage in 3. A manager seat reads it and cannot change it');
+  await p.evaluate(() => A.preshiftOpen()); await voice('pre-shift tonight');
+  ok(await ev(() => { const k = todayKey(); return preshiftFor(k).approved.by === 'Noor' && preCount(k)[0] === 28 && preCount(k)[1] === 28; }), 'tonight’s room was confirmed line by line and approved by the GM seat');
+  await tap('[data-a=preDay][data-v=tomorrow]');
+  ok(await p.locator('.k-mid .btn').isDisabled(), 'tomorrow cannot be approved until every line is confirmed');
+  while (await p.locator('.btn[data-a=preTick]').count()) await p.locator('.btn[data-a=preTick]').first().click();
+  await voice('pre-shift tomorrow');
+  await tap('.k-mid [data-a=preApprove]');
+  ok(await ev(() => { const p = preshiftFor(dayKey(now() + DAY)), e = S.ledger[S.ledger.length - 1]; return p.approved && p.approved.by === 'Alex' && e.event_type === 'preshift.approved' && e.payload.items === 28; }), 'a manager seat approves the room, and the approval is an event');
+  await as('sam');
+  ok(await p.locator('[data-a=proOpen]').count() === 0 && await ev(() => { A.proOpen(); A.stdWin({ s: 'alacarte', b: 'drinks', d: '1' }); return ui.screen === 'os' && stdWin('alacarte', 'drinks') === 3 && !can('approve'); }), 'an associate has no PRO, cannot change the standard, cannot approve the room');
+  ok(await p.locator('[data-a=pace]').count() === 0, 'and reads the kitchen pace without changing it');
+  await as('noor');
+  ok(await ev(() => stepInfo(openFor('21')).find(x => x.id === 'drinks').late === 2), 'table 21 took its drinks order two minutes past the card');
+  await p.evaluate(() => A.proSvc({ s: 'alacarte' }));
+  await tap('[data-a=stdWin][data-b=drinks][data-d="1"]');
+  ok(await ev(() => { const e = S.ledger[S.ledger.length - 1]; return stdWin('alacarte', 'drinks') === 4 && stepInfo(openFor('21')).find(x => x.id === 'drinks').late === 1 && e.event_type === 'standard.changed' && e.payload.from_min === 3 && e.payload.to_min === 4; }), 'a GM seat changes a window and every table’s clock follows');
+  await voice('changed standard');
+  await tap('[data-a=stdReset]');
+  ok(await ev(() => stdWin('alacarte', 'drinks') === 3), 'and can return to the card');
+  await p.evaluate(() => A.proCh({ c: 'op' }));
+  await tap('[data-a=roomSvc][data-r=garden][data-s=edr]');
+  ok(await ev(() => { const c = openFor('52'), e = S.ledger[S.ledger.length - 1]; return svcOf(c) === 'edr' && svcOf(openFor('21')) === 'alacarte' && stepInfo(c)[0].n === 'Seat, napkin, still or sparkling' && stdWin('edr', 'drinks') === 2 && e.event_type === 'service.assigned'; }), 'a room is given a service, and its tables run that standard');
+  await tap('[data-a=roomSvc][data-r=garden][data-s=alacarte]');
+  await p.evaluate(() => A.proCh({ c: 'vendors' })); await tap('[data-a=vendorOpen]'); await p.fill('[data-in=vendorName]', 'Harbor fish'); await tap('[data-a=vendorSave]');
+  ok(await ev(() => S.pro.vendors.length === 6), 'a GM seat adds a vendor');
+  await p.evaluate(() => A.proCh({ c: 'people' }));
+  ok(await p.locator('[data-a=seatOpen]').count() === 0, 'a GM seat does not assign seats');
+  await as('dana'); await p.evaluate(() => A.proCh({ c: 'people' }));
+  await tap('[data-a=seatOpen][data-id=sam]'); await voice('seat sheet'); await tap('[data-a=seatSet][data-v=manager]');
+  ok(await ev(() => { const e = S.ledger[S.ledger.length - 1]; return levelOf('sam') === 'manager' && e.event_type === 'seat.assigned' && e.payload.person === STAFF.sam.pid && !JSON.stringify(e).includes('Sam'); }), 'the admin seat assigns a seat, recorded without a name');
+  ok(await ev(() => { A.seatSet({ id: 'dana', v: 'associate' }); return levelOf('dana') === 'admin'; }), 'the house keeps at least one admin seat');
+  await p.evaluate(() => A.seatSet({ id: 'sam', v: 'associate' }));
+  await p.evaluate(() => A.proCh({ c: 'payroll' })); await voice('payroll as admin');
+  ok(await p.locator('[data-a=payrollCopy]').count() === 1 && await ev(() => payrollRows().length === 6 && payrollRows().find(r => r.id === 'jordan').checks === 1), 'payroll reads what the floor recorded');
+  await p.evaluate(() => { A.signout(); A.signin({ id: 'alex' }); });
   await tap('[data-a=you]'); await voice('you'); await tap('[data-a=signout]');
   ok(await ev(() => S.user === null && ui.screen === 'door' && S.ledger[S.ledger.length - 1].event_type === 'session.ended'), 'sign out returns to the door');
   /* a server's night */

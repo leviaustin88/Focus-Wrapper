@@ -166,7 +166,7 @@ Object.assign(A, {
   /* ----- the corner keys ----- */
   os() { if (ui.screen === 'os') return A.osBack(); ui.osFrom = ui.screen; go('os'); },
   osOpen() { go('os'); },
-  osBack() { const f = ui.osFrom; go(f && SCREENS[f] && !['os', 'ledger', 'door'].includes(f) ? f : 'main'); },
+  osBack() { const f = ui.osFrom; go(f && SCREENS[f] && !['os', 'ledger', 'door', 'pro', 'proch', 'preshift'].includes(f) ? f : 'main'); },
   invite() { ui.sheet = { type: 'invite' }; hideToast(); render(); },
   you() { ui.sheet = { type: 'you' }; hideToast(); render(); },
   ask() { ui.sheet = { type: 'ask', q: '', k: '' }; hideToast(); render(); },
@@ -302,7 +302,7 @@ Object.assign(A, {
   tableReady(d) {
     const c = lastClosed(d.t), n = now();
     if (c && c.steps && c.steps.farewell && !c.steps.reset) {
-      const late = Math.max(0, Math.round((n - c.steps.farewell.at) / MIN) - STEP.reset.win);
+      const late = Math.max(0, Math.round((n - c.steps.farewell.at) / MIN) - stdWin(svcOf(c), 'reset'));
       c.steps.reset = { at: n, late, by: S.user };
       emit('step.completed', { actor: me().pid, place: tablePlace(d.t), thing: 'chk_' + c.id, payload: { step: 'reset', late_min: late } });
     }
@@ -316,12 +316,64 @@ Object.assign(A, {
     delete S.linger[d.t]; S.dirty[d.t] = n; save(); ui.sheet = null; render(); toast(`Table ${d.t} needs a reset.`, 'tableReady', 'Ready', `data-t="${d.t}"`);
   },
 
+  /* ----- TABLESIDE PRO: set by the seats, read by the floor ----- */
+  proOpen() { if (!can('pro')) return toast('TABLESIDE PRO is managed by the admin, GM and manager seats.'); ui.proSvc = null; go('pro'); },
+  proHome() { ui.proSvc = null; go('pro'); },
+  proCh(d) { ui.proCh = d.c; ui.proSvc = null; go('proch'); },
+  proSvc(d) { ui.proCh = 'service'; ui.proSvc = d.s; go('proch'); },
+  proSvcBack() { ui.proSvc = null; go('proch'); },
+  stdWin(d) {
+    if (!can('standard')) return toast('A GM or admin seat changes the standard.');
+    const x = std(d.s).find(s => s.id === d.b), to = Math.min(60, Math.max(1, x.win + +d.d)); if (to === x.win) return;
+    S.pro.std[d.s] = S.pro.std[d.s] || {};
+    if (to === x.base) delete S.pro.std[d.s][d.b]; else S.pro.std[d.s][d.b] = to;
+    emit('standard.changed', { actor: me().pid, place: VENUE.place, payload: { service: d.s, step: d.b, from_min: x.win, to_min: to } });
+    save(); render();
+  },
+  stdReset(d) { if (!can('standard')) return; S.pro.std[d.s] = {}; emit('standard.changed', { actor: me().pid, place: VENUE.place, payload: { service: d.s, returned_to: 'card' } }); save(); render(); toast(`${SVC[d.s].n} is back on the card.`); },
+  roomSvc(d) {
+    if (!can('rooms') || svcOfRoom(d.r) === d.s || !LIVE_SVC.includes(d.s)) return;
+    S.pro.rooms[d.r] = d.s; emit('service.assigned', { actor: me().pid, place: ROOMS[d.r].place, payload: { service: d.s } });
+    save(); render(); toast(`${ROOMS[d.r].name} now runs ${SVC[d.s].n.toLowerCase()}.`);
+  },
+  opType(d) { if (!can('rooms')) return; S.pro.opType = d.v; save(); render(); },
+  seatOpen(d) { if (!can('seats')) return; ui.sheet = { type: 'seatLevel', id: d.id, k: d.id }; render(); },
+  seatSet(d) {
+    if (!can('seats') || !STAFF[d.id] || !LEVELS[d.v]) return;
+    if (levelOf(d.id) === 'admin' && d.v !== 'admin' && !Object.keys(STAFF).some(id => id !== d.id && levelOf(id) === 'admin')) { ui.sheet = null; render(); return toast('The house keeps at least one admin seat.'); }
+    S.pro.levels[d.id] = d.v; emit('seat.assigned', { actor: me().pid, place: VENUE.place, payload: { person: STAFF[d.id].pid, level: d.v } });
+    save(); ui.sheet = null; render(); toast(`${esc(firstName(STAFF[d.id].name))}: ${LEVELS[d.v].toLowerCase()}.`);
+  },
+  vendorOpen() { if (!can('vendors')) return; ui.sheet = { type: 'vendor', name: '', cat: VENDOR_CATS[0] }; render(); },
+  vendorCat(d) { ui.sheet.cat = d.v; render(); },
+  vendorSave() { const n = ui.sheet.name.trim(); if (!n || !can('vendors')) return; S.pro.vendors.push({ id: uid('v'), name: n, cat: ui.sheet.cat, days: '', cutoff: '' }); save(); ui.sheet = null; render(); },
+  payrollCopy() {
+    if (!can('payroll')) return;
+    const text = ['person,level,signed_in,hours,checks_closed,covers,gratuity', ...payrollRows().map(r => [r.name, r.level, r.start ? fmtTime(r.start) : '', r.hours ? r.hours.toFixed(2) : '', r.checks, r.covers, r.tips.toFixed(2)].join(','))].join('\n');
+    try { navigator.clipboard.writeText(text).then(() => toast('Tonight, by person, copied as CSV.'), () => toast('Copy was blocked by the browser.')); } catch (e) { toast('Copy is not available in this browser.'); }
+  },
+  preshiftOpen() { ui.preFrom = ['pro', 'proch'].includes(ui.screen) ? 'pro' : 'os'; ui.preDay = 'today'; go('preshift'); },
+  preDay(d) { ui.preDay = d.v; resetScroll.add('main'); render(); },
+  preTick(d) {
+    const p = preshiftFor(d.k); if (p.approved) return;
+    if (p.ticks[d.i]) delete p.ticks[d.i]; else p.ticks[d.i] = { by: firstName(me().name), at: now() };
+    save(); buzz(); render();
+  },
+  preApprove(d) {
+    const p = preshiftFor(d.k), [a, b] = preCount(d.k);
+    if (p.approved || a < b) return;
+    if (!can('approve')) return toast('An admin, GM or manager seat approves the room.');
+    p.approved = { by: firstName(me().name), at: now() };
+    emit('preshift.approved', { actor: me().pid, place: VENUE.place, payload: { service: p.svc, items: b, for: d.k } });
+    save(); buzz([15, 30, 15]); render(); toast('The room is approved.');
+  },
+
   /* ----- steps of service ----- */
   floorView(d) { ui.floorView = d.v; resetScroll.add('main'); render(); },
   planStyle() { setPref('plan', pref('plan') === 'open' ? 'detail' : 'open'); render(); },
   pref(d) { setPref(d.k, d.v); if (d.k === 'floor') ui.floorView = d.v; applyLook(); render(); },
   settingsOpen() { ui.sheet = { type: 'settings' }; render(); },
-  standardOpen() { ui.sheet = { type: 'standard', back: ui.sheet && ui.sheet.type === 'steps' ? ui.sheet : null }; render(); },
+  standardOpen() { const from = ui.sheet && ui.sheet.type === 'steps' ? ui.sheet : null, ch = from && checkById(from.id); ui.sheet = { type: 'standard', back: from, svc: ch ? svcOf(ch) : null }; render(); },
   stepsOpen(d) { ui.sheet = { type: 'steps', id: +d.id, k: d.id }; hideToast(); render(); },
   stepDone(d) {
     const ch = checkById(d.id), x = ch && stepInfo(ch).find(s => s.id === d.s);
@@ -330,7 +382,7 @@ Object.assign(A, {
     ch.steps = ch.steps || {}; ch.steps[d.s] = { at: n, late, by: S.user };
     ch.stepEv = ch.stepEv || {}; ch.stepEv[d.s] = emit('step.completed', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { step: d.s, late_min: late } });
     save(); buzz(12); render();
-    if (!ui.sheet) toast(`${STEP[d.s].n}. Table ${ch.table}${late ? `, ${late} min late` : ''}.`, 'stepUndo', 'Undo', `data-id="${ch.id}" data-s="${d.s}"`);
+    if (!ui.sheet) toast(`${x.n}. Table ${ch.table}${late ? `, ${late} min late` : ''}.`, 'stepUndo', 'Undo', `data-id="${ch.id}" data-s="${d.s}"`);
   },
   stepUndo(d) { const ch = checkById(d.id); if (!ch || !ch.steps || !ch.steps[d.s]) return; reverseEvent(ch.stepEv && ch.stepEv[d.s], 'step unmarked'); delete ch.steps[d.s]; save(); hideToast(); render(); },
   promise(d) {
@@ -349,7 +401,7 @@ Object.assign(A, {
   },
   askCheck(d) {
     const ch = checkById(d.id); if (!ch || ch.asked) return;
-    ch.asked = now(); emit('promise.made', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { kind: 'check', due_min: STEP.check.win } });
+    ch.asked = now(); emit('promise.made', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { kind: 'check', due_min: stdWin(svcOf(ch), 'check') } });
     save(); buzz(12); render();
   },
   hold(d) {
@@ -585,7 +637,7 @@ Object.assign(A, {
 
   /* ----- more ----- */
   ledgerOpen() { ui.verify = null; ui.ledgerOpen = null; go('ledger'); },
-  pace(d) { S.settings.pace = Math.min(30, Math.max(6, S.settings.pace + +d.d)); save(); render(); },
+  pace(d) { if (!can('standard')) return; S.settings.pace = Math.min(30, Math.max(6, S.settings.pace + +d.d)); save(); render(); },
   verify() { ui.verify = verifyChain(); buzz(12); render(); },
   ledgerGroup(d) { ui.ledgerGroup = d.g; resetScroll.add('main'); render(); },
   evtToggle(d) { ui.ledgerOpen = ui.ledgerOpen === d.id ? null : d.id; render(); },
@@ -610,4 +662,5 @@ Object.assign(IN, {
   inviteEmail(v) { ui.sheet.email = v; },
   mNote(v) { ui.sheet.note = v; },
   noteText(v) { ui.sheet.text = v; },
+  vendorName(v) { ui.sheet.name = v; const b = document.querySelector('[data-a=vendorSave]'); if (b) b.disabled = !v.trim(); },
 });

@@ -35,11 +35,12 @@ const TABLES = {}; TABLE_LIST.forEach(t => TABLES[t.id] = t);
 const tablePlace = id => `${ROOMS[TABLES[id].room].place}.t${id}`;       // child place, e.g. plc_dining.t22
 
 const STAFF = {
-  alex: { name: 'Alex Rivera', role: 'Host', home: 'book' },
-  sam: { name: 'Sam Patel', role: 'Server · Dining Room', home: 'floor' },
-  jordan: { name: 'Jordan Lee', role: 'Server · Dining Room', home: 'floor' },
-  riley: { name: 'Riley Chen', role: 'Server · Garden Room', home: 'floor' },
-  noor: { name: 'Noor Haddad', role: 'General manager', home: 'book' },
+  alex: { name: 'Alex Rivera', role: 'Maître d’', home: 'book', level: 'manager' },
+  sam: { name: 'Sam Patel', role: 'Server · Dining Room', home: 'floor', level: 'associate' },
+  jordan: { name: 'Jordan Lee', role: 'Captain · Dining Room', home: 'floor', level: 'lead' },
+  riley: { name: 'Riley Chen', role: 'Server · Garden Room', home: 'floor', level: 'associate' },
+  noor: { name: 'Noor Haddad', role: 'General manager', home: 'book', level: 'gm' },
+  dana: { name: 'Dana Whitfield', role: 'Operator', home: 'book', level: 'admin' },
 };
 (() => { const rng = mulberry32(55501); Object.values(STAFF).forEach(s => { s.quid = quidDemo(rng); s.pid = actorIdFor(s.quid); }); })();
 const PRINTERS = ['Host stand', 'Kitchen pass', 'Bar', 'Expo'];
@@ -64,25 +65,93 @@ const REQ_BEV = ['Extra hot', 'Half caf', 'Decaf', 'To go', 'Lemon', 'Neat'];
    One written standard every table runs on. win = minutes allowed, counted from `from`. Every window is the
    house's to set. who = the role that owns the step. Steps for a course nobody ordered are skipped, not missed. */
 const STEPS = [
-  { id: 'greet', n: 'Greet, offer water', win: 1, from: 'seating', who: 'Server', tip: 'Still or sparkling is asked once.' },
-  { id: 'drinks', n: 'Take the drinks order', win: 4, from: 'seating', who: 'Server', go: 'order' },
-  { id: 'pour', n: 'Serve drinks', win: 5, from: 'the order', who: 'Server', tip: 'By seat. Nobody is asked who ordered what.' },
-  { id: 'order', n: 'Take the order', win: 12, from: 'seating', who: 'Server', go: 'order', tip: 'Allergies confirmed by seat, aloud.' },
-  { id: 'first', n: 'Serve the first course', win: 10, from: 'firing', who: 'Runner', tip: 'Cutlery first. The whole table lands together.' },
-  { id: 'back1', n: 'Check back', win: 2, from: 'landing', who: 'Server', tip: 'Two bites. A glance from the aisle can be the check.' },
-  { id: 'clear1', n: 'Clear, set for the main', win: 18, from: 'landing', who: 'Busser', tip: 'Clear together unless they asked otherwise.' },
-  { id: 'main', n: 'Serve the main course', win: 14, from: 'firing', who: 'Runner', tip: 'Wine and water topped before the plate.' },
-  { id: 'back2', n: 'Check back', win: 2, from: 'landing', who: 'Server' },
-  { id: 'clear2', n: 'Clear and crumb', win: 22, from: 'landing', who: 'Busser', tip: 'Crumb the table before dessert is mentioned.' },
-  { id: 'sweet', n: 'Offer dessert and coffee', win: 3, from: 'clearing', who: 'Server' },
-  { id: 'dessert', n: 'Serve dessert', win: 8, from: 'firing', who: 'Runner' },
-  { id: 'check', n: 'Present the check', win: 2, from: 'the ask', who: 'Server', go: 'check', tip: 'Only when asked.' },
+  { id: 'greet', n: 'Seat, present menus, pour water', win: 1, from: 'seating', who: 'Server', tip: 'Assist with seating. Water inside a minute.' },
+  { id: 'drinks', n: 'Offer beverages, take the order', win: 3, from: 'seating', who: 'Server', go: 'order', tip: 'Present the options. Guide, do not overwhelm.' },
+  { id: 'pour', n: 'Serve beverages', win: 5, from: 'the order', who: 'Server', tip: 'From the right, by seat. Nobody is asked who ordered what.' },
+  { id: 'order', n: 'Take the food order', win: 12, from: 'seating', who: 'Server', go: 'order', tip: 'With clarity. Confirm dietary preferences and timing needs. Enter it accurately.' },
+  { id: 'first', n: 'Deliver the first course', win: 10, from: 'firing', who: 'Runner', tip: 'From the correct side. Announce each item. The whole table lands together.' },
+  { id: 'back1', n: 'Maintain the table', win: 2, from: 'landing', who: 'Server', tip: 'Monitor discreetly. Refill water, manage crumbs, keep the flow.' },
+  { id: 'clear1', n: 'Clear, from the right', win: 18, from: 'landing', who: 'Busser', tip: 'Only when all guests are finished. Reset flatware for the next course.' },
+  { id: 'main', n: 'Deliver the main course', win: 14, from: 'firing', who: 'Runner', tip: 'From the correct side. Announce each item.' },
+  { id: 'back2', n: 'Maintain the table', win: 2, from: 'landing', who: 'Server', tip: 'Monitor discreetly. Refill water, keep the flow.' },
+  { id: 'clear2', n: 'Clear and crumb', win: 22, from: 'landing', who: 'Busser', tip: 'From the right, only when all are finished.' },
+  { id: 'sweet', n: 'Present dessert, offer coffee or tea', win: 3, from: 'clearing', who: 'Server' },
+  { id: 'dessert', n: 'Serve dessert and coffee', win: 8, from: 'firing', who: 'Runner' },
+  { id: 'check', n: 'Present the check', win: 2, from: 'the ask', who: 'Server', go: 'check', tip: 'Discreetly, and only on request.' },
   { id: 'pay', n: 'Take payment', win: 3, from: 'presenting', who: 'Server', go: 'check', tip: 'At the table. The card stays in sight.' },
-  { id: 'farewell', n: 'Thank by name, see them out', win: null, from: 'payment', who: 'Host' },
+  { id: 'farewell', n: 'Thank them sincerely, invite them back', win: null, from: 'payment', who: 'Host' },
   { id: 'reset', n: 'Reset the table', win: 4, from: 'leaving', who: 'Busser' },
 ];
 const STEP = Object.fromEntries(STEPS.map(s => [s.id, s]));
-const DOOR_STEPS = [['Welcome', '30 seconds from the door', 'Host'], ['Seat', '5 minutes from the booked time', 'Host']];
+
+/* ---------- TABLESIDE PRO: seats, operation types, every service type ----------
+   A service type is a written standard: its door step, its steps, its pre-shift, its numbers. The two table-service
+   types run live on the floor (beats = [name, minutes, detail] per step). The rest are run sheets ([step, when, who, detail]).
+   "card" marks a standard taken from the operator's own cards. The others are drafts for operators to correct.          */
+const LEVELS = { admin: 'Admin seat', gm: 'GM seat', manager: 'Manager seat', lead: 'Team lead', associate: 'Associate' };
+const CAN = {
+  pro: ['admin', 'gm', 'manager'], approve: ['admin', 'gm', 'manager'], standard: ['admin', 'gm'], rooms: ['admin', 'gm'],
+  team: ['admin', 'gm'], vendors: ['admin', 'gm'], payroll: ['admin', 'gm'], seats: ['admin'],
+};
+const CAN_LABEL = [['approve', 'Approve the room before opening'], ['standard', 'Change a step window or the kitchen pace'], ['rooms', 'Choose the service a room runs'], ['vendors', 'Add a vendor'], ['payroll', 'See payroll figures'], ['seats', 'Assign seats']];
+const OP_TYPES = [
+  ['single', 'Single unit', ['alacarte', 'counter', 'lounge']],
+  ['multi', 'Multi-unit', ['alacarte', 'counter', 'lounge', 'event']],
+  ['campus', 'Campus or corporate dining', ['alacarte', 'edr', 'meeting', 'event', 'onfloor', 'counter', 'coffee', 'market', 'lounge']],
+  ['hotel', 'Hotel or resort', ['alacarte', 'edr', 'meeting', 'event', 'lounge', 'coffee', 'market']],
+  ['club', 'Private club', ['alacarte', 'edr', 'event', 'lounge']],
+  ['health', 'Healthcare', ['counter', 'coffee', 'market', 'onfloor']],
+  ['edu', 'Education', ['counter', 'coffee', 'market', 'event']],
+  ['venue', 'Stadium or venue', ['counter', 'lounge', 'event', 'market']],
+];
+const CUES = [['Timing', 'Anticipate needs. Act before being asked. Protect the flow of the guest experience.'], ['Awareness', 'Stay aware of the room at all times. See it. Own it. Solve it.'], ['Presence', 'Be calm, confident and approachable. Your energy sets the tone.'], ['Discretion', 'Conversations stay at the table. Respect privacy and confidentiality.'], ['Excellence', 'Execute the details with pride. Consistency builds trust.']];
+const PRE_GENERIC = ['Space walked from the guest’s side', 'Stations stocked and tested', 'Menus, labels and allergen notes current', 'Team briefed on the day and its guests', 'Manager approval before opening'];
+const SERVICE_TYPES = [
+  { id: 'alacarte', n: 'À la carte dining', where: 'Dining rooms, conference center dining', card: 1, line: 'Seamless. Intentional. Memorable.',
+    door: ['Welcome', '30 seconds from the door', 'Host', 'A warm welcome. Confirm the reservation. Escort to the table, never point.'], beats: {},
+    pre: [
+      ['Full space walkthrough', ['Entire room assessed from the guest’s perspective', 'Tables aligned, chairs squared, spacing consistent', 'Lighting checked: no flicker, balanced tone', 'Temperature set', 'Floors, walls and touchpoints clean']],
+      ['Table setting precision', ['Linens pressed, centered, wrinkle-free', 'Glassware polished, placed consistently', 'Flatware aligned: uniform spacing and direction', 'Napkins folded identically across all tables', 'Chairs pushed in uniformly']],
+      ['Station readiness', ['Trays polished, lined if required', 'Flatware and glassware backups', 'Beverage tools: wine keys, pens, lighters', 'Coffee and tea stations set and tested', 'Water stations filled and staged']],
+      ['Menu and system alignment', ['Menus printed, clean and current', 'Point of sale tested and logged in', 'Specials reviewed and understood', 'Modifiers confirmed and active', 'Dietary and allergy notes reviewed']],
+      ['Team alignment', ['Menu walkthrough: ingredients and execution', 'VIP guests and preferences reviewed', 'Service pacing expectations defined', 'Room assignments and zones confirmed', 'Communication protocol reinforced']],
+      ['Final room reset', ['All tables guest-ready at the same moment', 'No partial setups', 'No visible staging clutter']],
+    ],
+    room: [['Two-top', '24 to 30 inches between tables. Symmetrical place settings. Shared water point centered.'], ['Four-top', 'Square or rectangular alignment. Equal spacing on all sides. A centerpiece is optional, low profile only.'], ['Six-top and executive', 'Head of table defined. Service access points kept. No reaching across guests.'],
+      ['Service stations', 'Off guest sightlines, within 10 to 15 steps of every table. Glassware at eye level, flatware and tools in the working zone, linens below.'], ['Beverage and coffee', 'Left to right: cups, urns, milks labeled, sweeteners, stir sticks. Everything flows in one direction.'], ['Water station', 'Ice bin covered. Still water front-facing. Sparkling separated. Backup below.'], ['Server zones', 'Each server owns defined tables. Six to eight tables at most. No floating unless directed.']] },
+  { id: 'edr', n: 'Executive dining', where: 'Executive dining rooms, private dining', card: 1, line: 'Anticipation over reaction. Presence without intrusion.',
+    door: ['Arrival', 'Acknowledge within 3 seconds', 'Host', 'Eye contact, a composed greeting. Confirm the reservation, room and host. Escort with intention.'],
+    beats: { greet: ['Seat, napkin, still or sparkling', 1, 'Pull the chair when appropriate. Offer water at once.'], drinks: ['Take the beverage order', 2, 'Offer direct recommendations. Start coffee or tea if the meeting calls for it.'],
+      pour: ['Serve beverages', 4, 'From the right, silently and cleanly.'], order: ['Guide the menu, take the order', 10, 'Ask how much time they have. Repeat allergies back. Confirm coursed or expedited.'],
+      first: ['Deliver the first course', 10, 'All plates together. Food from the left. No auctioning of food.'], back1: ['Two minutes or two bites', 2, 'Observe before asking. Resolve anything at once.'],
+      main: ['Deliver the main course', 14, 'All plates together. Announce each dish with confidence.'], back2: ['Two minutes or two bites', 2, 'Observe before asking.'],
+      check: ['Present the check, if there is one', 2, 'Confirm host and billing. Often not required.'], farewell: ['Thank them by name', null, 'We look forward to welcoming you back. Hold the door.'], reset: ['Reset, and log what you learned', 4, 'Preferences, issues, what to remember for this host.'] },
+    pre: [['Before the room opens', ['Full room reset: tables aligned, chairs squared, linens perfect', 'Place settings polished and consistent', 'Point of sale checked, menus current, specials confirmed', 'Dietary and allergy notes reviewed', 'Stations stocked: trays, service ware, coffee, water', 'Team aligned on menu, VIP guests and pacing']]] },
+  { id: 'meeting', n: 'Meeting service', where: 'Conference rooms', line: 'Set before they arrive. Silent while they work.',
+    run: [['Room set and checked', '30 minutes before start', 'Captain', 'Tables aligned, temperature set, the room seen from the host’s chair.'], ['Beverage station live', '15 minutes before start', 'Attendant', 'Coffee, tea and water, flowing in one direction.'], ['Host greeted', 'On arrival', 'Captain', 'Confirm timing, breaks and anything that changed.'],
+      ['Silent service', 'During the meeting', 'Attendant', 'Enter only at the agreed moments. Refresh without interrupting.'], ['Break refresh', '5 minutes before each break', 'Attendant', 'Clear, restock, replace glassware.'], ['Meal service', 'At the agreed time', 'Team', 'Dietary plates named and placed by seat.'],
+      ['Close and clear', '10 minutes after the end', 'Attendant', 'Clear, reset, hand the room back.'], ['Recap', 'Same day', 'Captain', 'What changed, and what to remember for this host.']] },
+  { id: 'event', n: 'Catered events and receptions', where: 'Event floors, terraces', line: 'The order is the promise.',
+    run: [['Event order reviewed', 'The day before', 'Captain', 'Counts, timing, dietary needs, the host’s name.'], ['Setup complete', '30 minutes before doors', 'Team', 'Stations dressed, bars stocked, nothing staged in sight.'], ['Team briefing', '20 minutes before doors', 'Captain', 'Zones, timings, who speaks to the host.'],
+      ['Doors', 'On time', 'Team', 'Every guest acknowledged on entry.'], ['Replenish', 'Before a display falls below half', 'Attendant', 'A display never looks picked over.'], ['Dietary plates', 'With the course', 'Runner', 'Named, and delivered to the person.'],
+      ['Close', 'At the agreed time', 'Captain', 'Last call offered quietly. The host is thanked.'], ['Breakdown and recap', 'Within 45 minutes', 'Team', 'The room returned. Notes logged.']] },
+  { id: 'onfloor', n: 'On-floor catering', where: 'Offices and floors', line: 'On time, labeled, and gone without a trace.',
+    run: [['Order confirmed', 'By 2 PM the day before', 'Coordinator', 'Count, location, contact, dietary needs.'], ['Packed and checked', 'Before leaving the kitchen', 'Attendant', 'Checked against the order, line by line.'], ['Delivered and set', '15 minutes before start', 'Attendant', 'Set as pictured. Every item labeled with allergens.'],
+      ['Contact acknowledged', 'At setup', 'Attendant', 'One sentence: what is here, and when it will be collected.'], ['Pickup', 'At the agreed time', 'Attendant', 'The space left cleaner than it was found.']] },
+  { id: 'counter', n: 'Café and counter', where: 'Cafés, bistros, delis', line: 'Seen at once. Served by name.',
+    run: [['Acknowledge', 'Within 30 seconds', 'Counter', 'Eye contact, even mid-task.'], ['Take the order', 'At their turn', 'Counter', 'Repeat it back. Ask about allergies when it matters.'], ['Make it', 'Within the posted time', 'Line', 'Made to the card, every time.'],
+      ['Hand off', 'By name', 'Counter', 'Never called out as a number when a name is known.'], ['Keep the counter', 'Continuously', 'All', 'Wiped, stocked, nothing empty in sight.']] },
+  { id: 'coffee', n: 'Coffee bar', where: 'Lobby and floor coffee bars', line: 'A ritual, not a queue.',
+    run: [['Greet', 'Within 30 seconds', 'Barista', 'A regular’s order is remembered.'], ['Call it back', 'At the order', 'Barista', 'Size, milk, temperature.'], ['Make and hand off', 'Within 4 minutes', 'Barista', 'By name, handle toward the guest.'], ['Keep the bar', 'Continuously', 'Barista', 'Milks labeled, left to right, nothing crossing.']] },
+  { id: 'market', n: 'Marketplace and micro market', where: 'Grab and go, unattended markets', line: 'Full, fresh and easy to read.',
+    run: [['Open stocked and faced', 'Before the first guest', 'Attendant', 'Every facing full and forward.'], ['Freshness check', 'Each daypart', 'Attendant', 'Dates checked, anything short pulled.'], ['Temperature log', 'Each daypart', 'Attendant', 'Recorded, not assumed.'], ['Replenish', 'Before a facing falls below half', 'Attendant', 'Core items never run out.'], ['Close and log', 'At close', 'Attendant', 'What was pulled is written down.']] },
+  { id: 'lounge', n: 'Bar and lounge', where: 'Bars, lounges, terraces', line: 'Unhurried, never unattended.',
+    run: [['Acknowledge', 'Within 30 seconds', 'Bartender', 'A nod is enough when hands are full.'], ['Water and menu', 'Within 1 minute', 'Server', 'Before they ask.'], ['Take the order', 'At their pace', 'Server', 'Recommend once, then listen.'], ['Serve', 'Within 5 minutes', 'Bartender', 'From the right, on a napkin.'],
+      ['Next round', 'When a glass is a third full', 'Server', 'Offered once, quietly.'], ['Check on request', '2 minutes from the ask', 'Server', 'Never presented unasked.'], ['Farewell', 'Their pace', 'All', 'Thanked, and invited back.']] },
+];
+const SVC = Object.fromEntries(SERVICE_TYPES.map(s => [s.id, s]));
+const LIVE_SVC = SERVICE_TYPES.filter(s => s.beats).map(s => s.id);
+const VENDOR_CATS = ['Produce', 'Dairy and eggs', 'Fish', 'Bakery', 'Wine and spirits', 'Coffee and tea', 'Linen', 'Other'];
 /* what a guest asked for, and how long the house gives itself to bring it */
 const PROMISES = { water: ['Water', 2], bread: ['Bread', 3], answer: ['An answer', 5], manager: ['A manager', 5] };
 
@@ -227,6 +296,10 @@ const EV = {
   'promise.kept': { group: 'service', carries: 'actor + place + thing' },
   'quiet.requested': { group: 'service', carries: 'actor + place + thing' },
   'quiet.ended': { group: 'service', carries: 'actor + place + thing' },
+  'standard.changed': { group: 'house', carries: 'actor + payload' },
+  'service.assigned': { group: 'house', carries: 'actor + place' },
+  'seat.assigned': { group: 'house', carries: 'actor + payload' },
+  'preshift.approved': { group: 'house', carries: 'actor + place' },
   'reservation.booked': { group: 'hospitality', carries: 'actor + place + thing' },
   'reservation.confirmed': { group: 'hospitality', carries: 'thing' },
   'reservation.cancelled': { group: 'hospitality', carries: 'thing' },
@@ -237,7 +310,7 @@ const EV = {
   'order.sent': { group: 'hospitality', carries: 'place + thing' },
   'check.closed': { group: 'hospitality', carries: 'place + thing' },
 };
-const EV_GROUPS = ['identity', 'door', 'preference', 'place', 'commerce', 'hospitality', 'service', 'correction'];
+const EV_GROUPS = ['identity', 'door', 'preference', 'place', 'commerce', 'hospitality', 'service', 'house', 'correction'];
 
 /* ---------- simulated id layer ----------
    People who hold a QUID and have never been to this venue. Presenting the QUID is their act: it brings only the

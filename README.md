@@ -12,13 +12,14 @@ It is a working prototype. Everything is one self-contained file, `index.html`. 
 2. Choose **Continue with QUID**.
 3. Pick a person. There are no passkeys in a prototype, so the sheet stands in for one.
 
-| Person | Role | Lands on |
-|---|---|---|
-| Alex Rivera | Host | Book |
-| Sam Patel | Server, Dining Room | Floor |
-| Jordan Lee | Server, Dining Room | Floor |
-| Riley Chen | Server, Garden Room | Floor |
-| Noor Haddad | General manager | Book |
+| Person | Role | Seat | Lands on |
+|---|---|---|---|
+| Alex Rivera | Maître d’ | Manager | Book |
+| Sam Patel | Server, Dining Room | Associate | Floor |
+| Jordan Lee | Captain, Dining Room | Team lead | Floor |
+| Riley Chen | Server, Garden Room | Associate | Floor |
+| Noor Haddad | General manager | GM | Book |
+| Dana Whitfield | Operator | Admin | Book |
 
 The demo opens mid-service at 7:07 PM and then runs in real time. **Leaf → Restart the night** resets it.
 
@@ -38,11 +39,21 @@ Four corner keys, placed by the Corner Keys Fibonacci guide, composition E (the 
 - No fifth key. No key leaves its corner.
 - The keys are put away in two places: the door, before anyone has signed in, and the payment screens a guest holds.
 
+## TABLESIDE PRO
+
+Where the house is set, by the people who hold a seat. Powered by LiQUID. **Leaf → TABLESIDE PRO**, for the admin, GM and manager seats.
+
+- **Seven chapters:** Welcome, Setting the table, Operation type, Seats team associates, Vendors, Service, Payroll and hospitality services.
+- **Every service type**, each with its steps, its pre-shift and its numbers. À la carte dining and executive dining come from the operator's own cards and run live on the floor. Meeting service, catered events, on-floor catering, café and counter, coffee bar, marketplace and bar are drafts in the library.
+- **Seats.** Admin assigns seats. GM and admin change step windows and the kitchen pace, choose the service a room runs, add vendors and see payroll figures. Manager, GM and admin approve the room. Everyone on the team confirms pre-shift lines and marks steps.
+- **Wired to the floor.** A window changed in PRO moves the clock on every table running that service. A room given a service runs that standard at once. Pre-shift is confirmed line by line and approved by a seat before opening (**Leaf → Pre-shift**). Payroll reads sign-ins, covers, closed checks and gratuity by person.
+- **Not wired:** vendor ordering, a payroll provider, live clocks for services that are not table service, and the master file library.
+
 ## Steps of service
 
 One written standard runs on every table, with a clock on each step.
 
-- **18 steps.** Two at the door (welcome, seat) and 16 at the table, from the greeting to the reset. Each has a window, an owner and a completing event. **Leaf → Steps of service** shows them all.
+- **17 steps for à la carte.** The welcome at the door and 16 at the table, from seating to the reset. Each has a window, an owner and a completing event. Respond in 30 seconds, water in 1 minute, beverage in 3 come from the card. **Leaf → Steps of service** shows them all.
 - **Evidence completes a step where evidence exists.** Sending drinks completes the drinks order. A payment completes payment. The rest take one tap.
 - **A course nobody ordered is skipped, not missed.**
 - **A course is timed from when it lands**, not from when the ticket was sent.
@@ -121,6 +132,7 @@ Types are `object.verb`, past tense.
 - **Place:** `place.registered`, `place.visited`
 - **Commerce:** `payment.recorded`
 - **Correction:** `event.reversed`
+- **House, proposed by this app:** `standard.changed`, `service.assigned`, `seat.assigned`, `preshift.approved`
 - **Service, proposed by this app:** `step.completed`, `promise.made`, `promise.kept`, `quiet.requested`, `quiet.ended`
 - **Hospitality, proposed by this app:** `reservation.booked`, `reservation.confirmed`, `reservation.cancelled`, `reservation.missed`, `waitlist.joined`, `waitlist.notified`, `waitlist.left`, `order.sent`, `check.closed`
 
@@ -139,7 +151,9 @@ Types are `object.verb`, past tense.
 - **Anon ids.** Shown as sixteen digits opening `0000`, as in the design system. Who issues them, and when they expire, is not specified in what I read.
 - **The actor on a booking.** `actor_id` is the guest when the guest acts, and staff when staff act. A booking taken by phone uses the guest as actor.
 - **Reading a list is not logged.** Only opening a record, or resolving a QUID, writes the access log.
-- **The step windows are a first draft.** They are written to be corrected by operators. Editing them in the app is not built.
+- **Three windows come from the card; the rest are a first draft.** A GM or admin seat changes them in TABLESIDE PRO. Step names and wording are not editable in the app.
+- **Seven service types are drafts.** They are in the library to be corrected by operators, and do not run live because the app has no meeting rooms, event orders or counters yet.
+- **System names on the cards were left generic** (point of sale, dietary notes), since the sample house is not a real one.
 - **A promise outranks a quiet hold.** If a guest asked for something, it is still owed during the quiet.
 - **The pace chart uses one series color** with a labeled limit line. Bars over the limit change color and carry their count, so the state is never color alone.
 
@@ -147,8 +161,8 @@ Types are `object.verb`, past tense.
 
 Both need Playwright and a built `index.html`.
 
-- `node tests/walkthrough.js` is a scripted click-through of both roles with 341 checks: key geometry, 44 px tap targets, the steps of service, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
-- `node tests/stress.js` is a random-tap run of 4,500 actions across three roles, auditing the chain, the ledger for personal data, the step and table states, and the frame for overflow.
+- `node tests/walkthrough.js` is a scripted click-through of both roles with 471 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
+- `node tests/stress.js` is a random-tap run of 4,800 actions across four roles, auditing the chain, the ledger for personal data, the step and table states, and the frame for overflow.
 
 ## Working on it
 

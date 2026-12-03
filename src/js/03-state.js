@@ -2,7 +2,7 @@
    State, the service clock, the append-only ledger, and the demo night
    ========================================================================== */
 
-const KEY = 'tableside.v4';
+const KEY = 'tableside.v5';
 let S = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -80,7 +80,10 @@ function seed() {
   const T = (h, m = 0, off = 0) => day0 + off * DAY + (h * 60 + m) * MIN;
   const ago = m => sim0 - m * MIN;
   const st = {
-    v: 4, clock: { real0, sim0 }, user: null, seq: { res: 2040, chk: 400049, wl: 30 }, settings: { pace: 14, look: 'auto' }, prefs: {},
+    v: 5, clock: { real0, sim0 }, user: null, seq: { res: 2040, chk: 400049, wl: 30 }, settings: { pace: 14, look: 'auto' }, prefs: {},
+    pro: { opType: 'campus', rooms: { dining: 'alacarte', garden: 'alacarte' }, std: {}, levels: {}, payroll: null,
+      vendors: [['Produce', 'Tuesday, Thursday, Saturday', '2 PM the day before'], ['Dairy and eggs', 'Monday, Thursday', 'Noon the day before'], ['Fish', 'Daily', '9 PM the night before'], ['Bakery', 'Daily', '4 PM the day before'], ['Linen', 'Monday, Friday', 'Standing order']].map(([cat, days, cutoff], i) => ({ id: 'v' + i, name: `Sample ${cat.toLowerCase()} supplier`, cat, days, cutoff })) },
+    preshift: {},
     guests: [], res: [], wait: [], checks: [], dirty: {}, linger: {}, ledger: [], texts: [], access: [], notes: [],
   };
   const evs = [];
@@ -270,6 +273,13 @@ function seed() {
     delete by('71').steps.clear1; delete by('71').steps.sweet;                                          // a table running behind
     cg.steps.farewell = { at: ago(14), late: 0, by: 'alex' };
   }
+  /* tonight's pre-shift: every line confirmed by the team, then the room approved by the GM seat before opening */
+  {
+    const who = ['Sam', 'Jordan', 'Riley', 'Alex'], items = SERVICE_TYPES[0].pre.flatMap(([, list], i) => list.map((_, j) => `${i}.${j}`)), ticks = {};
+    items.forEach((k, i) => ticks[k] = { by: who[i % 4], at: T(16, 6) + i * 70000 });
+    st.preshift[dayKey(sim0)] = { svc: 'alacarte', ticks, approved: { by: 'Noor', at: T(16, 46) } };
+    ev('preshift.approved', T(16, 46), { person: STAFF.noor.pid, place: VENUE.place, payload: { service: 'alacarte', items: items.length, for: dayKey(sim0) } });
+  }
   st.notes.push({ id: 'n1', text: 'Table 22 is a birthday. Candle with dessert, on the host’s signal.', by: 'Noor', at: T(16, 40) });
 
   /* waitlist */
@@ -306,6 +316,6 @@ function seed() {
 
 function loadState() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
-  const stale = !S || S.v !== 4 || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.500 * 3600000;
+  const stale = !S || S.v !== 5 || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.500 * 3600000;
   if (stale) { S = seed(); save(); }
 }

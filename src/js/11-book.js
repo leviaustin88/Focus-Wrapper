@@ -117,7 +117,7 @@ TABS.book = () => {
     : [[sum(live, r => r.party), 'Covers booked', 'COMMITTED'], [live.length, 'Parties', 'COMMITTED'], [live.filter(r => !r.table).length, 'No table yet', 'OBSERVED']];
   const tight = isToday ? overPace(n).filter(p => p.at + 15 * MIN > n).slice(0, 2) : overPace(dayMs).slice(0, 2);
   return page(`<div class="scroll" data-scroll="main">
-    ${head(`${esc(VENUE.name)} · ${VENUE.service}`, isToday ? 'Tonight' : fmtDay(dayMs), { aside: bookAside(isToday) })}
+    ${head(`${esc(VENUE.name)} · ${VENUE.service}`, isToday ? 'Tonight' : fmtDay(dayMs), { aside: bookAside(isToday), sub: idx < 2 ? (([l, t]) => pill(l.replace(/ by .*/, ''), t))(preState(key)) : '' })}
     <div class="daynav"><button data-a="day" data-k="${dayKey(days[Math.max(0, idx - 1)])}" ${idx === 0 ? 'disabled' : ''}>‹ ${dl(idx - 1)}</button>
       <button data-a="day" data-k="${dayKey(days[Math.min(9, idx + 1)])}" ${idx === 9 ? 'disabled' : ''}>${dl(idx + 1)} ›</button></div>
     <div class="figs">${figs.map(([v, l, t]) => `<div><b>${v}</b><span class="l">${l}</span>${tag(t)}</div>`).join('')}</div>

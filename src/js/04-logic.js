@@ -204,6 +204,34 @@ function shiftStats() {
    Each step is an obligation with an anchor and a window. Evidence completes a step where evidence exists
    (drinks sent, payment recorded). The rest take one tap. A course is timed from when it lands, not from the ticket.
    state: done | pending | blank (a later step was marked, this one never was) | skip (not ordered) | later       */
+/* ---------- TABLESIDE PRO: who may do what, and which standard a table runs on ---------- */
+const levelOf = id => (S.pro.levels && S.pro.levels[id]) || (STAFF[id] ? STAFF[id].level : 'associate');
+const can = what => !!S.user && CAN[what].includes(levelOf(S.user));
+const svcOfRoom = room => (S.pro.rooms && S.pro.rooms[room]) || 'alacarte';
+const svcOf = ch => svcOfRoom(TABLES[ch.table].room);
+/* the standard in force for a service type: the card, then whatever a GM or admin seat has changed */
+function std(id) {
+  const T = SVC[id] && SVC[id].beats ? SVC[id] : SVC.alacarte, ov = (S.pro.std && S.pro.std[T.id]) || {};
+  return STEPS.map(b => { const [n, win, tip] = T.beats[b.id] || [b.n, b.win, b.tip]; return { ...b, n, tip: tip || '', win: b.win == null ? null : (ov[b.id] ?? win), base: win }; });
+}
+const stdWin = (svc, id) => std(svc).find(x => x.id === id).win;
+/* pre-shift: one flat list of everything that must be true before the doors open */
+const preItems = svc => { const T = SVC[svc] || SVC.alacarte; return T.pre ? T.pre.flatMap(([sec, items], i) => items.map((n, j) => ({ k: `${i}.${j}`, sec, n }))) : PRE_GENERIC.map((n, j) => ({ k: `0.${j}`, sec: 'Before opening', n })); };
+function preshiftFor(key) {
+  S.preshift = S.preshift || {};
+  return S.preshift[key] || (S.preshift[key] = { svc: svcOfRoom('dining'), ticks: {}, approved: null });
+}
+const preCount = key => { const p = preshiftFor(key), it = preItems(p.svc); return [it.filter(x => p.ticks[x.k]).length, it.length]; };
+/* what the floor already records that payroll needs: tonight, by person */
+function payrollRows() {
+  const key = todayKey(), n = now();
+  return Object.entries(STAFF).map(([id, s]) => {
+    const start = S.ledger.filter(e => e.event_type === 'session.started' && e.actor_id === s.pid && dayKey(Date.parse(e.occurred_at)) === key).map(e => Date.parse(e.occurred_at)).sort((a, b) => a - b)[0] || null;
+    const closed = S.checks.filter(c => c.server === id && c.status === 'closed' && dayKey(c.closed) === key);
+    return { id, name: s.name, level: levelOf(id), start, hours: start ? (n - start) / 3600000 : null, checks: closed.length, covers: sum(closed, c => c.guests), tips: sum(closed, c => totals(c).tips) };
+  });
+}
+
 const lastClosed = t => S.checks.filter(c => c.table === t && c.status === 'closed').sort((a, b) => b.closed - a.closed)[0] || null;
 function stepInfo(ch) {
   const sentC = c => { const t = ch.items.filter(l => l.sent && l.course === c).map(l => l.sent); return t.length ? Math.min(...t) : null; };
@@ -211,29 +239,30 @@ function stepInfo(ch) {
   const food = [s1, s2, s3].filter(Boolean), firstFood = food.length ? Math.min(...food) : null;
   const all = [s0, ...food].filter(Boolean), firstSent = all.length ? Math.min(...all) : null;
   const m = ch.steps || {}, at = id => m[id] ? m[id].at : null, M = MIN, closed = ch.status === 'closed';
+  const L = std(svcOf(ch)), W = Object.fromEntries(L.map(x => [x.id, (x.win || 0) * M]));
   const prevClear = s2 ? at('clear2') : s1 ? at('clear1') : null;
   const presented = ch.printedAt || (ch.payments.length ? ch.payments[0].at : null) || (closed ? ch.closed : null);
   /* id: [applies, anchor satisfied, due, evidence time] */
   const D = {
-    greet: [1, 1, ch.opened + M, firstSent],
-    drinks: [!!s0 || !firstFood, 1, ch.opened + 4 * M, s0],
-    pour: [!!s0, !!s0, s0 + 5 * M, null],
-    order: [1, 1, ch.opened + 12 * M, firstFood],
-    first: [!!s1, !!s1, s1 + 10 * M, null],
-    back1: [!!s1, !!at('first'), at('first') + 2 * M, null],
-    clear1: [!!s1, !!at('first'), at('first') + 18 * M, null],
-    main: [!!s2, !!s2 && (!s1 || !!at('clear1')), Math.max(s2 + 14 * M, s1 ? at('clear1') + 6 * M : 0), null],
-    back2: [!!s2, !!at('main'), at('main') + 2 * M, null],
-    clear2: [!!s2, !!at('main'), at('main') + 22 * M, null],
-    sweet: [!!(s1 || s2), !!prevClear, prevClear + 3 * M, s3],
-    dessert: [!!s3, !!s3 && (!(s1 || s2) || !!prevClear), Math.max(s3 + 8 * M, prevClear ? prevClear + 5 * M : 0), null],
-    check: [1, !!ch.asked, ch.asked ? ch.asked + 2 * M : null, presented],
-    pay: [1, !!presented, presented + 3 * M, closed ? ch.closed : null],
+    greet: [1, 1, ch.opened + W.greet, firstSent],
+    drinks: [!!s0 || !firstFood, 1, ch.opened + W.drinks, s0],
+    pour: [!!s0, !!s0, s0 + W.pour, null],
+    order: [1, 1, ch.opened + W.order, firstFood],
+    first: [!!s1, !!s1, s1 + W.first, null],
+    back1: [!!s1, !!at('first'), at('first') + W.back1, null],
+    clear1: [!!s1, !!at('first'), at('first') + W.clear1, null],
+    main: [!!s2, !!s2 && (!s1 || !!at('clear1')), Math.max(s2 + W.main, s1 ? at('clear1') + 6 * M : 0), null],
+    back2: [!!s2, !!at('main'), at('main') + W.back2, null],
+    clear2: [!!s2, !!at('main'), at('main') + W.clear2, null],
+    sweet: [!!(s1 || s2), !!prevClear, prevClear + W.sweet, s3],
+    dessert: [!!s3, !!s3 && (!(s1 || s2) || !!prevClear), Math.max(s3 + W.dessert, prevClear ? prevClear + 5 * M : 0), null],
+    check: [1, !!ch.asked, ch.asked ? ch.asked + W.check : null, presented],
+    pay: [1, !!presented, presented + W.pay, closed ? ch.closed : null],
     farewell: [1, closed, null, null],
-    reset: [1, !!at('farewell'), at('farewell') + 4 * M, null],
+    reset: [1, !!at('farewell'), at('farewell') + W.reset, null],
   };
-  const lastMarked = Math.max(-1, ...STEPS.map((st, i) => m[st.id] ? i : -1));
-  return STEPS.map((st, i) => {
+  const lastMarked = Math.max(-1, ...L.map((st, i) => m[st.id] ? i : -1));
+  return L.map((st, i) => {
     const [applies, ready, due, ev] = D[st.id], rec = m[st.id];
     if (rec) return { ...st, state: 'done', at: rec.at, late: rec.late || 0, by: rec.by };
     if (ev) return { ...st, state: 'done', at: ev, late: due ? Math.max(0, Math.round((ev - due) / MIN)) : 0, auto: true };
@@ -267,7 +296,7 @@ function paceRows(mine) {
   S.checks.filter(c => c.status === 'open' && (!mine || isMine(c))).forEach(c => rows.push({ t: c.table, ch: c, up: nextUp(c) }));
   Object.keys(S.linger).filter(t => !mine || mineT(t)).forEach(t => { const c = checkById(S.linger[t].id); if (c) rows.push({ t, ch: c, up: nextUp(c) }); });
   Object.keys(S.dirty).filter(t => !mine || mineT(t)).forEach(t => {
-    const c = lastClosed(t), due = S.dirty[t] + 4 * MIN, [state, tone] = dueState(due, now());
+    const c = lastClosed(t), due = S.dirty[t] + stdWin(svcOfRoom(TABLES[t].room), 'reset') * MIN, [state, tone] = dueState(due, now());
     rows.push({ t, ch: c, up: { kind: 'step', id: 'reset', label: 'Reset the table', due, state, tone, act: ['tableReady', 'Ready'] } });
   });
   return rows.sort((a, b) => (a.up.due == null) - (b.up.due == null) || a.up.due - b.up.due);

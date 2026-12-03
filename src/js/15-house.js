@@ -20,8 +20,10 @@ SCREENS.os = () => {
     <div class="figs" style="margin-top:21px">${[[money0(st.revenue), 'Closed sales'], [money0(st.openRevenue), 'On the floor']].map(([v, l]) => `<div><b>${v}</b><span class="l">${l}</span>${tag('OBSERVED')}</div>`).join('')}<div></div></div>
     <div class="gh"><span class="eyebrow">Service</span><b>this venue</b></div>
     <div class="setrow"><div><b>Pace</b><span>Covers the kitchen takes per 15 minutes</span></div>
-      <div class="stepper"><button class="ib" data-a="pace" data-d="-2" aria-label="Lower">${I.minus}</button><span>${S.settings.pace}</span><button class="ib" data-a="pace" data-d="2" aria-label="Raise">${I.plus}</button></div></div>
-    <div class="list"><button data-a="standardOpen"><span class="lb"><b>Steps of service</b><span>${STEPS.length + DOOR_STEPS.length} steps, each with its window and its owner</span></span>${I.chev}</button></div>
+      <div class="stepper">${can('standard') ? `<button class="ib" data-a="pace" data-d="-2" aria-label="Lower">${I.minus}</button>` : ''}<span>${S.settings.pace}</span>${can('standard') ? `<button class="ib" data-a="pace" data-d="2" aria-label="Raise">${I.plus}</button>` : ''}</div></div>
+    <div class="list"><button data-a="preshiftOpen"><span class="lb"><b>Pre-shift</b><span>${preState(todayKey())[0]}</span></span>${I.chev}</button>
+      <button data-a="standardOpen"><span class="lb"><b>Steps of service</b><span>${SVC[svcOfRoom(ui.room)].n} · ${STEPS.length + 1} steps, each with its window and its owner</span></span>${I.chev}</button>
+      ${can('pro') ? `<button data-a="proOpen"><span class="lb"><b>TABLESIDE PRO</b><span>Set the house: service, seats, vendors, payroll</span></span>${I.chev}</button>` : ''}</div>
     <div class="gh"><span class="eyebrow">Record</span><b>${S.ledger.length} events</b></div>
     <div class="list"><button data-a="ledgerOpen"><span class="lb"><b>Ledger</b><span>Append-only and hash-chained. Nothing is edited.</span></span>${I.chev}</button>
       <button data-a="resetDemo"><span class="lb"><b>Restart the night</b><span>Back to 7:07 PM with a fresh book</span></span>${I.chev}</button></div>
@@ -91,10 +93,11 @@ SHEETS.settings = () => {
 };
 
 /* the house standard, written down once */
-SHEETS.standard = () => sheetHead('Steps of service', 'One standard for every table. A step for a course nobody ordered is skipped, not missed.', esc(VENUE.name)) + `
+SHEETS.standard = () => { const svc = ui.sheet.svc || svcOfRoom(ui.room), T = SVC[svc];
+  return sheetHead('Steps of service', 'One standard for every table. A step for a course nobody ordered is skipped, not missed. The windows are set in TABLESIDE PRO.', T.n) + `
   <div class="sh-b" data-scroll="sstd">
     <div class="sec-l"><span class="eyebrow">At the door</span></div>
-    ${DOOR_STEPS.map(([n, w, who]) => `<div class="st"><span class="sn">${n}<small>${who}</small></span><span class="sr">${w}</span></div>`).join('')}
+    <div class="st"><span class="sn">${T.door[0]}<small>${T.door[2]} · ${T.door[3]}</small></span><span class="sr">${T.door[1]}</span></div>
     <div class="sec-l"><span class="eyebrow">At the table</span></div>
-    ${STEPS.map(x => `<div class="st"><span class="sn">${x.n}<small>${x.who}${x.tip ? ' · ' + x.tip : ''}</small></span><span class="sr">${stepWindow(x)}</span></div>`).join('')}
-  </div><div class="sh-pad"></div>`;
+    ${std(svc).map(x => `<div class="st"><span class="sn">${x.n}<small>${x.who}${x.tip ? ' · ' + x.tip : ''}</small></span><span class="sr">${stepWindow(x)}</span></div>`).join('')}
+  </div><div class="sh-pad"></div>`; };

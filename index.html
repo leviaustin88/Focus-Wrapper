@@ -701,11 +701,12 @@ const TABLES = {}; TABLE_LIST.forEach(t => TABLES[t.id] = t);
 const tablePlace = id => `${ROOMS[TABLES[id].room].place}.t${id}`;       // child place, e.g. plc_dining.t22
 
 const STAFF = {
-  alex: { name: 'Alex Rivera', role: 'Host', home: 'book' },
-  sam: { name: 'Sam Patel', role: 'Server · Dining Room', home: 'floor' },
-  jordan: { name: 'Jordan Lee', role: 'Server · Dining Room', home: 'floor' },
-  riley: { name: 'Riley Chen', role: 'Server · Garden Room', home: 'floor' },
-  noor: { name: 'Noor Haddad', role: 'General manager', home: 'book' },
+  alex: { name: 'Alex Rivera', role: 'Maître d’', home: 'book', level: 'manager' },
+  sam: { name: 'Sam Patel', role: 'Server · Dining Room', home: 'floor', level: 'associate' },
+  jordan: { name: 'Jordan Lee', role: 'Captain · Dining Room', home: 'floor', level: 'lead' },
+  riley: { name: 'Riley Chen', role: 'Server · Garden Room', home: 'floor', level: 'associate' },
+  noor: { name: 'Noor Haddad', role: 'General manager', home: 'book', level: 'gm' },
+  dana: { name: 'Dana Whitfield', role: 'Operator', home: 'book', level: 'admin' },
 };
 (() => { const rng = mulberry32(55501); Object.values(STAFF).forEach(s => { s.quid = quidDemo(rng); s.pid = actorIdFor(s.quid); }); })();
 const PRINTERS = ['Host stand', 'Kitchen pass', 'Bar', 'Expo'];
@@ -730,25 +731,93 @@ const REQ_BEV = ['Extra hot', 'Half caf', 'Decaf', 'To go', 'Lemon', 'Neat'];
    One written standard every table runs on. win = minutes allowed, counted from `from`. Every window is the
    house's to set. who = the role that owns the step. Steps for a course nobody ordered are skipped, not missed. */
 const STEPS = [
-  { id: 'greet', n: 'Greet, offer water', win: 1, from: 'seating', who: 'Server', tip: 'Still or sparkling is asked once.' },
-  { id: 'drinks', n: 'Take the drinks order', win: 4, from: 'seating', who: 'Server', go: 'order' },
-  { id: 'pour', n: 'Serve drinks', win: 5, from: 'the order', who: 'Server', tip: 'By seat. Nobody is asked who ordered what.' },
-  { id: 'order', n: 'Take the order', win: 12, from: 'seating', who: 'Server', go: 'order', tip: 'Allergies confirmed by seat, aloud.' },
-  { id: 'first', n: 'Serve the first course', win: 10, from: 'firing', who: 'Runner', tip: 'Cutlery first. The whole table lands together.' },
-  { id: 'back1', n: 'Check back', win: 2, from: 'landing', who: 'Server', tip: 'Two bites. A glance from the aisle can be the check.' },
-  { id: 'clear1', n: 'Clear, set for the main', win: 18, from: 'landing', who: 'Busser', tip: 'Clear together unless they asked otherwise.' },
-  { id: 'main', n: 'Serve the main course', win: 14, from: 'firing', who: 'Runner', tip: 'Wine and water topped before the plate.' },
-  { id: 'back2', n: 'Check back', win: 2, from: 'landing', who: 'Server' },
-  { id: 'clear2', n: 'Clear and crumb', win: 22, from: 'landing', who: 'Busser', tip: 'Crumb the table before dessert is mentioned.' },
-  { id: 'sweet', n: 'Offer dessert and coffee', win: 3, from: 'clearing', who: 'Server' },
-  { id: 'dessert', n: 'Serve dessert', win: 8, from: 'firing', who: 'Runner' },
-  { id: 'check', n: 'Present the check', win: 2, from: 'the ask', who: 'Server', go: 'check', tip: 'Only when asked.' },
+  { id: 'greet', n: 'Seat, present menus, pour water', win: 1, from: 'seating', who: 'Server', tip: 'Assist with seating. Water inside a minute.' },
+  { id: 'drinks', n: 'Offer beverages, take the order', win: 3, from: 'seating', who: 'Server', go: 'order', tip: 'Present the options. Guide, do not overwhelm.' },
+  { id: 'pour', n: 'Serve beverages', win: 5, from: 'the order', who: 'Server', tip: 'From the right, by seat. Nobody is asked who ordered what.' },
+  { id: 'order', n: 'Take the food order', win: 12, from: 'seating', who: 'Server', go: 'order', tip: 'With clarity. Confirm dietary preferences and timing needs. Enter it accurately.' },
+  { id: 'first', n: 'Deliver the first course', win: 10, from: 'firing', who: 'Runner', tip: 'From the correct side. Announce each item. The whole table lands together.' },
+  { id: 'back1', n: 'Maintain the table', win: 2, from: 'landing', who: 'Server', tip: 'Monitor discreetly. Refill water, manage crumbs, keep the flow.' },
+  { id: 'clear1', n: 'Clear, from the right', win: 18, from: 'landing', who: 'Busser', tip: 'Only when all guests are finished. Reset flatware for the next course.' },
+  { id: 'main', n: 'Deliver the main course', win: 14, from: 'firing', who: 'Runner', tip: 'From the correct side. Announce each item.' },
+  { id: 'back2', n: 'Maintain the table', win: 2, from: 'landing', who: 'Server', tip: 'Monitor discreetly. Refill water, keep the flow.' },
+  { id: 'clear2', n: 'Clear and crumb', win: 22, from: 'landing', who: 'Busser', tip: 'From the right, only when all are finished.' },
+  { id: 'sweet', n: 'Present dessert, offer coffee or tea', win: 3, from: 'clearing', who: 'Server' },
+  { id: 'dessert', n: 'Serve dessert and coffee', win: 8, from: 'firing', who: 'Runner' },
+  { id: 'check', n: 'Present the check', win: 2, from: 'the ask', who: 'Server', go: 'check', tip: 'Discreetly, and only on request.' },
   { id: 'pay', n: 'Take payment', win: 3, from: 'presenting', who: 'Server', go: 'check', tip: 'At the table. The card stays in sight.' },
-  { id: 'farewell', n: 'Thank by name, see them out', win: null, from: 'payment', who: 'Host' },
+  { id: 'farewell', n: 'Thank them sincerely, invite them back', win: null, from: 'payment', who: 'Host' },
   { id: 'reset', n: 'Reset the table', win: 4, from: 'leaving', who: 'Busser' },
 ];
 const STEP = Object.fromEntries(STEPS.map(s => [s.id, s]));
-const DOOR_STEPS = [['Welcome', '30 seconds from the door', 'Host'], ['Seat', '5 minutes from the booked time', 'Host']];
+
+/* ---------- TABLESIDE PRO: seats, operation types, every service type ----------
+   A service type is a written standard: its door step, its steps, its pre-shift, its numbers. The two table-service
+   types run live on the floor (beats = [name, minutes, detail] per step). The rest are run sheets ([step, when, who, detail]).
+   "card" marks a standard taken from the operator's own cards. The others are drafts for operators to correct.          */
+const LEVELS = { admin: 'Admin seat', gm: 'GM seat', manager: 'Manager seat', lead: 'Team lead', associate: 'Associate' };
+const CAN = {
+  pro: ['admin', 'gm', 'manager'], approve: ['admin', 'gm', 'manager'], standard: ['admin', 'gm'], rooms: ['admin', 'gm'],
+  team: ['admin', 'gm'], vendors: ['admin', 'gm'], payroll: ['admin', 'gm'], seats: ['admin'],
+};
+const CAN_LABEL = [['approve', 'Approve the room before opening'], ['standard', 'Change a step window or the kitchen pace'], ['rooms', 'Choose the service a room runs'], ['vendors', 'Add a vendor'], ['payroll', 'See payroll figures'], ['seats', 'Assign seats']];
+const OP_TYPES = [
+  ['single', 'Single unit', ['alacarte', 'counter', 'lounge']],
+  ['multi', 'Multi-unit', ['alacarte', 'counter', 'lounge', 'event']],
+  ['campus', 'Campus or corporate dining', ['alacarte', 'edr', 'meeting', 'event', 'onfloor', 'counter', 'coffee', 'market', 'lounge']],
+  ['hotel', 'Hotel or resort', ['alacarte', 'edr', 'meeting', 'event', 'lounge', 'coffee', 'market']],
+  ['club', 'Private club', ['alacarte', 'edr', 'event', 'lounge']],
+  ['health', 'Healthcare', ['counter', 'coffee', 'market', 'onfloor']],
+  ['edu', 'Education', ['counter', 'coffee', 'market', 'event']],
+  ['venue', 'Stadium or venue', ['counter', 'lounge', 'event', 'market']],
+];
+const CUES = [['Timing', 'Anticipate needs. Act before being asked. Protect the flow of the guest experience.'], ['Awareness', 'Stay aware of the room at all times. See it. Own it. Solve it.'], ['Presence', 'Be calm, confident and approachable. Your energy sets the tone.'], ['Discretion', 'Conversations stay at the table. Respect privacy and confidentiality.'], ['Excellence', 'Execute the details with pride. Consistency builds trust.']];
+const PRE_GENERIC = ['Space walked from the guest’s side', 'Stations stocked and tested', 'Menus, labels and allergen notes current', 'Team briefed on the day and its guests', 'Manager approval before opening'];
+const SERVICE_TYPES = [
+  { id: 'alacarte', n: 'À la carte dining', where: 'Dining rooms, conference center dining', card: 1, line: 'Seamless. Intentional. Memorable.',
+    door: ['Welcome', '30 seconds from the door', 'Host', 'A warm welcome. Confirm the reservation. Escort to the table, never point.'], beats: {},
+    pre: [
+      ['Full space walkthrough', ['Entire room assessed from the guest’s perspective', 'Tables aligned, chairs squared, spacing consistent', 'Lighting checked: no flicker, balanced tone', 'Temperature set', 'Floors, walls and touchpoints clean']],
+      ['Table setting precision', ['Linens pressed, centered, wrinkle-free', 'Glassware polished, placed consistently', 'Flatware aligned: uniform spacing and direction', 'Napkins folded identically across all tables', 'Chairs pushed in uniformly']],
+      ['Station readiness', ['Trays polished, lined if required', 'Flatware and glassware backups', 'Beverage tools: wine keys, pens, lighters', 'Coffee and tea stations set and tested', 'Water stations filled and staged']],
+      ['Menu and system alignment', ['Menus printed, clean and current', 'Point of sale tested and logged in', 'Specials reviewed and understood', 'Modifiers confirmed and active', 'Dietary and allergy notes reviewed']],
+      ['Team alignment', ['Menu walkthrough: ingredients and execution', 'VIP guests and preferences reviewed', 'Service pacing expectations defined', 'Room assignments and zones confirmed', 'Communication protocol reinforced']],
+      ['Final room reset', ['All tables guest-ready at the same moment', 'No partial setups', 'No visible staging clutter']],
+    ],
+    room: [['Two-top', '24 to 30 inches between tables. Symmetrical place settings. Shared water point centered.'], ['Four-top', 'Square or rectangular alignment. Equal spacing on all sides. A centerpiece is optional, low profile only.'], ['Six-top and executive', 'Head of table defined. Service access points kept. No reaching across guests.'],
+      ['Service stations', 'Off guest sightlines, within 10 to 15 steps of every table. Glassware at eye level, flatware and tools in the working zone, linens below.'], ['Beverage and coffee', 'Left to right: cups, urns, milks labeled, sweeteners, stir sticks. Everything flows in one direction.'], ['Water station', 'Ice bin covered. Still water front-facing. Sparkling separated. Backup below.'], ['Server zones', 'Each server owns defined tables. Six to eight tables at most. No floating unless directed.']] },
+  { id: 'edr', n: 'Executive dining', where: 'Executive dining rooms, private dining', card: 1, line: 'Anticipation over reaction. Presence without intrusion.',
+    door: ['Arrival', 'Acknowledge within 3 seconds', 'Host', 'Eye contact, a composed greeting. Confirm the reservation, room and host. Escort with intention.'],
+    beats: { greet: ['Seat, napkin, still or sparkling', 1, 'Pull the chair when appropriate. Offer water at once.'], drinks: ['Take the beverage order', 2, 'Offer direct recommendations. Start coffee or tea if the meeting calls for it.'],
+      pour: ['Serve beverages', 4, 'From the right, silently and cleanly.'], order: ['Guide the menu, take the order', 10, 'Ask how much time they have. Repeat allergies back. Confirm coursed or expedited.'],
+      first: ['Deliver the first course', 10, 'All plates together. Food from the left. No auctioning of food.'], back1: ['Two minutes or two bites', 2, 'Observe before asking. Resolve anything at once.'],
+      main: ['Deliver the main course', 14, 'All plates together. Announce each dish with confidence.'], back2: ['Two minutes or two bites', 2, 'Observe before asking.'],
+      check: ['Present the check, if there is one', 2, 'Confirm host and billing. Often not required.'], farewell: ['Thank them by name', null, 'We look forward to welcoming you back. Hold the door.'], reset: ['Reset, and log what you learned', 4, 'Preferences, issues, what to remember for this host.'] },
+    pre: [['Before the room opens', ['Full room reset: tables aligned, chairs squared, linens perfect', 'Place settings polished and consistent', 'Point of sale checked, menus current, specials confirmed', 'Dietary and allergy notes reviewed', 'Stations stocked: trays, service ware, coffee, water', 'Team aligned on menu, VIP guests and pacing']]] },
+  { id: 'meeting', n: 'Meeting service', where: 'Conference rooms', line: 'Set before they arrive. Silent while they work.',
+    run: [['Room set and checked', '30 minutes before start', 'Captain', 'Tables aligned, temperature set, the room seen from the host’s chair.'], ['Beverage station live', '15 minutes before start', 'Attendant', 'Coffee, tea and water, flowing in one direction.'], ['Host greeted', 'On arrival', 'Captain', 'Confirm timing, breaks and anything that changed.'],
+      ['Silent service', 'During the meeting', 'Attendant', 'Enter only at the agreed moments. Refresh without interrupting.'], ['Break refresh', '5 minutes before each break', 'Attendant', 'Clear, restock, replace glassware.'], ['Meal service', 'At the agreed time', 'Team', 'Dietary plates named and placed by seat.'],
+      ['Close and clear', '10 minutes after the end', 'Attendant', 'Clear, reset, hand the room back.'], ['Recap', 'Same day', 'Captain', 'What changed, and what to remember for this host.']] },
+  { id: 'event', n: 'Catered events and receptions', where: 'Event floors, terraces', line: 'The order is the promise.',
+    run: [['Event order reviewed', 'The day before', 'Captain', 'Counts, timing, dietary needs, the host’s name.'], ['Setup complete', '30 minutes before doors', 'Team', 'Stations dressed, bars stocked, nothing staged in sight.'], ['Team briefing', '20 minutes before doors', 'Captain', 'Zones, timings, who speaks to the host.'],
+      ['Doors', 'On time', 'Team', 'Every guest acknowledged on entry.'], ['Replenish', 'Before a display falls below half', 'Attendant', 'A display never looks picked over.'], ['Dietary plates', 'With the course', 'Runner', 'Named, and delivered to the person.'],
+      ['Close', 'At the agreed time', 'Captain', 'Last call offered quietly. The host is thanked.'], ['Breakdown and recap', 'Within 45 minutes', 'Team', 'The room returned. Notes logged.']] },
+  { id: 'onfloor', n: 'On-floor catering', where: 'Offices and floors', line: 'On time, labeled, and gone without a trace.',
+    run: [['Order confirmed', 'By 2 PM the day before', 'Coordinator', 'Count, location, contact, dietary needs.'], ['Packed and checked', 'Before leaving the kitchen', 'Attendant', 'Checked against the order, line by line.'], ['Delivered and set', '15 minutes before start', 'Attendant', 'Set as pictured. Every item labeled with allergens.'],
+      ['Contact acknowledged', 'At setup', 'Attendant', 'One sentence: what is here, and when it will be collected.'], ['Pickup', 'At the agreed time', 'Attendant', 'The space left cleaner than it was found.']] },
+  { id: 'counter', n: 'Café and counter', where: 'Cafés, bistros, delis', line: 'Seen at once. Served by name.',
+    run: [['Acknowledge', 'Within 30 seconds', 'Counter', 'Eye contact, even mid-task.'], ['Take the order', 'At their turn', 'Counter', 'Repeat it back. Ask about allergies when it matters.'], ['Make it', 'Within the posted time', 'Line', 'Made to the card, every time.'],
+      ['Hand off', 'By name', 'Counter', 'Never called out as a number when a name is known.'], ['Keep the counter', 'Continuously', 'All', 'Wiped, stocked, nothing empty in sight.']] },
+  { id: 'coffee', n: 'Coffee bar', where: 'Lobby and floor coffee bars', line: 'A ritual, not a queue.',
+    run: [['Greet', 'Within 30 seconds', 'Barista', 'A regular’s order is remembered.'], ['Call it back', 'At the order', 'Barista', 'Size, milk, temperature.'], ['Make and hand off', 'Within 4 minutes', 'Barista', 'By name, handle toward the guest.'], ['Keep the bar', 'Continuously', 'Barista', 'Milks labeled, left to right, nothing crossing.']] },
+  { id: 'market', n: 'Marketplace and micro market', where: 'Grab and go, unattended markets', line: 'Full, fresh and easy to read.',
+    run: [['Open stocked and faced', 'Before the first guest', 'Attendant', 'Every facing full and forward.'], ['Freshness check', 'Each daypart', 'Attendant', 'Dates checked, anything short pulled.'], ['Temperature log', 'Each daypart', 'Attendant', 'Recorded, not assumed.'], ['Replenish', 'Before a facing falls below half', 'Attendant', 'Core items never run out.'], ['Close and log', 'At close', 'Attendant', 'What was pulled is written down.']] },
+  { id: 'lounge', n: 'Bar and lounge', where: 'Bars, lounges, terraces', line: 'Unhurried, never unattended.',
+    run: [['Acknowledge', 'Within 30 seconds', 'Bartender', 'A nod is enough when hands are full.'], ['Water and menu', 'Within 1 minute', 'Server', 'Before they ask.'], ['Take the order', 'At their pace', 'Server', 'Recommend once, then listen.'], ['Serve', 'Within 5 minutes', 'Bartender', 'From the right, on a napkin.'],
+      ['Next round', 'When a glass is a third full', 'Server', 'Offered once, quietly.'], ['Check on request', '2 minutes from the ask', 'Server', 'Never presented unasked.'], ['Farewell', 'Their pace', 'All', 'Thanked, and invited back.']] },
+];
+const SVC = Object.fromEntries(SERVICE_TYPES.map(s => [s.id, s]));
+const LIVE_SVC = SERVICE_TYPES.filter(s => s.beats).map(s => s.id);
+const VENDOR_CATS = ['Produce', 'Dairy and eggs', 'Fish', 'Bakery', 'Wine and spirits', 'Coffee and tea', 'Linen', 'Other'];
 /* what a guest asked for, and how long the house gives itself to bring it */
 const PROMISES = { water: ['Water', 2], bread: ['Bread', 3], answer: ['An answer', 5], manager: ['A manager', 5] };
 
@@ -893,6 +962,10 @@ const EV = {
   'promise.kept': { group: 'service', carries: 'actor + place + thing' },
   'quiet.requested': { group: 'service', carries: 'actor + place + thing' },
   'quiet.ended': { group: 'service', carries: 'actor + place + thing' },
+  'standard.changed': { group: 'house', carries: 'actor + payload' },
+  'service.assigned': { group: 'house', carries: 'actor + place' },
+  'seat.assigned': { group: 'house', carries: 'actor + payload' },
+  'preshift.approved': { group: 'house', carries: 'actor + place' },
   'reservation.booked': { group: 'hospitality', carries: 'actor + place + thing' },
   'reservation.confirmed': { group: 'hospitality', carries: 'thing' },
   'reservation.cancelled': { group: 'hospitality', carries: 'thing' },
@@ -903,7 +976,7 @@ const EV = {
   'order.sent': { group: 'hospitality', carries: 'place + thing' },
   'check.closed': { group: 'hospitality', carries: 'place + thing' },
 };
-const EV_GROUPS = ['identity', 'door', 'preference', 'place', 'commerce', 'hospitality', 'service', 'correction'];
+const EV_GROUPS = ['identity', 'door', 'preference', 'place', 'commerce', 'hospitality', 'service', 'house', 'correction'];
 
 /* ---------- simulated id layer ----------
    People who hold a QUID and have never been to this venue. Presenting the QUID is their act: it brings only the
@@ -923,7 +996,7 @@ const DIRECTORY = {};
    State, the service clock, the append-only ledger, and the demo night
    ========================================================================== */
 
-const KEY = 'tableside.v4';
+const KEY = 'tableside.v5';
 let S = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -1001,7 +1074,10 @@ function seed() {
   const T = (h, m = 0, off = 0) => day0 + off * DAY + (h * 60 + m) * MIN;
   const ago = m => sim0 - m * MIN;
   const st = {
-    v: 4, clock: { real0, sim0 }, user: null, seq: { res: 2040, chk: 400049, wl: 30 }, settings: { pace: 14, look: 'auto' }, prefs: {},
+    v: 5, clock: { real0, sim0 }, user: null, seq: { res: 2040, chk: 400049, wl: 30 }, settings: { pace: 14, look: 'auto' }, prefs: {},
+    pro: { opType: 'campus', rooms: { dining: 'alacarte', garden: 'alacarte' }, std: {}, levels: {}, payroll: null,
+      vendors: [['Produce', 'Tuesday, Thursday, Saturday', '2 PM the day before'], ['Dairy and eggs', 'Monday, Thursday', 'Noon the day before'], ['Fish', 'Daily', '9 PM the night before'], ['Bakery', 'Daily', '4 PM the day before'], ['Linen', 'Monday, Friday', 'Standing order']].map(([cat, days, cutoff], i) => ({ id: 'v' + i, name: `Sample ${cat.toLowerCase()} supplier`, cat, days, cutoff })) },
+    preshift: {},
     guests: [], res: [], wait: [], checks: [], dirty: {}, linger: {}, ledger: [], texts: [], access: [], notes: [],
   };
   const evs = [];
@@ -1191,6 +1267,13 @@ function seed() {
     delete by('71').steps.clear1; delete by('71').steps.sweet;                                          // a table running behind
     cg.steps.farewell = { at: ago(14), late: 0, by: 'alex' };
   }
+  /* tonight's pre-shift: every line confirmed by the team, then the room approved by the GM seat before opening */
+  {
+    const who = ['Sam', 'Jordan', 'Riley', 'Alex'], items = SERVICE_TYPES[0].pre.flatMap(([, list], i) => list.map((_, j) => `${i}.${j}`)), ticks = {};
+    items.forEach((k, i) => ticks[k] = { by: who[i % 4], at: T(16, 6) + i * 70000 });
+    st.preshift[dayKey(sim0)] = { svc: 'alacarte', ticks, approved: { by: 'Noor', at: T(16, 46) } };
+    ev('preshift.approved', T(16, 46), { person: STAFF.noor.pid, place: VENUE.place, payload: { service: 'alacarte', items: items.length, for: dayKey(sim0) } });
+  }
   st.notes.push({ id: 'n1', text: 'Table 22 is a birthday. Candle with dessert, on the host’s signal.', by: 'Noor', at: T(16, 40) });
 
   /* waitlist */
@@ -1227,7 +1310,7 @@ function seed() {
 
 function loadState() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
-  const stale = !S || S.v !== 4 || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.500 * 3600000;
+  const stale = !S || S.v !== 5 || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.500 * 3600000;
   if (stale) { S = seed(); save(); }
 }
 
@@ -1437,6 +1520,34 @@ function shiftStats() {
    Each step is an obligation with an anchor and a window. Evidence completes a step where evidence exists
    (drinks sent, payment recorded). The rest take one tap. A course is timed from when it lands, not from the ticket.
    state: done | pending | blank (a later step was marked, this one never was) | skip (not ordered) | later       */
+/* ---------- TABLESIDE PRO: who may do what, and which standard a table runs on ---------- */
+const levelOf = id => (S.pro.levels && S.pro.levels[id]) || (STAFF[id] ? STAFF[id].level : 'associate');
+const can = what => !!S.user && CAN[what].includes(levelOf(S.user));
+const svcOfRoom = room => (S.pro.rooms && S.pro.rooms[room]) || 'alacarte';
+const svcOf = ch => svcOfRoom(TABLES[ch.table].room);
+/* the standard in force for a service type: the card, then whatever a GM or admin seat has changed */
+function std(id) {
+  const T = SVC[id] && SVC[id].beats ? SVC[id] : SVC.alacarte, ov = (S.pro.std && S.pro.std[T.id]) || {};
+  return STEPS.map(b => { const [n, win, tip] = T.beats[b.id] || [b.n, b.win, b.tip]; return { ...b, n, tip: tip || '', win: b.win == null ? null : (ov[b.id] ?? win), base: win }; });
+}
+const stdWin = (svc, id) => std(svc).find(x => x.id === id).win;
+/* pre-shift: one flat list of everything that must be true before the doors open */
+const preItems = svc => { const T = SVC[svc] || SVC.alacarte; return T.pre ? T.pre.flatMap(([sec, items], i) => items.map((n, j) => ({ k: `${i}.${j}`, sec, n }))) : PRE_GENERIC.map((n, j) => ({ k: `0.${j}`, sec: 'Before opening', n })); };
+function preshiftFor(key) {
+  S.preshift = S.preshift || {};
+  return S.preshift[key] || (S.preshift[key] = { svc: svcOfRoom('dining'), ticks: {}, approved: null });
+}
+const preCount = key => { const p = preshiftFor(key), it = preItems(p.svc); return [it.filter(x => p.ticks[x.k]).length, it.length]; };
+/* what the floor already records that payroll needs: tonight, by person */
+function payrollRows() {
+  const key = todayKey(), n = now();
+  return Object.entries(STAFF).map(([id, s]) => {
+    const start = S.ledger.filter(e => e.event_type === 'session.started' && e.actor_id === s.pid && dayKey(Date.parse(e.occurred_at)) === key).map(e => Date.parse(e.occurred_at)).sort((a, b) => a - b)[0] || null;
+    const closed = S.checks.filter(c => c.server === id && c.status === 'closed' && dayKey(c.closed) === key);
+    return { id, name: s.name, level: levelOf(id), start, hours: start ? (n - start) / 3600000 : null, checks: closed.length, covers: sum(closed, c => c.guests), tips: sum(closed, c => totals(c).tips) };
+  });
+}
+
 const lastClosed = t => S.checks.filter(c => c.table === t && c.status === 'closed').sort((a, b) => b.closed - a.closed)[0] || null;
 function stepInfo(ch) {
   const sentC = c => { const t = ch.items.filter(l => l.sent && l.course === c).map(l => l.sent); return t.length ? Math.min(...t) : null; };
@@ -1444,29 +1555,30 @@ function stepInfo(ch) {
   const food = [s1, s2, s3].filter(Boolean), firstFood = food.length ? Math.min(...food) : null;
   const all = [s0, ...food].filter(Boolean), firstSent = all.length ? Math.min(...all) : null;
   const m = ch.steps || {}, at = id => m[id] ? m[id].at : null, M = MIN, closed = ch.status === 'closed';
+  const L = std(svcOf(ch)), W = Object.fromEntries(L.map(x => [x.id, (x.win || 0) * M]));
   const prevClear = s2 ? at('clear2') : s1 ? at('clear1') : null;
   const presented = ch.printedAt || (ch.payments.length ? ch.payments[0].at : null) || (closed ? ch.closed : null);
   /* id: [applies, anchor satisfied, due, evidence time] */
   const D = {
-    greet: [1, 1, ch.opened + M, firstSent],
-    drinks: [!!s0 || !firstFood, 1, ch.opened + 4 * M, s0],
-    pour: [!!s0, !!s0, s0 + 5 * M, null],
-    order: [1, 1, ch.opened + 12 * M, firstFood],
-    first: [!!s1, !!s1, s1 + 10 * M, null],
-    back1: [!!s1, !!at('first'), at('first') + 2 * M, null],
-    clear1: [!!s1, !!at('first'), at('first') + 18 * M, null],
-    main: [!!s2, !!s2 && (!s1 || !!at('clear1')), Math.max(s2 + 14 * M, s1 ? at('clear1') + 6 * M : 0), null],
-    back2: [!!s2, !!at('main'), at('main') + 2 * M, null],
-    clear2: [!!s2, !!at('main'), at('main') + 22 * M, null],
-    sweet: [!!(s1 || s2), !!prevClear, prevClear + 3 * M, s3],
-    dessert: [!!s3, !!s3 && (!(s1 || s2) || !!prevClear), Math.max(s3 + 8 * M, prevClear ? prevClear + 5 * M : 0), null],
-    check: [1, !!ch.asked, ch.asked ? ch.asked + 2 * M : null, presented],
-    pay: [1, !!presented, presented + 3 * M, closed ? ch.closed : null],
+    greet: [1, 1, ch.opened + W.greet, firstSent],
+    drinks: [!!s0 || !firstFood, 1, ch.opened + W.drinks, s0],
+    pour: [!!s0, !!s0, s0 + W.pour, null],
+    order: [1, 1, ch.opened + W.order, firstFood],
+    first: [!!s1, !!s1, s1 + W.first, null],
+    back1: [!!s1, !!at('first'), at('first') + W.back1, null],
+    clear1: [!!s1, !!at('first'), at('first') + W.clear1, null],
+    main: [!!s2, !!s2 && (!s1 || !!at('clear1')), Math.max(s2 + W.main, s1 ? at('clear1') + 6 * M : 0), null],
+    back2: [!!s2, !!at('main'), at('main') + W.back2, null],
+    clear2: [!!s2, !!at('main'), at('main') + W.clear2, null],
+    sweet: [!!(s1 || s2), !!prevClear, prevClear + W.sweet, s3],
+    dessert: [!!s3, !!s3 && (!(s1 || s2) || !!prevClear), Math.max(s3 + W.dessert, prevClear ? prevClear + 5 * M : 0), null],
+    check: [1, !!ch.asked, ch.asked ? ch.asked + W.check : null, presented],
+    pay: [1, !!presented, presented + W.pay, closed ? ch.closed : null],
     farewell: [1, closed, null, null],
-    reset: [1, !!at('farewell'), at('farewell') + 4 * M, null],
+    reset: [1, !!at('farewell'), at('farewell') + W.reset, null],
   };
-  const lastMarked = Math.max(-1, ...STEPS.map((st, i) => m[st.id] ? i : -1));
-  return STEPS.map((st, i) => {
+  const lastMarked = Math.max(-1, ...L.map((st, i) => m[st.id] ? i : -1));
+  return L.map((st, i) => {
     const [applies, ready, due, ev] = D[st.id], rec = m[st.id];
     if (rec) return { ...st, state: 'done', at: rec.at, late: rec.late || 0, by: rec.by };
     if (ev) return { ...st, state: 'done', at: ev, late: due ? Math.max(0, Math.round((ev - due) / MIN)) : 0, auto: true };
@@ -1500,7 +1612,7 @@ function paceRows(mine) {
   S.checks.filter(c => c.status === 'open' && (!mine || isMine(c))).forEach(c => rows.push({ t: c.table, ch: c, up: nextUp(c) }));
   Object.keys(S.linger).filter(t => !mine || mineT(t)).forEach(t => { const c = checkById(S.linger[t].id); if (c) rows.push({ t, ch: c, up: nextUp(c) }); });
   Object.keys(S.dirty).filter(t => !mine || mineT(t)).forEach(t => {
-    const c = lastClosed(t), due = S.dirty[t] + 4 * MIN, [state, tone] = dueState(due, now());
+    const c = lastClosed(t), due = S.dirty[t] + stdWin(svcOfRoom(TABLES[t].room), 'reset') * MIN, [state, tone] = dueState(due, now());
     rows.push({ t, ch: c, up: { kind: 'step', id: 'reset', label: 'Reset the table', due, state, tone, act: ['tableReady', 'Ready'] } });
   });
   return rows.sort((a, b) => (a.up.due == null) - (b.up.due == null) || a.up.due - b.up.due);
@@ -1551,7 +1663,7 @@ let ui = {
   gq: '', guestPid: null, guestFrom: null,
   checkId: null, seat: 1, course: 'auto', cat: 'zero', searching: false, q: '', checkView: 'course', checksTab: 'open',
   nr: null, pay: null, ticketTs: null,
-  ledgerGroup: 'all', ledgerOpen: null, verify: null, osFrom: null,
+  ledgerGroup: 'all', ledgerOpen: null, verify: null, osFrom: null, proCh: 'welcome', proSvc: null, preDay: 'today', preFrom: 'os',
   sheet: null, toast: null,
 };
 const resetScroll = new Set();
@@ -1790,7 +1902,7 @@ TABS.book = () => {
     : [[sum(live, r => r.party), 'Covers booked', 'COMMITTED'], [live.length, 'Parties', 'COMMITTED'], [live.filter(r => !r.table).length, 'No table yet', 'OBSERVED']];
   const tight = isToday ? overPace(n).filter(p => p.at + 15 * MIN > n).slice(0, 2) : overPace(dayMs).slice(0, 2);
   return page(`<div class="scroll" data-scroll="main">
-    ${head(`${esc(VENUE.name)} · ${VENUE.service}`, isToday ? 'Tonight' : fmtDay(dayMs), { aside: bookAside(isToday) })}
+    ${head(`${esc(VENUE.name)} · ${VENUE.service}`, isToday ? 'Tonight' : fmtDay(dayMs), { aside: bookAside(isToday), sub: idx < 2 ? (([l, t]) => pill(l.replace(/ by .*/, ''), t))(preState(key)) : '' })}
     <div class="daynav"><button data-a="day" data-k="${dayKey(days[Math.max(0, idx - 1)])}" ${idx === 0 ? 'disabled' : ''}>‹ ${dl(idx - 1)}</button>
       <button data-a="day" data-k="${dayKey(days[Math.min(9, idx + 1)])}" ${idx === 9 ? 'disabled' : ''}>${dl(idx + 1)} ›</button></div>
     <div class="figs">${figs.map(([v, l, t]) => `<div><b>${v}</b><span class="l">${l}</span>${tag(t)}</div>`).join('')}</div>
@@ -2201,8 +2313,10 @@ SCREENS.os = () => {
     <div class="figs" style="margin-top:21px">${[[money0(st.revenue), 'Closed sales'], [money0(st.openRevenue), 'On the floor']].map(([v, l]) => `<div><b>${v}</b><span class="l">${l}</span>${tag('OBSERVED')}</div>`).join('')}<div></div></div>
     <div class="gh"><span class="eyebrow">Service</span><b>this venue</b></div>
     <div class="setrow"><div><b>Pace</b><span>Covers the kitchen takes per 15 minutes</span></div>
-      <div class="stepper"><button class="ib" data-a="pace" data-d="-2" aria-label="Lower">${I.minus}</button><span>${S.settings.pace}</span><button class="ib" data-a="pace" data-d="2" aria-label="Raise">${I.plus}</button></div></div>
-    <div class="list"><button data-a="standardOpen"><span class="lb"><b>Steps of service</b><span>${STEPS.length + DOOR_STEPS.length} steps, each with its window and its owner</span></span>${I.chev}</button></div>
+      <div class="stepper">${can('standard') ? `<button class="ib" data-a="pace" data-d="-2" aria-label="Lower">${I.minus}</button>` : ''}<span>${S.settings.pace}</span>${can('standard') ? `<button class="ib" data-a="pace" data-d="2" aria-label="Raise">${I.plus}</button>` : ''}</div></div>
+    <div class="list"><button data-a="preshiftOpen"><span class="lb"><b>Pre-shift</b><span>${preState(todayKey())[0]}</span></span>${I.chev}</button>
+      <button data-a="standardOpen"><span class="lb"><b>Steps of service</b><span>${SVC[svcOfRoom(ui.room)].n} · ${STEPS.length + 1} steps, each with its window and its owner</span></span>${I.chev}</button>
+      ${can('pro') ? `<button data-a="proOpen"><span class="lb"><b>TABLESIDE PRO</b><span>Set the house: service, seats, vendors, payroll</span></span>${I.chev}</button>` : ''}</div>
     <div class="gh"><span class="eyebrow">Record</span><b>${S.ledger.length} events</b></div>
     <div class="list"><button data-a="ledgerOpen"><span class="lb"><b>Ledger</b><span>Append-only and hash-chained. Nothing is edited.</span></span>${I.chev}</button>
       <button data-a="resetDemo"><span class="lb"><b>Restart the night</b><span>Back to 7:07 PM with a fresh book</span></span>${I.chev}</button></div>
@@ -2272,13 +2386,161 @@ SHEETS.settings = () => {
 };
 
 /* the house standard, written down once */
-SHEETS.standard = () => sheetHead('Steps of service', 'One standard for every table. A step for a course nobody ordered is skipped, not missed.', esc(VENUE.name)) + `
+SHEETS.standard = () => { const svc = ui.sheet.svc || svcOfRoom(ui.room), T = SVC[svc];
+  return sheetHead('Steps of service', 'One standard for every table. A step for a course nobody ordered is skipped, not missed. The windows are set in TABLESIDE PRO.', T.n) + `
   <div class="sh-b" data-scroll="sstd">
     <div class="sec-l"><span class="eyebrow">At the door</span></div>
-    ${DOOR_STEPS.map(([n, w, who]) => `<div class="st"><span class="sn">${n}<small>${who}</small></span><span class="sr">${w}</span></div>`).join('')}
+    <div class="st"><span class="sn">${T.door[0]}<small>${T.door[2]} · ${T.door[3]}</small></span><span class="sr">${T.door[1]}</span></div>
     <div class="sec-l"><span class="eyebrow">At the table</span></div>
-    ${STEPS.map(x => `<div class="st"><span class="sn">${x.n}<small>${x.who}${x.tip ? ' · ' + x.tip : ''}</small></span><span class="sr">${stepWindow(x)}</span></div>`).join('')}
-  </div><div class="sh-pad"></div>`;
+    ${std(svc).map(x => `<div class="st"><span class="sn">${x.n}<small>${x.who}${x.tip ? ' · ' + x.tip : ''}</small></span><span class="sr">${stepWindow(x)}</span></div>`).join('')}
+  </div><div class="sh-pad"></div>`; };
+
+/* ==========================================================================
+   TABLESIDE PRO: where the house is set. Managed by the admin, GM and manager seats.
+   What is set here is what the floor runs on: step windows, the service a room runs, pre-shift approval.
+   ========================================================================== */
+const CHAPTERS = [['welcome', 'Welcome'], ['intro', 'Setting the table'], ['op', 'Operation type'], ['people', 'Seats, team, associates'], ['vendors', 'Vendors'], ['service', 'Service'], ['payroll', 'Payroll and hospitality services']];
+const CH_SHORT = { welcome: 'Welcome', intro: 'Setting', op: 'Operation', people: 'People', vendors: 'Vendors', service: 'Service', payroll: 'Payroll' };
+const seatsCount = () => { const c = { seat: 0, lead: 0, associate: 0 }; Object.keys(STAFF).forEach(id => { const l = levelOf(id); c[l === 'lead' ? 'lead' : l === 'associate' ? 'associate' : 'seat']++; }); return c; };
+const roomsRunning = svc => ROOM_LIST.filter(r => svcOfRoom(r.id) === svc).map(r => r.name);
+function preState(key) {
+  const p = preshiftFor(key), [a, b] = preCount(key);
+  return p.approved ? [`Room ready · approved ${fmtTime(p.approved.at)} by ${esc(p.approved.by)}`, 'sage'] : a ? [`${a} of ${b} ready · not approved`, 'amber'] : ['Pre-shift not started', 'dashed'];
+}
+function chState(id) {
+  const c = seatsCount();
+  return id === 'welcome' ? 'TABLESIDE Services Group' : id === 'intro' ? 'What is set, and what is wired'
+    : id === 'op' ? OP_TYPES.find(o => o[0] === S.pro.opType)[1]
+    : id === 'people' ? `${plural(c.seat, 'seat')} · ${plural(c.lead, 'lead')} · ${plural(c.associate, 'associate')}`
+    : id === 'vendors' ? plural(S.pro.vendors.length, 'vendor')
+    : id === 'service' ? `${plural(SERVICE_TYPES.length, 'service type')} · ${LIVE_SVC.filter(s => roomsRunning(s).length).length} running`
+    : S.pro.payroll ? 'Connected' : 'Reads the floor · no provider connected';
+}
+
+SCREENS.pro = () => page(`<div class="scroll" data-scroll="main">
+    ${head('TABLESIDE Services Group', 'TABLESIDE PRO', { asof: false, sub: pill(LEVELS[levelOf(S.user)]) + `<span class="asof">${esc(VENUE.name)}</span>` })}
+    <p class="note">Where the house is set. What is set here is what the floor runs on.</p>
+    <div class="gh"><span class="eyebrow">Chapters</span><b>${CHAPTERS.length}</b></div>
+    <div class="list">${CHAPTERS.map(([id, n], i) => `<button data-a="proCh" data-c="${id}"><span class="rk">${i + 1}</span><span class="lb"><b>${n}</b><span>${chState(id)}</span></span>${I.chev}</button>`).join('')}</div>
+    <div class="foot">${powered()}</div>
+  </div>`, { back: ['House', 'osOpen'] });
+
+const stRow = (n, small, right, act = '') => `<div class="st"><span class="sn">${n}${small ? `<small>${small}</small>` : ''}</span><span class="sr">${right}</span>${act}</div>`;
+function serviceDetail(T) {
+  const live = !!T.beats, L = live ? std(T.id) : null, edit = live && can('standard'), rooms = roomsRunning(T.id), changed = live && Object.keys((S.pro.std || {})[T.id] || {}).length;
+  const figs = live ? [[`${(T.door[1].match(/\d+/) || [''])[0]}<small>sec</small>`, 'Respond'], [`${L[0].win}<small>min</small>`, 'Water'], [`${L[1].win}<small>min</small>`, 'Beverage']] : null;
+  const win = x => x.win == null ? 'Their pace' : edit ? `<span class="stepper"><button class="ib" data-a="stdWin" data-s="${T.id}" data-b="${x.id}" data-d="-1" aria-label="One minute less for ${esc(x.n)}" ${x.win <= 1 ? 'disabled' : ''}>${I.minus}</button><span>${x.win}</span><button class="ib" data-a="stdWin" data-s="${T.id}" data-b="${x.id}" data-d="1" aria-label="One minute more for ${esc(x.n)}">${I.plus}</button></span>` : `${x.win} min`;
+  return `${head(`Service · ${T.card ? 'from your card' : 'draft, for operators to correct'}`, T.n, { asof: false, sub: (rooms.length ? pill('Running in ' + rooms.join(', '), 'sage') : pill(live ? 'Ready to run' : 'In the library', 'dashed')) })}
+    <p class="note">${T.line}</p><p class="small" style="margin-top:8px">${T.where}</p>
+    ${figs ? `<div class="figs" style="margin-top:21px">${figs.map(([v, l]) => `<div><b>${v}</b><span class="l">${l}</span></div>`).join('')}</div><p class="small" style="margin-top:13px">Accuracy: every order, every time.</p>` : ''}
+    <div class="gh"><span class="eyebrow">Steps of service</span><b>${live ? (edit ? 'minutes, yours to set' : 'set by a GM or admin seat') : plural(T.run.length, 'step')}</b></div>
+    ${live ? stRow(T.door[0], `${T.door[2]} · ${T.door[3]}`, T.door[1]) + L.map(x => `<div class="st"><span class="sn">${x.n}<small>${x.who} · from ${x.from}${x.tip ? ' · ' + x.tip : ''}${x.win !== x.base ? ` · card says ${x.base}` : ''}</small></span><span class="sr">${win(x)}</span></div>`).join('')
+      : T.run.map(([n, when, who, tip]) => stRow(n, `${who} · ${tip}`, when)).join('')}
+    ${changed && edit ? `<div class="links"><button class="link plain" data-a="stdReset" data-s="${T.id}">Return to the card</button></div>` : ''}
+    <div class="gh"><span class="eyebrow">Pre-shift</span><b>${plural(preItems(T.id).length, 'line')}</b></div>
+    ${(T.pre || [['Before opening', PRE_GENERIC]]).map(([sec, items]) => `<p class="eyebrow lh" style="letter-spacing:.3em">${sec}</p>${items.map(n => `<div class="st" style="min-height:34px"><span class="sn" style="font-weight:400">${n}</span></div>`).join('')}`).join('')}
+    ${T.room ? `<div class="gh"><span class="eyebrow">The room</span><b>layouts and stations</b></div>${T.room.map(([n, d]) => `<div class="rule"><b>${n}</b>${d}</div>`).join('')}` : ''}
+    <div class="gh"><span class="eyebrow">Operational cues</span><b>every service</b></div>
+    ${CUES.map(([n, d]) => `<div class="rule"><b>${n}</b>${d}</div>`).join('')}
+    <p class="note" style="margin-top:21px">Details are not the details. They make the experience.</p>`;
+}
+
+const PRO_BODY = {
+  welcome: () => `${head('Chapter 1 · Welcome', 'Welcome to TABLESIDE Services Group', { asof: false })}
+    <p class="note">Hospitality for Humanity</p>
+    <div class="rule" style="margin-top:21px"><b>The floor holds the evening</b>TABLESIDE is what the team carries: the book, the floor, the steps, the check.</div>
+    <div class="rule"><b>PRO sets the house</b>Every service type, its steps and its windows. The people and their seats. The room, approved before the doors open.</div>
+    <div class="rule"><b>One standard, wired</b>Change a window here and every table’s clock follows. Nothing is retyped on the floor.</div>
+    <div class="rule"><b>Your seat</b>You hold the ${LEVELS[levelOf(S.user)].toLowerCase()}. A seat decides what you may change. It never widens what you may read about a guest.</div>
+    <div class="foot">${powered()}</div>`,
+  intro: () => { const f = (l, v, c) => `<div class="f"><span class="eyebrow">${l}</span><span class="v col"><span>${v}</span>${c ? `<button class="link" style="min-height:26px" data-a="${c[0]}" data-c="${c[1] || ''}">${c[2]}</button>` : ''}</span></div>`, [ps, pt] = preState(todayKey());
+    return `${head('Chapter 2 · Intro', 'Setting the table', { asof: false })}
+    <p class="body2">Five things are set once, by the seats. The floor reads them every night.</p>
+    <div class="kv" style="margin-top:13px">${f('Operation', chState('op'), ['proCh', 'op', 'Operation type'])}${f('People', chState('people'), ['proCh', 'people', 'Seats, team, associates'])}${f('Vendors', chState('vendors'), ['proCh', 'vendors', 'Vendors'])}
+      ${f('Service', chState('service'), ['proCh', 'service', 'Service'])}${f('Tonight', pill(ps, pt), ['preshiftOpen', '', 'Pre-shift'])}${f('Payroll', chState('payroll'), ['proCh', 'payroll', 'Payroll and hospitality services'])}</div>
+    <div class="gh"><span class="eyebrow">What is wired</span><b>to the floor</b></div>
+    <div class="rule"><b>Step windows</b>The minutes set under Service are the clocks on every table.</div>
+    <div class="rule"><b>A room’s service</b>Each room runs one service type. Its tables follow that standard.</div>
+    <div class="rule"><b>Pre-shift</b>The team confirms each line. A seat approves the room before the doors open.</div>
+    <div class="rule"><b>Seats</b>Who may approve the room, and who may change the standard.</div>
+    <div class="rule"><b>Payroll</b>Reads the hours, covers and gratuity the floor already records.</div>
+    <div class="gh"><span class="eyebrow">Not wired yet</span><b>records only</b></div>
+    <p class="body2" style="margin-top:13px">Vendor ordering, a payroll provider, and the master file library.</p>`; },
+  op: () => { const cur = OP_TYPES.find(o => o[0] === S.pro.opType), ed = can('rooms');
+    return `${head('Chapter 3', 'Operation type', { asof: false })}
+    <p class="body2">The kind of operation decides which services it usually runs. The platform underneath is the same.</p>
+    <div class="chips" style="margin-top:13px">${OP_TYPES.map(([k, l]) => `<button class="chip" data-a="opType" data-v="${k}" aria-pressed="${k === cur[0]}" ${ed ? '' : 'disabled'}>${l}</button>`).join('')}</div>
+    <div class="gh"><span class="eyebrow">Usually runs</span><b>${plural(cur[2].length, 'service')}</b></div>
+    <div class="list">${cur[2].map(s => `<button data-a="proSvc" data-s="${s}"><span class="lb"><b>${SVC[s].n}</b><span>${SVC[s].where}</span></span>${I.chev}</button>`).join('')}</div>
+    <div class="gh"><span class="eyebrow">This house</span><b>${esc(VENUE.name)}</b></div>
+    ${ROOM_LIST.map(r => `<div class="setrow"><div><b>${r.name}</b><span>${plural(TABLE_LIST.filter(t => t.room === r.id).length, 'table')} · runs ${SVC[svcOfRoom(r.id)].n.toLowerCase()}</span></div></div>
+      <div class="chips" style="margin-top:13px">${LIVE_SVC.map(s => `<button class="chip" data-a="roomSvc" data-r="${r.id}" data-s="${s}" aria-pressed="${svcOfRoom(r.id) === s}" ${ed ? '' : 'disabled'}>${SVC[s].n}</button>`).join('')}</div>`).join('')}
+    <p class="small" style="margin-top:13px">${ed ? 'Changing a room’s service changes the clocks on its tables at once.' : 'A GM or admin seat chooses what each room runs.'}</p>`; },
+  people: () => { const ed = can('seats'), grp = (title, levels, note) => { const ids = Object.keys(STAFF).filter(id => levels.includes(levelOf(id)));
+      return `<div class="gh"><span class="eyebrow">${title}</span><b>${note}</b></div>${ids.map(id => `<div class="row"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(STAFF[id].name)}${id === S.user ? pill('You') : ''}</span><span class="meta">${esc(STAFF[id].role)} · ${LEVELS[levelOf(id)]}</span></span></div>${ed ? `<button class="btn sm" data-a="seatOpen" data-id="${id}">Change</button>` : ''}</div>`).join('') || `<p class="small" style="margin-top:13px">Nobody yet.</p>`}`; };
+    return `${head('Chapter 4', 'Seats, team, associates', { asof: false })}
+    <p class="body2">A seat manages the house. The team leads a section. Associates deliver the service. Everyone signs in with their own QUID.</p>
+    ${grp('Seats', ['admin', 'gm', 'manager'], 'manage PRO')}${grp('Team', ['lead'], 'lead a section')}${grp('Associates', ['associate'], 'deliver the service')}
+    <div class="gh"><span class="eyebrow">What a seat may do</span><b>${ed ? 'you assign seats' : 'an admin seat assigns seats'}</b></div>
+    ${CAN_LABEL.map(([k, l]) => stRow(l, '', CAN[k].map(x => LEVELS[x].replace(' seat', '')).join(', '))).join('')}
+    <p class="small" style="margin-top:13px">Anyone on the team may confirm a pre-shift line and mark a step done. A seat never widens what a person may read about a guest.</p>`; },
+  vendors: () => `${head('Chapter 5', 'Vendors', { asof: false })}
+    <p class="body2">Who supplies the house, when they deliver, and when the order closes. Records only: ordering is not connected.</p>
+    <div class="gh"><span class="eyebrow">Vendors</span><b>${S.pro.vendors.length}</b></div>
+    ${S.pro.vendors.map(v => `<div class="row"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(v.name)}</span><span class="meta">${esc(v.cat)}${v.days ? ' · delivers ' + esc(v.days) : ''}</span><span class="flags">${v.cutoff ? pill('Order by ' + esc(v.cutoff)) : `<span class="blank">Cutoff not recorded</span>`}</span></span></div></div>`).join('')}
+    ${can('vendors') ? `<div class="links"><button class="link" data-a="vendorOpen">Add a vendor</button></div>` : `<p class="small" style="margin-top:13px">A GM or admin seat adds vendors.</p>`}`,
+  service: () => `${head('Chapter 6', 'Service', { asof: false })}
+    <p class="body2">Every service type the house can run, each with its steps, its pre-shift and its numbers. Table service runs live on the floor.</p>
+    <div class="gh"><span class="eyebrow">Service types</span><b>${SERVICE_TYPES.length}</b></div>
+    <div class="list">${SERVICE_TYPES.map(T => { const rooms = roomsRunning(T.id); return `<button data-a="proSvc" data-s="${T.id}"><span class="lb"><b>${T.n}</b><span>${T.where}</span><span class="flags" style="margin-top:3px">${rooms.length ? pill('Running in ' + rooms.join(', '), 'sage') : pill(T.beats ? 'Ready to run' : 'In the library', 'dashed')}${pill(T.card ? 'From your card' : 'Draft', T.card ? '' : 'dashed')}</span></span>${I.chev}</button>`; }).join('')}</div>
+    <div class="links"><button class="link" data-a="preshiftOpen">Tonight’s pre-shift</button></div>`,
+  payroll: () => { const rows = payrollRows(), money$ = can('payroll');
+    return `${head('Chapter 7', 'Payroll and hospitality services', { sub: tag('OBSERVED') })}
+    <p class="body2">Payroll starts from what the floor already records: who signed in, when, what they served, and the gratuity on their closed checks.</p>
+    <div class="gh"><span class="eyebrow">Tonight, by person</span><b>${money$ ? money(sum(rows, r => r.tips)) + ' gratuity' : 'hours and covers'}</b></div>
+    ${rows.map(r => `<div class="row"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(r.name)}</span><span class="meta">${r.start ? `Signed in ${fmtTime(r.start)} · ${r.hours.toFixed(1)} hours` : `<span class="blank">No sign-in recorded today</span>`}</span></span>
+      <span class="e"><b>${money$ ? money(r.tips) : plural(r.covers, 'cover')}</b>${plural(r.checks, 'check')} closed</span></div></div>`).join('')}
+    ${money$ ? `<div class="links"><button class="link" data-a="payrollCopy">Copy as CSV</button></div>` : `<p class="small" style="margin-top:13px">Gratuity figures are for the GM and admin seats.</p>`}
+    <div class="gh"><span class="eyebrow">Connections</span><b>none</b></div>
+    <div class="kv"><div class="f"><span class="eyebrow">Payroll</span><span class="v"><span class="blank">No provider connected</span></span></div>
+      <div class="f"><span class="eyebrow">Services</span><span class="v"><span class="blank">Not defined yet</span></span></div></div>
+    <p class="small" style="margin-top:13px">This chapter is where TABLESIDE Services Group’s payroll and hospitality services will be listed. Nothing here is submitted anywhere.</p>`; },
+};
+
+SCREENS.proch = () => {
+  if (ui.proSvc && SVC[ui.proSvc]) return page(`<div class="scroll" data-scroll="main">${serviceDetail(SVC[ui.proSvc])}</div>`, { back: ['Service', 'proSvcBack'] });
+  const i = Math.max(0, CHAPTERS.findIndex(c => c[0] === ui.proCh)), id = CHAPTERS[i][0], next = CHAPTERS[i + 1];
+  return page(`<div class="scroll" data-scroll="main">${PRO_BODY[id]()}</div>`, { back: ['PRO', 'proHome'],
+    mid: next ? `<button class="btn primary" data-a="proCh" data-c="${next[0]}">Next · ${CH_SHORT[next[0]]}</button>` : `<button class="btn primary" data-a="proHome">Done</button>` });
+};
+
+/* ---------- pre-shift: the room is confirmed line by line, then approved by a seat ---------- */
+SCREENS.preshift = () => {
+  const n = now(), tomorrow = ui.preDay === 'tomorrow', key = dayKey(n + (tomorrow ? DAY : 0)), p = preshiftFor(key), T = SVC[p.svc] || SVC.alacarte;
+  const items = preItems(p.svc), [a, b] = preCount(key), [ps, pt] = preState(key), open = SERVICE.open * MIN + dayStart(n + (tomorrow ? DAY : 0));
+  const secs = [...new Set(items.map(x => x.sec))];
+  const mid = p.approved ? `<button class="btn primary" data-a="${ui.preFrom === 'pro' ? 'proHome' : 'osOpen'}">Done</button>`
+    : `<button class="btn primary" data-a="preApprove" data-k="${key}" ${a === b && can('approve') ? '' : 'disabled'}>${a < b ? `${a} of ${b} ready` : can('approve') ? 'Approve the room' : 'Needs a seat'}</button>`;
+  return page(`<div class="scroll ${p.approved ? '' : 'sum'}" data-scroll="main">
+    ${head(`${esc(VENUE.name)} · ${T.n}`, 'Pre-shift', { asof: false, sub: pill(ps, pt) })}
+    <p class="note">Preparation is the service.</p>
+    <div class="tabs" style="margin-top:13px"><button data-a="preDay" data-v="today" aria-pressed="${!tomorrow}">Tonight</button><button data-a="preDay" data-v="tomorrow" aria-pressed="${tomorrow}">Tomorrow</button></div>
+    <div class="kv"><div class="f"><span class="eyebrow">Room ready</span><span class="v">By ${fmtTime(open - 15 * MIN)}, 15 minutes before service</span></div>
+      <div class="f"><span class="eyebrow">Stations</span><span class="v">Stocked in full before the first guest</span></div>
+      <div class="f"><span class="eyebrow">Approval</span><span class="v">${p.approved ? `${esc(p.approved.by)} · ${fmtTime(p.approved.at)}` : `<span class="blank">Required before opening</span>`}</span></div></div>
+    ${secs.map(sec => `<div class="gh"><span class="eyebrow">${sec}</span><b>${items.filter(x => x.sec === sec && p.ticks[x.k]).length} of ${items.filter(x => x.sec === sec).length}</b></div>
+      ${items.filter(x => x.sec === sec).map(x => { const t = p.ticks[x.k]; return `<div class="st"><span class="sn" style="font-weight:${t ? 400 : 500}">${x.n}</span>${t ? `<span class="sr">${fmtT(t.at)[0]} · ${esc(t.by)}</span>${p.approved ? '' : `<button class="link plain" data-a="preTick" data-k="${key}" data-i="${x.k}">Undo</button>`}` : `<button class="btn sm" data-a="preTick" data-k="${key}" data-i="${x.k}">Ready</button>`}</div>`; }).join('')}`).join('')}
+    <p class="small" style="margin-top:13px">If one table is not ready, the room is not ready. Anyone on the team confirms a line. An admin, GM or manager seat approves the room.</p>
+  </div>`, { back: [ui.preFrom === 'pro' ? 'PRO' : 'House', ui.preFrom === 'pro' ? 'proHome' : 'osOpen'], mid, sum: p.approved ? '' : `<span>${a < b ? plural(b - a, 'line') + ' still open' : 'Every line is confirmed'}</span><b>${tomorrow ? 'Tomorrow' : 'Tonight'}</b>` });
+};
+
+SHEETS.seatLevel = () => { const id = ui.sheet.id, s = STAFF[id], cur = levelOf(id);
+  return sheetHead(esc(s.name), `${esc(s.role)}. A seat manages the house. It does not change what they may read about a guest.`, 'Seat') + `
+  <div class="sh-b"><div class="chips">${Object.entries(LEVELS).map(([k, l]) => `<button class="chip" data-a="seatSet" data-id="${id}" data-v="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div></div><div class="sh-pad"></div>`; };
+SHEETS.vendor = () => sheetHead('Add a vendor', 'A record for the team. Nothing is ordered from here.') + `
+  <div class="sh-b"><input class="field" data-in="vendorName" data-focus="vendorName" placeholder="Vendor name" value="${esc(ui.sheet.name)}" autocomplete="off">
+    <div class="sec-l"><span class="eyebrow">Supplies</span></div><div class="chips">${VENDOR_CATS.map(c => `<button class="chip" data-a="vendorCat" data-v="${c}" aria-pressed="${ui.sheet.cat === c}">${c}</button>`).join('')}</div></div>
+  <div class="sh-f"><button class="btn primary grow" data-a="vendorSave" ${ui.sheet.name.trim() ? '' : 'disabled'}>Add</button></div>`;
 
 /* ==========================================================================
    Bottom sheets
@@ -2580,7 +2842,7 @@ SHEETS.steps = () => {
   const ch = checkById(ui.sheet.id);
   if (!ch) return sheetHead('Steps of service', '') + `<div class="sh-pad"></div>`;
   const info = stepInfo(ch), up = nextUp(ch), g = ch.pid && guestOf(ch.pid), n = now(), open = ch.status === 'open';
-  const owed = (ch.promises || []).filter(p => !p.done && !(up.kind === 'promise' && up.pid === p.id)), tip = up.kind === 'step' && STEP[up.id] ? STEP[up.id].tip : '';
+  const owed = (ch.promises || []).filter(p => !p.done && !(up.kind === 'promise' && up.pid === p.id)), tip = up.kind === 'step' ? ((info.find(x => x.id === up.id) || {}).tip || '') : '';
   const row = x => {
     const r = x.state === 'done' ? `${fmtT(x.at)[0]} · ${x.late ? x.late + ' min late' : 'on time'}` : x.state === 'pending' ? (x.due ? 'by ' + fmtT(x.due)[0] : 'their pace')
       : x.state === 'blank' ? 'Not recorded' : x.state === 'skip' ? 'Not ordered' : stepWindow(x).toLowerCase();
@@ -2774,7 +3036,7 @@ Object.assign(A, {
   /* ----- the corner keys ----- */
   os() { if (ui.screen === 'os') return A.osBack(); ui.osFrom = ui.screen; go('os'); },
   osOpen() { go('os'); },
-  osBack() { const f = ui.osFrom; go(f && SCREENS[f] && !['os', 'ledger', 'door'].includes(f) ? f : 'main'); },
+  osBack() { const f = ui.osFrom; go(f && SCREENS[f] && !['os', 'ledger', 'door', 'pro', 'proch', 'preshift'].includes(f) ? f : 'main'); },
   invite() { ui.sheet = { type: 'invite' }; hideToast(); render(); },
   you() { ui.sheet = { type: 'you' }; hideToast(); render(); },
   ask() { ui.sheet = { type: 'ask', q: '', k: '' }; hideToast(); render(); },
@@ -2910,7 +3172,7 @@ Object.assign(A, {
   tableReady(d) {
     const c = lastClosed(d.t), n = now();
     if (c && c.steps && c.steps.farewell && !c.steps.reset) {
-      const late = Math.max(0, Math.round((n - c.steps.farewell.at) / MIN) - STEP.reset.win);
+      const late = Math.max(0, Math.round((n - c.steps.farewell.at) / MIN) - stdWin(svcOf(c), 'reset'));
       c.steps.reset = { at: n, late, by: S.user };
       emit('step.completed', { actor: me().pid, place: tablePlace(d.t), thing: 'chk_' + c.id, payload: { step: 'reset', late_min: late } });
     }
@@ -2924,12 +3186,64 @@ Object.assign(A, {
     delete S.linger[d.t]; S.dirty[d.t] = n; save(); ui.sheet = null; render(); toast(`Table ${d.t} needs a reset.`, 'tableReady', 'Ready', `data-t="${d.t}"`);
   },
 
+  /* ----- TABLESIDE PRO: set by the seats, read by the floor ----- */
+  proOpen() { if (!can('pro')) return toast('TABLESIDE PRO is managed by the admin, GM and manager seats.'); ui.proSvc = null; go('pro'); },
+  proHome() { ui.proSvc = null; go('pro'); },
+  proCh(d) { ui.proCh = d.c; ui.proSvc = null; go('proch'); },
+  proSvc(d) { ui.proCh = 'service'; ui.proSvc = d.s; go('proch'); },
+  proSvcBack() { ui.proSvc = null; go('proch'); },
+  stdWin(d) {
+    if (!can('standard')) return toast('A GM or admin seat changes the standard.');
+    const x = std(d.s).find(s => s.id === d.b), to = Math.min(60, Math.max(1, x.win + +d.d)); if (to === x.win) return;
+    S.pro.std[d.s] = S.pro.std[d.s] || {};
+    if (to === x.base) delete S.pro.std[d.s][d.b]; else S.pro.std[d.s][d.b] = to;
+    emit('standard.changed', { actor: me().pid, place: VENUE.place, payload: { service: d.s, step: d.b, from_min: x.win, to_min: to } });
+    save(); render();
+  },
+  stdReset(d) { if (!can('standard')) return; S.pro.std[d.s] = {}; emit('standard.changed', { actor: me().pid, place: VENUE.place, payload: { service: d.s, returned_to: 'card' } }); save(); render(); toast(`${SVC[d.s].n} is back on the card.`); },
+  roomSvc(d) {
+    if (!can('rooms') || svcOfRoom(d.r) === d.s || !LIVE_SVC.includes(d.s)) return;
+    S.pro.rooms[d.r] = d.s; emit('service.assigned', { actor: me().pid, place: ROOMS[d.r].place, payload: { service: d.s } });
+    save(); render(); toast(`${ROOMS[d.r].name} now runs ${SVC[d.s].n.toLowerCase()}.`);
+  },
+  opType(d) { if (!can('rooms')) return; S.pro.opType = d.v; save(); render(); },
+  seatOpen(d) { if (!can('seats')) return; ui.sheet = { type: 'seatLevel', id: d.id, k: d.id }; render(); },
+  seatSet(d) {
+    if (!can('seats') || !STAFF[d.id] || !LEVELS[d.v]) return;
+    if (levelOf(d.id) === 'admin' && d.v !== 'admin' && !Object.keys(STAFF).some(id => id !== d.id && levelOf(id) === 'admin')) { ui.sheet = null; render(); return toast('The house keeps at least one admin seat.'); }
+    S.pro.levels[d.id] = d.v; emit('seat.assigned', { actor: me().pid, place: VENUE.place, payload: { person: STAFF[d.id].pid, level: d.v } });
+    save(); ui.sheet = null; render(); toast(`${esc(firstName(STAFF[d.id].name))}: ${LEVELS[d.v].toLowerCase()}.`);
+  },
+  vendorOpen() { if (!can('vendors')) return; ui.sheet = { type: 'vendor', name: '', cat: VENDOR_CATS[0] }; render(); },
+  vendorCat(d) { ui.sheet.cat = d.v; render(); },
+  vendorSave() { const n = ui.sheet.name.trim(); if (!n || !can('vendors')) return; S.pro.vendors.push({ id: uid('v'), name: n, cat: ui.sheet.cat, days: '', cutoff: '' }); save(); ui.sheet = null; render(); },
+  payrollCopy() {
+    if (!can('payroll')) return;
+    const text = ['person,level,signed_in,hours,checks_closed,covers,gratuity', ...payrollRows().map(r => [r.name, r.level, r.start ? fmtTime(r.start) : '', r.hours ? r.hours.toFixed(2) : '', r.checks, r.covers, r.tips.toFixed(2)].join(','))].join('\n');
+    try { navigator.clipboard.writeText(text).then(() => toast('Tonight, by person, copied as CSV.'), () => toast('Copy was blocked by the browser.')); } catch (e) { toast('Copy is not available in this browser.'); }
+  },
+  preshiftOpen() { ui.preFrom = ['pro', 'proch'].includes(ui.screen) ? 'pro' : 'os'; ui.preDay = 'today'; go('preshift'); },
+  preDay(d) { ui.preDay = d.v; resetScroll.add('main'); render(); },
+  preTick(d) {
+    const p = preshiftFor(d.k); if (p.approved) return;
+    if (p.ticks[d.i]) delete p.ticks[d.i]; else p.ticks[d.i] = { by: firstName(me().name), at: now() };
+    save(); buzz(); render();
+  },
+  preApprove(d) {
+    const p = preshiftFor(d.k), [a, b] = preCount(d.k);
+    if (p.approved || a < b) return;
+    if (!can('approve')) return toast('An admin, GM or manager seat approves the room.');
+    p.approved = { by: firstName(me().name), at: now() };
+    emit('preshift.approved', { actor: me().pid, place: VENUE.place, payload: { service: p.svc, items: b, for: d.k } });
+    save(); buzz([15, 30, 15]); render(); toast('The room is approved.');
+  },
+
   /* ----- steps of service ----- */
   floorView(d) { ui.floorView = d.v; resetScroll.add('main'); render(); },
   planStyle() { setPref('plan', pref('plan') === 'open' ? 'detail' : 'open'); render(); },
   pref(d) { setPref(d.k, d.v); if (d.k === 'floor') ui.floorView = d.v; applyLook(); render(); },
   settingsOpen() { ui.sheet = { type: 'settings' }; render(); },
-  standardOpen() { ui.sheet = { type: 'standard', back: ui.sheet && ui.sheet.type === 'steps' ? ui.sheet : null }; render(); },
+  standardOpen() { const from = ui.sheet && ui.sheet.type === 'steps' ? ui.sheet : null, ch = from && checkById(from.id); ui.sheet = { type: 'standard', back: from, svc: ch ? svcOf(ch) : null }; render(); },
   stepsOpen(d) { ui.sheet = { type: 'steps', id: +d.id, k: d.id }; hideToast(); render(); },
   stepDone(d) {
     const ch = checkById(d.id), x = ch && stepInfo(ch).find(s => s.id === d.s);
@@ -2938,7 +3252,7 @@ Object.assign(A, {
     ch.steps = ch.steps || {}; ch.steps[d.s] = { at: n, late, by: S.user };
     ch.stepEv = ch.stepEv || {}; ch.stepEv[d.s] = emit('step.completed', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { step: d.s, late_min: late } });
     save(); buzz(12); render();
-    if (!ui.sheet) toast(`${STEP[d.s].n}. Table ${ch.table}${late ? `, ${late} min late` : ''}.`, 'stepUndo', 'Undo', `data-id="${ch.id}" data-s="${d.s}"`);
+    if (!ui.sheet) toast(`${x.n}. Table ${ch.table}${late ? `, ${late} min late` : ''}.`, 'stepUndo', 'Undo', `data-id="${ch.id}" data-s="${d.s}"`);
   },
   stepUndo(d) { const ch = checkById(d.id); if (!ch || !ch.steps || !ch.steps[d.s]) return; reverseEvent(ch.stepEv && ch.stepEv[d.s], 'step unmarked'); delete ch.steps[d.s]; save(); hideToast(); render(); },
   promise(d) {
@@ -2957,7 +3271,7 @@ Object.assign(A, {
   },
   askCheck(d) {
     const ch = checkById(d.id); if (!ch || ch.asked) return;
-    ch.asked = now(); emit('promise.made', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { kind: 'check', due_min: STEP.check.win } });
+    ch.asked = now(); emit('promise.made', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { kind: 'check', due_min: stdWin(svcOf(ch), 'check') } });
     save(); buzz(12); render();
   },
   hold(d) {
@@ -3193,7 +3507,7 @@ Object.assign(A, {
 
   /* ----- more ----- */
   ledgerOpen() { ui.verify = null; ui.ledgerOpen = null; go('ledger'); },
-  pace(d) { S.settings.pace = Math.min(30, Math.max(6, S.settings.pace + +d.d)); save(); render(); },
+  pace(d) { if (!can('standard')) return; S.settings.pace = Math.min(30, Math.max(6, S.settings.pace + +d.d)); save(); render(); },
   verify() { ui.verify = verifyChain(); buzz(12); render(); },
   ledgerGroup(d) { ui.ledgerGroup = d.g; resetScroll.add('main'); render(); },
   evtToggle(d) { ui.ledgerOpen = ui.ledgerOpen === d.id ? null : d.id; render(); },
@@ -3218,6 +3532,7 @@ Object.assign(IN, {
   inviteEmail(v) { ui.sheet.email = v; },
   mNote(v) { ui.sheet.note = v; },
   noteText(v) { ui.sheet.text = v; },
+  vendorName(v) { ui.sheet.name = v; const b = document.querySelector('[data-a=vendorSave]'); if (b) b.disabled = !v.trim(); },
 });
 
 /* ==========================================================================
