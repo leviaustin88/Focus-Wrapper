@@ -302,6 +302,7 @@ const EV = {
   'service.assigned': { group: 'house', carries: 'actor + place' },
   'seat.assigned': { group: 'house', carries: 'actor + payload' },
   'preshift.approved': { group: 'house', carries: 'actor + place' },
+  'ratio.changed': { group: 'house', carries: 'actor + payload' },
   'reservation.booked': { group: 'hospitality', carries: 'actor + place + thing' },
   'reservation.confirmed': { group: 'hospitality', carries: 'thing' },
   'reservation.cancelled': { group: 'hospitality', carries: 'thing' },

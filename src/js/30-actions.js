@@ -345,6 +345,16 @@ Object.assign(A, {
     save(); ui.sheet = null; render(); toast(`${esc(firstName(STAFF[d.id].name))} now holds: ${LEVELS[d.v]}.`);
   },
   stTab(d) { ui.stTab = d.v; resetScroll.add('main'); render(); },
+  ratioStep(d) {
+    if (!can('staff')) return toast('A manager, GM or admin seat changes the staffing matrix.');
+    const r = ST_RATIO[d.k]; if (!r || !r.step) return;
+    const from = ratioOf(d.k), to = Math.min(r.hi, Math.max(r.lo, from + r.step * Math.sign(+d.d))); if (!(to !== from)) return;
+    S.pro.ratios = S.pro.ratios || {};
+    if (to === r.per) delete S.pro.ratios[d.k]; else S.pro.ratios[d.k] = to;
+    emit('ratio.changed', { actor: me().pid, place: VENUE.place, payload: { ratio: d.k, from_per: from, to_per: to } });
+    save(); render();
+  },
+  ratioReset() { if (!can('staff') || !Object.keys(S.pro.ratios || {}).length) return; S.pro.ratios = {}; emit('ratio.changed', { actor: me().pid, place: VENUE.place, payload: { returned_to: 'house ratios' } }); save(); render(); toast('The matrix is back on the house ratios.'); },
   staffOff(d) { if (!can('staff') || !stP(d.id)) return; S.pro.staffOff = S.pro.staffOff || {}; if (S.pro.staffOff[d.id]) delete S.pro.staffOff[d.id]; else S.pro.staffOff[d.id] = 1; save(); render(); },
   vendorOpen() { if (!can('vendors')) return; ui.sheet = { type: 'vendor', name: '', cat: VENDOR_CATS[0] }; render(); },
   vendorCat(d) { ui.sheet.cat = d.v; render(); },
