@@ -1,0 +1,82 @@
+/* The front door of TABLESIDE PRO, event orders, the pool, taking someone off, and the profit solver. */
+module.exports = async ({ p, ok, tap, ev, voice, as }) => {
+  await as('noor'); await p.evaluate(() => A.proOpen());
+  ok(await p.locator('[data-a=proTab]').count() === 4 && await p.locator('[data-a=proCh]').count() === await ev(() => CHAPTERS.length), 'the front door has the chapters and three permanent tabs');
+  await tap('[data-a=proTab][data-v=files]');
+  ok(await ev(() => { const f = [...document.querySelectorAll('.fold')]; return f.length === 13 && f.every(x => !x.querySelector('.foldb')) && MF_FOLDERS.map(x => x[0]).join() === '01,02,03,04,05,06,07,08,09,10,11,12,13'; }), 'master files is thirteen folders, closed, each with its count');
+  ok(await ev(() => { const a = mfAttention().map(x => x[0]); return a.includes('Tomorrow’s pre-shift is not approved') && a.includes('1 open shift tomorrow') && !a.includes('Tonight’s pre-shift is not approved'); }), 'needs attention is read from the house: tomorrow’s pre-shift and the open shift');
+  await voice('master files');
+  await tap('[data-a=fold][data-k="mf:01"]');
+  ok(await ev(() => document.querySelector('.fold.open .blank').textContent === 'No file yet'), 'an empty folder says so in words');
+  await tap('[data-a=fold][data-k="mf:03"]');
+  ok(await ev(() => [...document.querySelectorAll('.fold.open')].pop().innerText.includes('7 events · 200 covers · 36 of 37 assignments planned')), 'a file shows what is true now');
+  await p.fill('[data-in=mfSearch]', 'break'); await p.waitForTimeout(60);
+  ok(await ev(() => document.querySelector('.scroll').innerText.includes('Breakage log') && !document.querySelector('.fold') === false && document.querySelectorAll('[data-a=breakageOpen]').length >= 1), 'search finds a file by name');
+  await p.fill('[data-in=mfSearch]', ''); await p.waitForTimeout(60);
+  await tap('[data-a=mfGo][data-c=staffing][data-t=openings]');
+  ok(await ev(() => ui.screen === 'proch' && ui.proCh === 'staffing' && ui.stTab === 'openings'), 'a file opens where it lives');
+  await p.evaluate(() => A.proHome()); await tap('[data-a=mfLinkOpen]');
+  await p.fill('[data-in=mfTitle]', 'Fall menu deck'); await p.fill('[data-in=mfUrl]', 'ftp://example.com/x');
+  ok(await p.locator('[data-a=mfLinkSave]').isDisabled(), 'a link must be an https address');
+  await p.fill('[data-in=mfUrl]', 'https://example.com/fall-menu'); await tap('[data-a=mfLinkSet][data-v="07"]'); await tap('[data-a=mfLinkSave]');
+  ok(await ev(() => { const e = S.ledger[S.ledger.length - 1], f = S.pro.files[0]; return f.folder === '07' && f.title === 'Fall menu deck' && e.event_type === 'file.linked' && JSON.stringify(e.payload) === '{"folder":"07"}' && !!document.querySelector('.fold.open a[href="https://example.com/fall-menu"][rel="noopener noreferrer"]'); }), 'a linked file sits in its folder, and the ledger holds the folder only');
+  await voice('master files linked');
+  await tap('[data-a=mfUnlink]');
+  ok(await ev(() => !S.pro.files.length && S.ledger[S.ledger.length - 1].event_type === 'file.unlinked'), 'and can be removed');
+  await tap('[data-a=proTab][data-v=org]');
+  ok(await ev(() => { const t = document.querySelector('.scroll').innerText; return t.includes('Noor Haddad') && t.includes('Dining Room') && t.includes('Who owns each folder'.toUpperCase()); }), 'organization names who holds each seat, what each outlet runs and who owns each folder');
+  await voice('organization');
+  await tap('[data-a=proTab][data-v=now]');
+  ok(await ev(() => { const t = document.querySelector('.scroll').innerText; return document.querySelectorAll('.figs').length === 2 && t.includes('Labor per sales dollar') && t.includes('Nothing reported tonight'); }), 'the dashboard reads tonight and tomorrow from this device');
+  await voice('dashboard');
+  /* breakage: a count, not a charge */
+  await tap('[data-a=breakageOpen]');
+  ok(await p.locator('[data-a=breakageSave]').isDisabled(), 'a breakage report needs a kind, a cause and a place');
+  await tap('[data-a=breakageSet][data-k=kind][data-v=Glassware]'); await tap('[data-a=breakageSet][data-k=qty][data-d="1"]'); await tap('[data-a=breakageSet][data-k=cause][data-v=Guest]'); await tap('[data-a=breakageSet][data-k=room][data-v="Dining Room"]');
+  await p.fill('[data-in=breakageWhat]', 'Two coupes at table 21'); await voice('breakage sheet'); await tap('[data-a=breakageSave]');
+  ok(await ev(() => { const e = S.ledger[S.ledger.length - 1], b = S.pro.breakage[0]; return b.qty === 2 && b.what === 'Two coupes at table 21' && e.event_type === 'breakage.reported' && e.payload.pieces === 2 && e.payload.kind === 'Glassware' && !JSON.stringify(e).includes('coupes') && document.querySelector('.scroll').innerText.includes('2 pieces in 1 report'); }), 'breakage is counted on the dashboard, and what exactly broke stays out of the ledger');
+  await as('alex'); await p.evaluate(() => { A.proOpen(); A.proTab({ v: 'now' }); });
+  ok(await ev(() => !document.querySelector('.scroll').innerText.includes('Labor per sales dollar') && !mfAttention().some(x => x[0].includes('profit goal'))), 'a manager seat sees the dashboard without the money');
+  /* an event order: added, staffed from the ratios, removed */
+  await as('noor'); await p.evaluate(() => { A.proCh({ c: 'staffing' }); A.stTab({ v: 'schedule' }); });
+  await tap('[data-a=fnOpen]');
+  ok(await p.locator('[data-a=fnSave]').isDisabled(), 'an event needs a name');
+  await p.fill('[data-in=fnName]', 'Town hall lunch'); await p.fill('[data-in=fnGroup]', 'Ashgrove'); await p.fill('[data-in=fnGuests]', '60');
+  await tap('[data-a=fnSet][data-k=room][data-v="4A"]'); await tap('[data-a=fnSet][data-k=len][data-d="1"]');
+  ok(await ev(() => document.querySelector('#fn-need').textContent === 'The ratios ask for 1 captain, 3 catering attendants.' && ui.sheet.len === 90), 'the sheet shows the crew the ratios ask for before it is saved');
+  await voice('event sheet'); await tap('[data-a=fnSave]');
+  ok(await ev(() => { const pl = staffPlan(), e = pl.evs.find(x => x.n === 'Town hall lunch'), l = S.ledger[S.ledger.length - 1]; return pl.tot.events === 8 && pl.tot.guests === 260 && e.floor === 4 && e.s === 720 && e.e === 810 && e.need['Catering Attendant'] === 3 && e.need.Captain === 1 && e.planned + e.short === 4 && l.event_type === 'function.booked' && l.payload.guests === 60 && !JSON.stringify(l).includes('Town hall') && !JSON.stringify(l).includes('Ashgrove') && foldOpen('ev:' + e.id); }), 'the event is on tomorrow, staffed or shown short, and the ledger carries no name');
+  ok(await ev(() => { const pl = staffPlan(), e = pl.evs.find(x => x.n === 'Town hall lunch'); return pl.openings.filter(o => o.key.startsWith(e.id + ':')).reduce((a, o) => a + o.n, 0) === e.short && e.short >= 1 && pl.tot.open === pl.openings.reduce((a, o) => a + o.n, 0) && pl.tot.open > 1 + e.short && pl.floats.Runner.AM.peak === 6 && pl.floats.Runner.AM.need === 2; }), 'what the pool cannot cover becomes an opening, and a bigger lunch asks for a second runner');
+  await voice('schedule with an order');
+  /* the profit solver, for payroll seats */
+  ok(await ev(() => { const pl = staffPlan(), e = pl.evs.find(x => x.id === 'e6'), cost = 1 + ST_BENEFITS, fl = r => Object.values(pl.floats[r]).reduce((a, f) => a + f.ids.length, 0) * 8 * ST_WAGE[r] * cost * 80 / pl.tot.guests;
+    const cogs = 80 * 75 * 0.30 + 80 * 45 * 0.22, kitchen = 4 * (2 + 3) * 27 * cost, profit = 9600 - cogs - (e.labor + fl('Runner') + kitchen + fl('Steward')), near = (a, b) => Math.abs(a - b) < 0.01;
+    return e.cooks === 4 && near(e.cogs, 2592) && near(e.kitchen, kitchen) && near(e.profit, profit) && near(e.rental, Math.max(0, 0.322 * 9600 - profit)) && pl.tot.atGoal === pl.evs.filter(x => x.rental === 0).length && near(pl.tot.rental, pl.evs.reduce((a, x) => a + x.rental, 0)); }), 'function profit is sales less cost of sales less labor in three departments, and the room rental needed is the gap to the goal');
+  await tap('[data-a=fold][data-k="ev:e4"]');
+  ok(await ev(() => { const t = [...document.querySelectorAll('.fold.open')].map(x => x.innerText).join(' '); return t.includes('FUNCTION PROFIT') && (t.includes('AT GOAL') || t.includes('ROOM RENTAL NEEDED')); }), 'a GM seat sees the solver inside each event');
+  await voice('function profit');
+  /* take someone off, and the ratios look again */
+  await tap('[data-a=stEdit][data-id=e4]');
+  const cap = await ev(() => staffPlan().evs.find(e => e.id === 'e4').crew.Captain[0].id);
+  await tap(`[data-a=staffOut][data-k="e4:Captain"][data-id=${cap}]`);
+  ok(await p.evaluate(cap => { const pl = staffPlan(), e4 = pl.evs.find(e => e.id === 'e4'), l = S.ledger[S.ledger.length - 1]; return !e4.crew.Captain.some(c => c.id === cap) && e4.crew.Captain.length + (e4.open.Captain || 0) === 1 && pl.tot.outs === 1 && l.event_type === 'shift.released' && l.payload.taken_off === true; }, cap), 'taking the captain off an event sends the ratios looking for another');
+  await tap('[data-a=staffAuto]');
+  ok(await p.evaluate(cap => !S.pro.outs.length && staffPlan().evs.find(e => e.id === 'e4').crew.Captain[0].id === cap, cap), 'returning to the ratios puts them back');
+  const id = await ev(() => S.pro.events[0].id);
+  await tap(`[data-a=fnRemove][data-id=${id}]`);
+  ok(await ev(() => !S.pro.events.length && staffPlan().tot.events === 7 && staffPlan().tot.open === 1 && S.ledger[S.ledger.length - 1].event_type === 'function.cancelled'), 'an added event can be removed, and the day is as it was');
+  /* a person joins the pool with the safe fields and no others */
+  await tap('[data-a=stTab][data-v=pool]'); await tap('[data-a=ppOpen]');
+  await p.fill('[data-in=ppFirst]', 'mia9'); await p.fill('[data-in=ppLast]', 'r');
+  ok(await p.locator('[data-a=ppSave]').isDisabled(), 'a person needs at least one role');
+  await tap('[data-a=ppSet][data-k=roles][data-v=Runner]'); await tap('[data-a=ppSet][data-k=avail][data-v=PM]'); await voice('person sheet'); await tap('[data-a=ppSave]');
+  ok(await ev(() => { const q = S.pro.pool[0], l = S.ledger[S.ledger.length - 1], pl = staffPlan(); return q.n === 'Mia R.' && Object.keys(q).join() === 'id,n,roles,prof,avail,prefers,exp,home,note' && stPool().every(x => /^[A-Z][a-z]+ [A-Z]\.$/.test(x.n)) && l.event_type === 'pool.joined' && !JSON.stringify(l).includes('Mia') && pl.tot.open === 0 && pl.floats.Runner.PM.ids.includes(q.id); }), 'the new runner holds the same safe fields, the ledger carries no name, and the open shift is filled from the ratios');
+  await voice('pool with a person');
+  await tap('[data-a=ppRemove]');
+  ok(await ev(() => !S.pro.pool.length && staffPlan().tot.open === 1 && S.ledger[S.ledger.length - 1].event_type === 'pool.left'), 'and leaving the pool reopens it');
+  await as('sam');
+  ok(await ev(() => { A.fnOpen(); A.ppOpen(); A.staffOut({ k: 'e4:Captain', id: 's3' }); A.mfLinkOpen(); A.proTab({ v: 'files' }); return !ui.sheet && !(S.pro.outs || []).length && !can('pro'); }), 'an associate can do none of this');
+  await p.evaluate(() => A.breakageOpen());
+  ok(await ev(() => ui.sheet && ui.sheet.type === 'breakage'), 'but anyone on the team can report breakage');
+  await tap('.sheet [data-a=closeSheet]');
+};

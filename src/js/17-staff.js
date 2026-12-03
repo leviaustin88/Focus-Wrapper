@@ -47,7 +47,13 @@ const ST_HALF = { AM: [360, 870], PM: [840, 1350] };
 // Sample money, made up: an hourly rate by role, benefits on top, and a price per guest by service. Shown only to the seats that see payroll.
 const ST_WAGE = { Captain: 34, 'Catering Attendant': 26, Server: 28, Bartender: 30, 'Bar Back': 24, Busser: 22, Runner: 22, Steward: 21 }, ST_BENEFITS = 0.28;
 const ST_PRICE = { coffee: 18, buffet: 58, plated: 135, reception: 75 }, ST_BAR_PRICE = 45;
+// The profit solver's sample assumptions, made up: what a sales dollar costs in food and in beverage, a cook's hourly rate,
+// guests per cook by service, hours of prep before a function, and the goal the 2015 banquet model solved for.
+const ST_COGS = { food: 0.30, bev: 0.22 }, ST_COOK = { wage: 27, prep: 3, per: { coffee: 0, buffet: 60, plated: 30, reception: 60 } }, ST_GOAL = 0.322;
+const ST_ROOMS = { '2A': 2, '2B': 2, '3A': 3, Terrace: 3, '4A': 4 };
 const ratioOf = k => (S.pro.ratios && S.pro.ratios[k]) || ST_RATIO[k].per;
+// The sample program and pool, plus what a seat has added on this device.
+const stPool = () => ST_POOL.concat(S.pro.pool || []), stEvents = () => ST_EVENTS.concat(S.pro.events || []);
 const ST_ADJ = [['2A', '2B']];
 const ST_EVENTS = [
   { id: 'e1', n: 'Working breakfast', group: 'Northfield', room: '2A', floor: 2, s: 480, e: 540, g: 24, style: 'buffet' },
@@ -88,7 +94,7 @@ const ST_POOL = [
 const ST_STANDING = [['Catering Attendant', 'Mornings, Level 2', 'Owns a room from the first cup to the last reset.'], ['Captain', 'Evenings', 'Holds a floor. Knows every host by name.'], ['Barista', 'Lobby coffee bar', 'Remembers a regular’s order before they ask.']];
 // A person from the floor team who picked up a shift. The record has the same fields as anyone in the pool.
 const stU = sid => { const u = STAFF[sid]; return u ? { id: 'u:' + sid, n: `${firstName(u.name)} ${lastName(u.name)[0]}.`, roles: ST_ROLES.slice(), prof: 'Proficient', avail: 'Both', prefers: [], exp: [], home: 'house', note: 'Picked up from the floor team.' } : undefined; };
-const stP = id => ST_POOL.find(p => p.id === id) || (String(id).startsWith('u:') ? stU(id.slice(2)) : undefined);
+const stP = id => stPool().find(p => p.id === id) || (String(id).startsWith('u:') ? stU(id.slice(2)) : undefined);
 const hm = m => fmtTime(dayStart(now()) + m * MIN);
 const stService = n => (n.Server || 0) + (n['Catering Attendant'] || 0);                  // the people a captain leads and a runner feeds
 function stNeed(e) {
@@ -106,17 +112,17 @@ const stRev = e => e.g * (ST_PRICE[e.style] + (e.bar ? ST_BAR_PRICE : 0));
 const stKey = k => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; };
 
 function staffPlan(extra) {
-  const off = (S.pro.staffOff || {}), pins = (S.pro.pins || []).concat(extra || []), A = [], shifts = {}, kept = new Set();
-  const pool = ST_POOL.filter(p => !off[p.id]).concat([...new Set(pins.map(x => x.pid).filter(id => id.startsWith('u:')))].map(stP).filter(Boolean));
+  const off = (S.pro.staffOff || {}), pins = (S.pro.pins || []).concat(extra || []), A = [], shifts = {}, kept = new Set(), outs = new Set((S.pro.outs || []).map(x => x.key + '|' + x.pid));
+  const pool = stPool().filter(p => !off[p.id]).concat([...new Set(pins.map(x => x.pid).filter(id => id.startsWith('u:')))].map(stP).filter(Boolean));
   const natural = p => p.avail === 'AM' ? 420 : p.avail === 'PM' ? 840 : 660;
   const starts = p => p.avail === 'AM' ? [360, 420] : p.avail === 'PM' ? [660, 840] : ST_SHIFTS;
   const adj = (x, y) => x === y || ST_ADJ.some(([m, n]) => (m === x && n === y) || (m === y && n === x));
-  const evs = ST_EVENTS.slice().sort((x, y) => x.s - y.s || x.floor - y.floor).map(e => ({ ...e, need: stNeed(e), crew: Object.fromEntries(ST_EVENT_ROLES.map(r => [r, []])), open: {} }));
+  const evs = stEvents().slice().sort((x, y) => x.s - y.s || x.floor - y.floor).map(e => ({ ...e, need: stNeed(e), crew: Object.fromEntries(ST_EVENT_ROLES.map(r => [r, []])), open: {} }));
   // Can this person take this role at this event, and how good a choice is it. A pin skips the preferences, never the physics.
   const consider = (p, role, e, pinned) => {
     const [lead, trail] = ST_LEAD[role], mine = A.filter(x => x.pid === p.id);
     if (e.crew[role].some(c => c.id === p.id) || mine.some(x => x.role !== role)) return null;       // once per event, one role in a day
-    if (!pinned && (!p.roles.includes(role) || p.id.startsWith('u:'))) return null;
+    if (!pinned && (!p.roles.includes(role) || p.id.startsWith('u:') || outs.has(e.id + ':' + role + '|' + p.id))) return null;      // a manager took them off this one
     if (!pinned && role === 'Captain' && sum(mine.filter(x => x.ev.s < e.e && x.ev.e > e.s), x => stService(x.ev.need) / x.ev.need.Captain) + stService(e.need) / e.need.Captain > ratioOf('captain')) return null;   // a captain's span, across events at once
     const prev = mine.filter(x => x.ev.group === e.group && x.ev.room === e.room && x.ev.e <= e.s).sort((x, y) => y.ev.e - x.ev.e)[0];
     const a = prev ? Math.max(prev.ev.e, e.s - lead) : e.s - lead, b = e.e + (prev ? Math.min(trail, 30) : trail);
@@ -158,7 +164,7 @@ function staffPlan(extra) {
       const need = Math.ceil(peak / ratioOf(k)), via = {};
       const pinned = pins.filter(x => x.key === half + ':' + role && pool.some(p => p.id === x.pid) && !busy.has(x.pid)).map(x => (via[x.pid] = x.via || 'hand', kept.add(x.key + '|' + x.pid), x.pid)).filter((id, i, a) => a.indexOf(id) === i);
       pinned.forEach(id => busy.add(id));
-      const auto = pool.filter(p => p.roles.includes(role) && !p.id.startsWith('u:') && !busy.has(p.id) && (p.avail === half || p.avail === 'Both')).sort((x, y) => (x.home === 'network') - (y.home === 'network')).slice(0, Math.max(0, need - pinned.length)).map(p => p.id);
+      const auto = pool.filter(p => p.roles.includes(role) && !p.id.startsWith('u:') && !outs.has(half + ':' + role + '|' + p.id) && !busy.has(p.id) && (p.avail === half || p.avail === 'Both')).sort((x, y) => (x.home === 'network') - (y.home === 'network')).slice(0, Math.max(0, need - pinned.length)).map(p => p.id);
       const ids = pinned.concat(auto);
       ids.forEach(id => { busy.add(id); shifts[id] = { s: ST_HALF[half][0], role, over: 0 }; });
       floats[role][half] = { need, peak, ids, via };
@@ -172,9 +178,16 @@ function staffPlan(extra) {
   evs.forEach(e => { const c = ST_EVENT_ROLES.flatMap(r => e.crew[r].map(x => ({ ...x, role: r })));
     Object.assign(e, { planned: c.length, needed: sum(Object.values(e.need), v => v), short: sum(Object.values(e.open), v => v), hours: sum(c, hrs), labor: sum(c, x => hrs(x) * ST_WAGE[x.role]) * cost, rev: stRev(e) }); });
   const fl = Object.entries(floats).flatMap(([role, h]) => Object.values(h).map(f => ({ ...f, role }))), paid = id => ST_PAID + (shifts[id].over || 0) / 60;
+  // The solver, per function: sales, less cost of sales, less labor in three departments, against the goal. Shift roles are shared out by covers.
+  const guests = sum(evs, e => e.g) || 1, shared = role => sum(fl.filter(f => f.role === role), f => f.ids.length) * ST_PAID * ST_WAGE[role] * cost;
+  evs.forEach(e => { const food = e.g * ST_PRICE[e.style], bev = e.bar ? e.g * ST_BAR_PRICE : 0, cooks = (ST_COOK.per[e.style] ? Math.ceil(e.g / ST_COOK.per[e.style]) : 0) + (e.action ? Math.ceil(e.g / ratioOf('action')) : 0);
+    const kitchen = cooks * ((e.e - e.s) / 60 + ST_COOK.prep) * ST_COOK.wage * cost, runners = shared('Runner') * e.g / guests, steward = shared('Steward') * e.g / guests, cogs = food * ST_COGS.food + bev * ST_COGS.bev;
+    const laborAll = e.labor + runners + kitchen + steward, profit = e.rev - cogs - laborAll;
+    Object.assign(e, { cooks, kitchen, runners, steward, cogs, laborAll, profit, rental: Math.max(0, ST_GOAL * e.rev - profit) }); });
   const tot = { events: evs.length, guests: sum(evs, e => e.g), planned: sum(evs, e => e.planned) + sum(fl, f => f.ids.length), needed: sum(evs, e => Math.max(e.needed, e.planned)) + sum(fl, f => Math.max(f.need, f.ids.length)), open: sum(openings, o => o.n),
     people: Object.keys(shifts).length, hours: sum(Object.keys(shifts), paid), labor: sum(Object.keys(shifts), id => paid(id) * ST_WAGE[shifts[id].role]) * cost, rev: sum(evs, e => e.rev),
-    hand: [...kept].filter(k => !k.includes('|u:')).length, picked: [...kept].filter(k => k.includes('|u:')).length };
+    hand: [...kept].filter(k => !k.includes('|u:')).length, picked: [...kept].filter(k => k.includes('|u:')).length, outs: outs.size,
+    atGoal: evs.filter(e => !e.rental).length, rental: sum(evs, e => e.rental) };
   return { evs, shifts, floats, openings, A, kept, tot };
 }
 const stCanPlace = (key, pid) => staffPlan([{ key, pid, via: 'hand' }]).kept.has(key + '|' + pid);
@@ -195,12 +208,18 @@ PRO_BODY.staffing = () => {
       <span class="meta">${p.roles.join(', ')} · ${p.avail === 'Both' ? 'AM or PM' : p.avail}${p.prefers.length ? ' · prefers ' + p.prefers.join(', ') : ''}</span>
       <span class="meta">${p.exp.length ? 'Experiences: ' + p.exp.join(', ').toLowerCase() : `<span class="blank">No experiences recorded</span>`}</span>${p.note ? `<span class="small">${esc(p.note)}</span>` : ''}
       <span class="flags">${off[p.id] ? pill('Off tomorrow', 'amber') : plan.shifts[p.id] ? pill(`${plan.shifts[p.id].role} · ${hm(plan.shifts[p.id].s)} to ${hm(plan.shifts[p.id].s + ST_LEN)}`, 'sage') : pill('Not scheduled', 'dashed')}</span></span></div>
-      ${ed ? `<button class="btn sm" data-a="staffOff" data-id="${p.id}">${off[p.id] ? 'Back on' : 'Mark off'}</button>` : ''}</div>`;
+      ${ed ? `<button class="btn sm" data-a="staffOff" data-id="${p.id}">${off[p.id] ? 'Back on' : 'Mark off'}</button>` : ''}</div>${ed && (S.pro.pool || []).includes(p) ? `<div class="links"><button class="link plain warn" data-a="ppRemove" data-id="${p.id}">Remove ${esc(p.n)} from the pool</button></div>` : ''}`;
   let body;
   if (tab === 'schedule') {
     const evBody = e => `<p class="small">${e.group} · Level ${e.floor} · ${ST_STYLE[e.style].toLowerCase()}${e.bar ? ' with a bar' : ''} · ends ${hm(e.e)}</p>
-      <div class="kv">${ST_EVENT_ROLES.filter(r => e.need[r] || e.crew[r].length).map(r => `<div class="f"><span class="eyebrow">${r}</span><span class="v col">${e.crew[r].map(c => stName(c.id, c.why.length ? ` <span class="small">${c.why[0]}</span>` : '') + `<span class="small mono">${hm(c.a)} to ${hm(c.b)}</span>` + (c.via ? release(e.id + ':' + r, c.id) : '')).join('')}${e.open[r] ? pill(`${e.open[r]} needed`, 'coral') + (ed ? `<button class="btn sm" data-a="staffPlaceOpen" data-k="${e.id}:${r}">Place someone</button>` : '') : ''}</span></div>`).join('')}${stKitchen(e) ? `<div class="f"><span class="eyebrow">Kitchen</span><span class="v col"><span>${stKitchen(e)}</span><span class="small">Asked of the kitchen. Not scheduled from this pool.</span></span></div>` : ''}</div>
-      <p class="small mono" style="margin-top:13px">${stH(e.hours)} on this event${pay ? ` · labor ${money0(e.labor)} · ${Math.round(e.labor / e.rev * 100)}¢ of each dollar of ${money0(e.rev)}` : ''}</p>`;
+      <div class="kv">${ST_EVENT_ROLES.filter(r => e.need[r] || e.crew[r].length).map(r => `<div class="f"><span class="eyebrow">${r}</span><span class="v col">${e.crew[r].map(c => stName(c.id, c.why.length ? ` <span class="small">${c.why[0]}</span>` : '') + `<span class="small mono">${hm(c.a)} to ${hm(c.b)}</span>` + (c.via ? release(e.id + ':' + r, c.id) : ed && ui.stEdit === e.id ? `<button class="link plain" data-a="staffOut" data-k="${e.id}:${r}" data-id="${c.id}">Take off</button>` : '')).join('')}${e.open[r] ? pill(`${e.open[r]} needed`, 'coral') + (ed ? `<button class="btn sm" data-a="staffPlaceOpen" data-k="${e.id}:${r}">Place someone</button>` : '') : ''}</span></div>`).join('')}${stKitchen(e) ? `<div class="f"><span class="eyebrow">Kitchen</span><span class="v col"><span>${stKitchen(e)}</span><span class="small">Asked of the kitchen. Not scheduled from this pool.</span></span></div>` : ''}</div>
+      <p class="small mono" style="margin-top:13px">${stH(e.hours)} on this event</p>
+      ${pay ? `<div class="gh" style="margin-top:21px"><span class="eyebrow">Function profit</span><b>sample prices and rates</b></div>
+      <div class="kv">${[['Sales', `<span class="mono">${money0(e.rev)}</span>`], ['Cost of sales', `<span class="mono">${money0(e.cogs)}</span>`],
+        ['Labor', `<span class="mono">${money0(e.laborAll)}</span><span class="small">Floor ${money0(e.labor)} · runners ${money0(e.runners)} · kitchen ${money0(e.kitchen)}${e.cooks ? ` for ${plural(e.cooks, 'cook')}` : ''} · stewarding ${money0(e.steward)}</span>`],
+        ['Profit', `<span class="mono">${money0(e.profit)}</span><span class="small">${Math.round(e.profit / e.rev * 100)}¢ of each sales dollar. The goal is ${Math.round(ST_GOAL * 100)}¢.</span>`],
+        ['Goal', e.rental ? pill(`Room rental needed ${money0(e.rental)}`, 'amber') : pill('At goal', 'sage')]].map(([l, v]) => `<div class="f"><span class="eyebrow">${l}</span><span class="v col">${v}</span></div>`).join('')}</div>` : ''}
+      ${ed ? `<div class="links"><button class="link plain" data-a="stEdit" data-id="${e.id}">${ui.stEdit === e.id ? 'Done changing the crew' : 'Change the crew'}</button>${(S.pro.events || []).includes(ST_EVENTS.concat(S.pro.events || []).find(x => x.id === e.id)) ? `<button class="link plain warn" data-a="fnRemove" data-id="${e.id}">Remove this event</button>` : ''}</div>` : ''}`;
     const flBody = (role, k, of) => `<p class="small">One per ${ratioOf(k)} ${of}, counted at the busiest moment of the shift.</p>
       <div class="kv">${['AM', 'PM'].map(h => { const f = plan.floats[role][h]; return `<div class="f"><span class="eyebrow">${h}</span><span class="v col">${f.need || f.ids.length ? f.ids.map(id => stName(id, f.via[id] ? ` <span class="small">${f.via[id] === 'pick' ? 'Picked up' : 'Placed by hand'}</span>` : '') + `<span class="small mono">${hm(ST_HALF[h][0])} to ${hm(ST_HALF[h][1])}</span>` + (f.via[id] ? release(h + ':' + role, id) : '')).join('') + (f.need > f.ids.length ? pill(`${f.need - f.ids.length} needed`, 'coral') + (ed ? `<button class="btn sm" data-a="staffPlaceOpen" data-k="${h}:${role}">Place someone</button>` : '') : '') : `<span class="blank">No events this shift</span>`}<span class="small">${f.need ? `${f.peak} ${of} at the peak` : ''}</span></span></div>`; }).join('')}</div>`;
     const keys = plan.evs.map(e => 'ev:' + e.id).concat(['fl:Runner', 'fl:Steward', 'shifts']).join(',');
@@ -208,16 +227,18 @@ PRO_BODY.staffing = () => {
     body = `<p class="body2" style="margin-top:13px">Tomorrow’s sample program. Captains first, then the people who hold a room, then everyone built around them.</p>
     <div class="figs" style="margin-top:13px">${[[`${t.planned}<small>of ${t.needed}</small>`, 'Assignments planned'], [t.people, 'People'], [`${Math.round(t.hours)}<small>h</small>`, 'Paid hours']].map(([v, l]) => `<div><b>${v}</b><span class="l">${l}</span></div>`).join('')}</div>
     ${pay ? `<div class="figs money" style="margin-top:21px">${[[money0(t.rev), 'Sales booked'], [money0(t.labor), 'Floor labor'], [`${Math.round(t.labor / t.rev * 100)}<small>¢</small>`, 'Labor per sales dollar']].map(([v, l]) => `<div><b>${v}</b><span class="l">${l}</span>${tag('FORECAST')}</div>`).join('')}</div>
-    <p class="small" style="margin-top:8px">Sample prices and rates. The day pays whole shifts. An event carries only the hours spent on it. The kitchen, rentals and overhead are not in these numbers.</p>` : ''}
-    <p class="small" style="margin-top:13px">${plural(t.events, 'event')} · ${plural(t.guests, 'cover')}. Staffed from the ratios${t.hand ? ` · ${t.hand} placed by hand` : ''}${t.picked ? ` · ${t.picked} picked up` : ''}${t.open ? ` · ${t.open} open` : ''}.</p>
-    <div class="links"><button class="link plain" data-a="foldAll" data-keys="${keys}" data-v="1">Open all</button><button class="link plain" data-a="foldAll" data-keys="${keys}" data-v="0">Close all</button>${ed && t.hand ? `<button class="link plain" data-a="staffAuto">Return to the ratios</button>` : ''}</div>
+    <p class="small" style="margin-top:8px">Sample prices and rates. The day pays whole shifts. An event carries only the hours spent on it.</p>
+    <p class="small" style="margin-top:8px">${t.atGoal} of ${plural(t.events, 'function')} reach the profit goal${t.rental ? `. ${money0(t.rental)} in room rental would close the rest` : ''}.</p>` : ''}
+    <p class="small" style="margin-top:13px">${plural(t.events, 'event')} · ${plural(t.guests, 'cover')}. Staffed from the ratios${t.hand ? ` · ${t.hand} placed by hand` : ''}${t.picked ? ` · ${t.picked} picked up` : ''}${t.outs ? ` · ${t.outs} taken off` : ''}${t.open ? ` · ${t.open} open` : ''}.</p>
+    <div class="links"><button class="link plain" data-a="foldAll" data-keys="${keys}" data-v="1">Open all</button><button class="link plain" data-a="foldAll" data-keys="${keys}" data-v="0">Close all</button>${ed && (t.hand || t.outs) ? `<button class="link plain" data-a="staffAuto">Return to the ratios</button>` : ''}${ed ? `<button class="link plain" data-a="fnOpen">Add an event</button>` : ''}</div>
     ${plan.evs.map(e => fold('ev:' + e.id, `${hm(e.s)} · ${e.n}`, fr(`${e.planned} of ${Math.max(e.needed, e.planned)}`, e.short ? `${e.short} open` : 'planned', e.short), evBody(e), { sub: `${e.room} · ${plural(e.g, 'guest')} · ${e.group}` })).join('')}
     ${fold('fl:Runner', 'Runners', flTot('Runner'), flBody('Runner', 'runner', 'service staff'), { sub: 'By shift, not by event' })}
     ${fold('fl:Steward', 'Stewards', flTot('Steward'), flBody('Steward', 'steward', 'guests'), { sub: 'By shift, not by event' })}
     ${fold('shifts', 'Shifts', fr(t.people, 'people'), Object.entries(plan.shifts).sort((a, b) => a[1].s - b[1].s).map(([id, sh]) => { const mine = plan.A.filter(x => x.pid === id); return stRow(esc(stP(id).n), `${sh.role}${mine.length ? ` · ${plural(mine.length, 'assignment')}: ` + mine.map(x => x.ev.n.toLowerCase()).join(', ') : ' · every floor'}${sh.over ? ` · runs ${stOver(sh.over)} past the shift` : ''}`, `${hm(sh.s)} to ${hm(sh.s + ST_LEN)}`); }).join(''), { sub: '8.5 hours, with the break' })}`;
   }
   else if (tab === 'pool') body = `<p class="body2" style="margin-top:13px">Everyone who can be scheduled, where they prefer to work, and the experiences they bring.</p>
-    ${ST_ROLES.map(r => { const ps = ST_POOL.filter(p => p.home === 'house' && p.roles[0] === r), on = ps.filter(p => plan.shifts[p.id]).length; return ps.length ? fold('pool:' + r, `${r}s`, fr(ps.length, `${on} scheduled`), ps.map(poolRow).join('')) : ''; }).join('')}
+    ${ed ? `<div class="links"><button class="link plain" data-a="ppOpen">Add a person</button></div>` : ''}
+    ${ST_ROLES.map(r => { const ps = stPool().filter(p => p.home === 'house' && p.roles[0] === r), on = ps.filter(p => plan.shifts[p.id]).length; return ps.length ? fold('pool:' + r, `${r}s`, fr(ps.length, `${on} scheduled`), ps.map(poolRow).join('')) : ''; }).join('')}
     <p class="small" style="margin-top:13px">A record holds a first name, a last initial, roles, proficiency, availability and operational notes. Nothing else belongs here. Every person shown is made up.</p>`;
   else if (tab === 'matrix') { const moved = Object.keys(S.pro.ratios || {}).length;
     const rrow = k => { const r = ST_RATIO[k], v = ratioOf(k);
@@ -231,11 +252,11 @@ PRO_BODY.staffing = () => {
     ${fold('mx:draft', 'Not in the house ratios', fr(Object.keys(ST_DRAFT).length, 'one standard, two drafts'), Object.values(ST_DRAFT).map(([n, who, per, src]) => stRow(n, `1 ${who} per ${per} guests${src ? '<br>' + src : ''}`, src ? pill('F&BBA') : pill('Draft', 'dashed'))).join(''))}
     ${fold('mx:floor', 'On the floor', fr(ST_EVENT_ROLES.length + 1, 'before start, after end'), Object.entries(ST_LEAD).map(([r, [a, b]]) => stRow(r, r === 'Catering Attendant' ? 'Setup and breakdown live here, and only here' : '', `${a} min before, ${b} after`)).join('') + stRow('Runner, steward', 'A floating shift across events and floors', 'AM or PM'))}
     ${fold('mx:how', 'How the schedule thinks', fr(8, 'in this order'), [['By hand, first', 'A manager’s placement and a picked-up shift stand. The ratios fill around them.'], ['Captains first', 'Every event has a captain. One captain may hold a floor, or stay with a group all day.'], ['Then the room', 'Catering attendants anchor a room. Setup and breakdown lengthen their day. They never add headcount.'], ['Continuity before optimization', 'The same group in the same room keeps the same people.'], ['Overlap, when it is real', 'Same room, adjacent rooms or the same client program may overlap. It is not a conflict.'], ['One shift', 'A day is 8.5 hours with the break. Not fragments.'], ['Training is a stage', 'It is shown, and support is suggested. It never stops someone running a room alone.'], ['Less shuffling', 'Movement between floors counts against a choice.']].map(([h, d]) => `<div class="rule"><b>${h}</b>${d}</div>`).join(''))}`; }
-  else if (tab === 'network') { const net = ST_POOL.filter(p => p.home === 'network'), used = new Set(plan.A.map(x => x.pid));
+  else if (tab === 'network') { const net = stPool().filter(p => p.home === 'network'), used = new Set(plan.A.map(x => x.pid));
     body = `<p class="body2" style="margin-top:13px">People shared between houses. The schedule turns to the network only when the house cannot fill a role.</p>
     <div class="gh"><span class="eyebrow">From the network</span><b>${net.filter(p => used.has(p.id)).length} scheduled tomorrow</b></div>${net.map(poolRow).join('')}
     <div class="gh"><span class="eyebrow">Ours, open to other houses</span><b>by their own choice</b></div>
-    ${ST_POOL.filter(p => p.home === 'house' && !plan.shifts[p.id] && !off[p.id]).map(poolRow).join('') || `<p class="small" style="margin-top:13px">Everyone in the house is scheduled tomorrow.</p>`}`; }
+    ${stPool().filter(p => p.home === 'house' && !plan.shifts[p.id] && !off[p.id]).map(poolRow).join('') || `<p class="small" style="margin-top:13px">Everyone in the house is scheduled tomorrow.</p>`}`; }
   else { const picked = (S.pro.pins || []).filter(x => x.via === 'pick' && plan.kept.has(x.key + '|' + x.pid));
     body = `<p class="note" style="margin-top:13px">We hire people who love delighting people.</p>
     <p class="small" style="margin-top:8px">An opening is filled three ways: a manager places someone, a person picks it up and a manager approves, or the ratios fill it once someone is free.</p>
@@ -246,14 +267,42 @@ PRO_BODY.staffing = () => {
     <div class="gh"><span class="eyebrow">Standing openings</span><b>sample</b></div>
     ${ST_STANDING.map(([r, w, d]) => `<div class="rule"><b>${r}</b>${w}. ${d}</div>`).join('')}
     <p class="small" style="margin-top:13px">An opening the schedule cannot fill appears here first, and on every team member’s own page. Posting it outside the house is not connected.</p>`; }
-  return `${head('Chapter 5', 'Staffing', { asof: false, sub: `<span class="asof">${ST_POOL.filter(p => p.home === 'house').length} in the pool</span>` + (t.open ? pill(`${t.open} open tomorrow`, 'coral') : pill('Tomorrow is filled', 'sage')) + (asks.filter(a => plan.openings.some(o => o.key === a.key)).length ? pill(`${asks.filter(a => plan.openings.some(o => o.key === a.key)).length} asked`, 'amber') : '') })}
+  return `${head('Chapter 5', 'Staffing', { asof: false, sub: `<span class="asof">${stPool().filter(p => p.home === 'house').length} in the pool</span>` + (t.open ? pill(`${t.open} open tomorrow`, 'coral') : pill('Tomorrow is filled', 'sage')) + (asks.filter(a => plan.openings.some(o => o.key === a.key)).length ? pill(`${asks.filter(a => plan.openings.some(o => o.key === a.key)).length} asked`, 'amber') : '') })}
     <div class="hs cats" data-scroll="sttabs" style="margin-top:0">${ST_TABS.map(([k, l]) => `<button data-a="stTab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>${body}`;
 };
 
 /* Place someone by hand: the people who can take this role and are free to. */
 SHEETS.staffPlace = () => { const key = ui.sheet.key, plan = staffPlan(), w = stWhere(plan, key), off = S.pro.staffOff || {};
-  const c = ST_POOL.filter(p => !off[p.id]).map(p => [p, stPlaceable(plan, key, p.id)]).filter(x => x[1]);
+  const c = stPool().filter(p => !off[p.id]).map(p => [p, stPlaceable(plan, key, p.id)]).filter(x => x[1]);
   return sheetHead(`Place a ${w.role.toLowerCase()}`, `${w.what}. ${w.when}.`, 'By hand') + `
   <div class="sh-b">${c.map(([p, after]) => { const sh = plan.shifts[p.id], over = after.shifts[p.id].over; return `<button class="row" data-a="staffPlace" data-k="${key}" data-id="${p.id}"><span class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(p.n)}${p.home === 'network' ? pill('Network', 'signal') : ''}${p.prof === 'Training' ? pill('Training', 'dashed') : p.prof === 'Lead' ? pill('Lead') : ''}${over > 30 ? pill(`${stOver(over)} past their shift`, 'amber') : ''}</span>
       <span class="meta">${sh ? `${sh.role} tomorrow · ${hm(sh.s)} to ${hm(sh.s + ST_LEN)}` : 'Free tomorrow'}${p.prefers.length ? ' · prefers ' + p.prefers.join(', ') : ''}</span></span></span></button>`; }).join('') || `<p class="small" style="margin-top:13px">No one in the pool is free for this. It stays open for the team to pick up.</p>`}
     <p class="small" style="margin-top:13px">A placement by hand stands. The ratios fill around it.</p></div><div class="sh-pad"></div>`; };
+
+/* Add an event to tomorrow. The ratios staff it the moment it is saved. */
+const fnDraft = d => ({ id: 'draft', n: d.n, group: d.group, room: d.room, floor: ST_ROOMS[d.room], s: d.s, e: d.s + d.len, g: d.g, style: d.style, bar: d.bar ? 1 : 0, action: d.action ? 1 : 0 });
+const fnOk = d => !!d.n.trim() && d.g >= 1 && d.g <= 600 && d.s + d.len <= 1440;
+SHEETS.staffEvent = () => { const d = ui.sheet, need = stNeed(fnDraft(d)), chips = (k, opts) => `<div class="chips">${opts.map(([v, l]) => `<button class="chip" data-a="fnSet" data-k="${k}" data-v="${v}" aria-pressed="${String(d[k]) === String(v)}">${l}</button>`).join('')}</div>`;
+  const step = (k, label, val, lo, hi) => `<div class="setrow"><div><b>${label}</b><span>${val}</span></div><div class="stepper"><button class="ib" data-a="fnSet" data-k="${k}" data-d="-1" aria-label="${label}: less" ${lo ? 'disabled' : ''}>${I.minus}</button><button class="ib" data-a="fnSet" data-k="${k}" data-d="1" aria-label="${label}: more" ${hi ? 'disabled' : ''}>${I.plus}</button></div></div>`;
+  return sheetHead('Add an event', 'For tomorrow. The ratios staff it as soon as it is saved.', 'Event order') + `
+  <div class="sh-b"><input class="field" data-in="fnName" data-focus="fnName" placeholder="Event name" value="${esc(d.n)}" autocomplete="off" maxlength="40">
+    <input class="field" style="margin-top:8px" data-in="fnGroup" data-focus="fnGroup" placeholder="Group or host" value="${esc(d.group)}" autocomplete="off" maxlength="40">
+    <div class="sec-l"><span class="eyebrow">Service</span></div>${chips('style', Object.entries(ST_STYLE))}
+    <div class="chips" style="margin-top:8px"><button class="chip" data-a="fnSet" data-k="bar" data-v="t" aria-pressed="${!!d.bar}">With a bar</button><button class="chip" data-a="fnSet" data-k="action" data-v="t" aria-pressed="${!!d.action}">Action stations</button></div>
+    <div class="sec-l"><span class="eyebrow">Room</span></div>${chips('room', Object.keys(ST_ROOMS).map(r => [r, `${r} · Level ${ST_ROOMS[r]}`]))}
+    ${step('s', 'Starts', hm(d.s), d.s <= 360, d.s + d.len >= 1440)}${step('len', 'Runs', `${stH(d.len / 60)}, to ${hm(d.s + d.len)}`, d.len <= 30, d.len >= 480 || d.s + d.len >= 1440)}
+    <div class="setrow"><div><b>Guests</b><span>The guarantee</span></div><input class="field" style="width:89px;text-align:right" data-in="fnGuests" data-focus="fnGuests" inputmode="numeric" value="${d.g || ''}" maxlength="3" aria-label="Guests"></div>
+    <p class="small" id="fn-need" style="margin-top:13px">${d.g >= 1 ? 'The ratios ask for ' + ST_EVENT_ROLES.filter(r => need[r]).map(r => `${need[r]} ${r.toLowerCase()}${need[r] > 1 ? 's' : ''}`).join(', ') + '.' : 'Enter the guest count to see the crew.'}</p></div>
+  <div class="sh-f"><button class="btn primary grow" data-a="fnSave" ${fnOk(d) ? '' : 'disabled'}>Add to tomorrow</button></div>`; };
+
+/* Add a person to the pool. The form has the safe fields and no others. */
+const ppName = d => { const f = d.first.replace(/[^A-Za-z]/g, ''), l = d.last.replace(/[^A-Za-z]/g, ''); return f.length >= 2 && l.length === 1 ? `${f[0].toUpperCase()}${f.slice(1).toLowerCase()} ${l.toUpperCase()}.` : ''; };
+const ppOk = d => !!ppName(d) && d.roles.length > 0;
+SHEETS.staffPerson = () => { const d = ui.sheet;
+  return sheetHead('Add a person', 'First name and last initial. Roles, proficiency and availability. Nothing else is kept.', 'Staffing pool') + `
+  <div class="sh-b"><div style="display:flex;gap:8px"><input class="field" style="flex:1" data-in="ppFirst" data-focus="ppFirst" placeholder="First name" value="${esc(d.first)}" autocomplete="off" maxlength="20"><input class="field" style="width:89px" data-in="ppLast" data-focus="ppLast" placeholder="Initial" value="${esc(d.last)}" autocomplete="off" maxlength="1" aria-label="Last initial"></div>
+    <div class="sec-l"><span class="eyebrow">Roles</span></div><div class="chips">${ST_ROLES.map(r => `<button class="chip" data-a="ppSet" data-k="roles" data-v="${r}" aria-pressed="${d.roles.includes(r)}">${r}</button>`).join('')}</div>
+    <div class="sec-l"><span class="eyebrow">Proficiency</span></div><div class="chips">${['Training', 'Proficient', 'Lead'].map(v => `<button class="chip" data-a="ppSet" data-k="prof" data-v="${v}" aria-pressed="${d.prof === v}">${v}</button>`).join('')}</div>
+    <div class="sec-l"><span class="eyebrow">Availability</span></div><div class="chips">${[['AM', 'AM'], ['PM', 'PM'], ['Both', 'AM or PM']].map(([v, l]) => `<button class="chip" data-a="ppSet" data-k="avail" data-v="${v}" aria-pressed="${d.avail === v}">${l}</button>`).join('')}</div>
+    <p class="small" style="margin-top:13px">Training is a stage. It never stops someone working a room alone.</p></div>
+  <div class="sh-f"><button class="btn primary grow" data-a="ppSave" ${ppOk(d) ? '' : 'disabled'}>Add to the pool</button></div>`; };

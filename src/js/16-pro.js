@@ -18,19 +18,25 @@ function chState(id) {
   return id === 'welcome' ? 'TABLESIDE Services Group' : id === 'intro' ? 'What is set, and what is wired'
     : id === 'op' ? OP_TYPES.find(o => o[0] === S.pro.opType)[1]
     : id === 'people' ? `${plural(c.seat, 'seat')} · ${plural(c.lead, 'lead')} · ${plural(c.associate, 'associate')}`
-    : id === 'staffing' ? (o => `${ST_POOL.filter(p => p.home === 'house').length} in the pool · ${o ? o + ' open tomorrow' : 'tomorrow is filled'}`)(sum(staffPlan().openings, x => x.n))
+    : id === 'staffing' ? (o => `${stPool().filter(p => p.home === 'house').length} in the pool · ${o ? o + ' open tomorrow' : 'tomorrow is filled'}`)(sum(staffPlan().openings, x => x.n))
     : id === 'vendors' ? plural(S.pro.vendors.length, 'vendor')
     : id === 'service' ? `${plural(SERVICE_TYPES.length, 'service type')} · ${LIVE_SVC.filter(s => roomsRunning(s).length).length} running`
     : S.pro.payroll ? 'Connected' : 'Reads the floor · no provider connected';
 }
 
-SCREENS.pro = () => page(`<div class="scroll" data-scroll="main">
-    ${head('TABLESIDE Services Group', 'TABLESIDE PRO', { asof: false, sub: pill(LEVELS[levelOf(S.user)]) + `<span class="asof">${esc(VENUE.name)}</span>` })}
-    <p class="note">Where the house is set. What is set here is what the floor runs on.</p>
+// The front door has three permanent tabs beside the chapters: what the house knows, who owns it, and what is happening now.
+// A tab shows when its body exists: PRO_HOME.files, PRO_HOME.org and PRO_HOME.now are in 21-master.js.
+const PRO_HOME = {}, PRO_TABS = [['chapters', 'Chapters'], ['files', 'Master files'], ['org', 'Organization'], ['now', 'Dashboard']];
+PRO_HOME.chapters = () => `<p class="note" style="margin-top:13px">Where the house is set. What is set here is what the floor runs on.</p>
     <div class="gh"><span class="eyebrow">Chapters</span><b>${CHAPTERS.length}</b></div>
-    <div class="list">${CHAPTERS.map(([id, n], i) => `<button data-a="proCh" data-c="${id}"><span class="rk">${i + 1}</span><span class="lb"><b>${n}</b><span>${chState(id)}</span></span>${I.chev}</button>`).join('')}</div>
+    <div class="list">${CHAPTERS.map(([id, n], i) => `<button data-a="proCh" data-c="${id}"><span class="rk">${i + 1}</span><span class="lb"><b>${n}</b><span>${chState(id)}</span></span>${I.chev}</button>`).join('')}</div>`;
+SCREENS.pro = () => { const tab = PRO_HOME[ui.proTab] ? ui.proTab : 'chapters';
+  return page(`<div class="scroll" data-scroll="main">
+    ${head('TABLESIDE Services Group', 'TABLESIDE PRO', { asof: false, sub: pill(LEVELS[levelOf(S.user)]) + `<span class="asof">${esc(VENUE.name)}</span>` })}
+    <div class="hs cats" data-scroll="protabs" style="margin-top:0">${PRO_TABS.filter(([k]) => PRO_HOME[k]).map(([k, l]) => `<button data-a="proTab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
+    ${PRO_HOME[tab]()}
     <div class="foot">${powered()}</div>
-  </div>`, { back: ['House', 'osOpen'] });
+  </div>`, { back: ['House', 'osOpen'] }); };
 
 const stRow = (n, small, right, act = '') => `<div class="st"><span class="sn">${n}${small ? `<small>${small}</small>` : ''}</span><span class="sr">${right}</span>${act}</div>`;
 function serviceDetail(T) {
