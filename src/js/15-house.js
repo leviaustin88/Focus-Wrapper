@@ -64,7 +64,13 @@ SHEETS.you = () => {
     ${f('Tables', `<span>${open.length} open · ${plural(sum(open, c => c.guests), 'guest')}</span>`)}
     ${f('Closed', `<span>${plural(closed.length, 'check')}</span>`)}
     ${f('Gratuity', closed.length ? `<span class="mono">${money(sum(closed, c => totals(c).tips))}</span>${tag('OBSERVED')}` : `<span class="blank">None yet</span>`)}
-  </div></div>
+  </div>
+  ${(() => { const plan = staffPlan(), asked = k => (S.pro.asks || []).some(x => x.key === k && x.who === S.user), yours = (S.pro.pins || []).filter(x => x.pid === 'u:' + S.user && plan.kept.has(x.key + '|' + x.pid));
+    return `<div class="gh"><span class="eyebrow">Open shifts</span><b>tomorrow · ${plan.tot.open} open</b></div>
+    ${plan.openings.map(o => stRow(o.role, `${o.what}<br>${o.when}`, '', asked(o.key) ? `<button class="btn sm" data-a="shiftWithdraw" data-k="${o.key}">Asked · withdraw</button>` : `<button class="btn sm" data-a="shiftAsk" data-k="${o.key}">Pick up</button>`)).join('') || `<p class="small" style="margin-top:13px">Every shift tomorrow is filled.</p>`}
+    ${yours.map(x => { const w = stWhere(plan, x.key); return stRow(w.role + pill('Yours', 'sage'), `${w.what}<br>${w.when}`, '', `<button class="btn sm" data-a="shiftWithdraw" data-k="${x.key}">Give back</button>`); }).join('')}
+    <p class="small" style="margin-top:8px">A manager approves a pick-up before it is yours.</p>`; })()}
+  </div>
   <div class="sh-f"><button class="btn grow" data-a="settingsOpen">Your settings</button><button class="btn" data-a="signout">Sign out</button></div>`;
 };
 

@@ -8,7 +8,7 @@ let ui = {
   gq: '', guestPid: null, guestFrom: null,
   checkId: null, seat: 1, course: 'auto', cat: 'zero', searching: false, q: '', checkView: 'course', checksTab: 'open',
   nr: null, pay: null, ticketTs: null,
-  ledgerGroup: 'all', ledgerOpen: null, verify: null, osFrom: null, proCh: 'welcome', proSvc: null, stTab: 'schedule', preDay: 'today', preFrom: 'os',
+  ledgerGroup: 'all', ledgerOpen: null, verify: null, osFrom: null, proCh: 'welcome', proSvc: null, stTab: 'schedule', fold: {}, preDay: 'today', preFrom: 'os',
   sheet: null, toast: null,
 };
 const resetScroll = new Set();
@@ -80,6 +80,10 @@ const head = (eyebrow, title, o = {}) => `<header class="head"><p class="eyebrow
   <div class="sub">${o.asof === false ? '' : `<span class="asof">As of ${fmtAsOf(now())}</span>`}${o.sub || ''}</div></header>`;
 SCREENS.main = () => TABS[ui.tab]();
 
+/* A section that opens and closes. The header carries the totals, so a closed list still reads. */
+const foldOpen = (k, def) => (ui.fold && k in ui.fold) ? ui.fold[k] : !!def;
+const fold = (k, eyebrow, right, body, o = {}) => { const open = foldOpen(k, o.def);
+  return `<div class="fold${open ? ' open' : ''}"><button class="foldh" data-a="fold" data-k="${k}" data-def="${o.def ? 1 : 0}" aria-expanded="${open}"><span class="fh-l"><span class="eyebrow">${eyebrow}</span>${o.sub ? `<span class="fh-s">${o.sub}</span>` : ''}</span><span class="fh-r">${right}</span>${I.chev}</button>${open ? `<div class="foldb">${body}</div>` : ''}</div>`; };
 const sheetHead = (title, sub, eyebrow) => `<div class="sh-h"><div>${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ''}<h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div><button class="ib" data-a="closeSheet" aria-label="Close">${I.x}</button></div>`;
 
 function toast(msg, act, label, attrs = '') {

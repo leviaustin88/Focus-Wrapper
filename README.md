@@ -55,11 +55,11 @@ A chapter of TABLESIDE PRO, in five tabs. Every person in it is made up.
 
 | Tab | Holds |
 |---|---|
-| Schedule | A sample day of seven events, staffed by the engine below, with shifts, runners and stewards |
+| Schedule | A sample day of seven events as closed sections with their totals on top: assignments planned, people, paid hours, and for payroll seats sales, floor labor and labor per sales dollar |
 | Pool | Who can be scheduled: roles, proficiency, availability, preferred locations, experiences |
-| Matrix | The house ratios with the industry range beside each, time on the floor by role, and how the schedule thinks |
+| Matrix | The house ratios with the industry range, the 2015 banquet model and the F&BBA numbers beside each, time on the floor by role, and how the schedule thinks |
 | Network | People shared between houses, used only when the house cannot fill a role |
-| Openings | What the schedule could not fill, and standing openings |
+| Openings | What the schedule could not fill, who asked to pick it up, and standing openings |
 
 The schedule follows a catering office's rules, not a solver's:
 
@@ -72,6 +72,28 @@ The schedule follows a catering office's rules, not a solver's:
 7. Training is shown. It never blocks an assignment.
 
 A manager, GM or admin seat can mark someone off; the schedule refills and any gap appears under Openings.
+
+### Three ways a shift is filled
+
+In this order. The first two are pins the engine works around.
+
+1. **By hand.** A manager, GM or admin seat taps Place on an open slot. Only people whose placement closes the gap without opening another are offered, with any overtime it would mean. Time added by hand is the manager's call and does not cost the person the rest of their day.
+2. **Picked up.** Every team member sees tomorrow's open shifts on their own page (the pearl key) and can ask for one. A manager approves or declines. An approved shift can be given back.
+3. **From the ratios.** Everything left is filled by the engine. Return to the ratios clears hand placements and keeps picked-up shifts.
+
+Each step is an event: `shift.requested`, `shift.assigned`, `shift.declined`, `shift.released`. A ledger entry carries ids, never a name.
+
+### Folding and totals
+
+Every section in Schedule, Pool and Matrix opens and closes, and its header carries the total, so a closed list still reads: `14 of 14 planned`, `3 of 4 · 1 open`, `24 people`. Open all and Close all sit above the list.
+
+- **An event** carries the hours spent on it. **The day** pays whole shifts (8 paid hours each, plus any overrun).
+- **Money** is shown to payroll seats only (admin, GM) and uses made-up prices and hourly rates. A manager seat sees hours.
+- The kitchen, rentals and overhead are not in the labor numbers.
+
+### The 2015 banquet model
+
+The operator's catering profitability workbook staffs each function type from one table: guests per person on the floor, hours to set and clear, hours of function. Thirteen function types are carried into the Matrix as reference, with no wages. Coffee service, which the house ratios do not cover, runs on the model (1 per 50, adjustable 30 to 50). The model's profit solver (revenue, cost of sales, labor by department, service charge split, profitability goal and the room rental needed to reach it) is not built.
 
 ### The ratios
 
@@ -92,7 +114,7 @@ The house numbers are the operator's own. The range is the industry baseline. A 
 - **Service staff** means the servers and catering attendants on an event. Every event has at least one captain; a crew past the ratio gets another. A captain holding several events at once is held to the same span.
 - **Runners and stewards** are counted per shift from the busiest moment of that shift: service staff on the floor at once for runners, guests in the building at once for stewards.
 - **The kitchen is not scheduled here.** Action stations and their chefs show on the event as an ask. Cooks appear in the matrix as the industry range only (plated 1 per 25 to 40, buffet 1 per 40 to 75).
-- **Still drafts:** one catering attendant per 30 guests for meeting service and per 100 at a reception, one busser per 30 plated and per 50 at a reception. They are labeled as drafts in the matrix.
+- **Not in the house ratios:** one busser per 30 plated follows the F&BBA standard. One catering attendant per 100 and one busser per 50 at a reception are drafts, and are labeled as drafts in the matrix.
 
 **A staff record holds** a first name, a last initial, roles, proficiency, availability, preferred locations, experiences and a non-sensitive note. Nothing else. No ids, dates of birth, payroll, discipline, client or access details. Keep it that way if real people are ever entered, and verify retention, encryption, authentication and role permissions for whatever holds them first.
 
@@ -194,7 +216,7 @@ Types are `object.verb`, past tense.
 - **Place:** `place.registered`, `place.visited`
 - **Commerce:** `payment.recorded`
 - **Correction:** `event.reversed`
-- **House, proposed by this app:** `standard.changed`, `service.assigned`, `seat.assigned`, `preshift.approved`, `ratio.changed`
+- **House, proposed by this app:** `standard.changed`, `service.assigned`, `seat.assigned`, `preshift.approved`, `ratio.changed`, `shift.requested`, `shift.assigned`, `shift.declined`, `shift.released`
 - **Service, proposed by this app:** `step.completed`, `promise.made`, `promise.kept`, `quiet.requested`, `quiet.ended`
 - **Hospitality, proposed by this app:** `reservation.booked`, `reservation.confirmed`, `reservation.cancelled`, `reservation.missed`, `waitlist.joined`, `waitlist.notified`, `waitlist.left`, `order.sent`, `check.closed`
 
@@ -215,7 +237,7 @@ Types are `object.verb`, past tense.
 - **Reading a list is not logged.** Only opening a record, or resolving a QUID, writes the access log.
 - **Three windows come from the card; the rest are a first draft.** A GM or admin seat changes them in TABLESIDE PRO. Step names and wording are not editable in the app.
 - **Seven service types are drafts.** They are in the library to be corrected by operators, and do not run live because the app has no meeting rooms, event orders or counters yet.
-- **The staffing ratios are the operator's; four numbers and the sample program are drafts.** Buffets and meeting rooms are staffed by catering attendants, not servers, because the attendant is the role that holds a room. Where the operator gave a span (captain 4 to 5, steward 75 to 100) the house number is the leaner end. Meeting service, bussers and the reception attendant have no house ratio yet. The pool and the sample program are not editable in the app.
+- **The staffing ratios are the operator's; four numbers and the sample program are drafts.** Buffets and meeting rooms are staffed by catering attendants, not servers, because the attendant is the role that holds a room. Where the operator gave a span (captain 4 to 5, steward 75 to 100) the house number is the leaner end. Bussers and the reception attendant have no house ratio yet. The pool and the sample program are not editable in the app.
 - **System names on the cards were left generic** (point of sale, dietary notes), since the sample house is not a real one.
 - **A promise outranks a quiet hold.** If a guest asked for something, it is still owed during the quiet.
 - **The pace chart uses one series color** with a labeled limit line. Bars over the limit change color and carry their count, so the state is never color alone.
@@ -224,7 +246,7 @@ Types are `object.verb`, past tense.
 
 Both need Playwright and a built `index.html`.
 
-- `node tests/walkthrough.js` is a scripted click-through of both roles with 529 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, the staffing rules, all eight styles, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
+- `node tests/walkthrough.js` is a scripted click-through of both roles with 588 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, the staffing rules, all eight styles, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
 - `node tests/stress.js` is a random-tap run of 4,800 actions across four roles, auditing the chain, the ledger for personal data, the step and table states, and the frame for overflow.
 
 ## Working on it

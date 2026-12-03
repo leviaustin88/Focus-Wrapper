@@ -345,6 +345,57 @@ Object.assign(A, {
     save(); ui.sheet = null; render(); toast(`${esc(firstName(STAFF[d.id].name))} now holds: ${LEVELS[d.v]}.`);
   },
   stTab(d) { ui.stTab = d.v; resetScroll.add('main'); render(); },
+  fold(d) { ui.fold = ui.fold || {}; ui.fold[d.k] = !foldOpen(d.k, d.def === '1'); render(); },
+  foldAll(d) { ui.fold = ui.fold || {}; d.keys.split(',').forEach(k => { ui.fold[k] = d.v === '1'; }); render(); },
+  /* three ways a shift is filled: by hand, picked up and approved, or by the ratios */
+  staffPlaceOpen(d) { if (!can('staff')) return; ui.sheet = { type: 'staffPlace', key: d.k, k: d.k }; render(); },
+  staffPlace(d) {
+    if (!can('staff') || !stP(d.id)) return;
+    if (!stPlaceable(staffPlan(), d.k, d.id)) { ui.sheet = null; render(); return toast('That placement does not close a gap.'); }
+    S.pro.pins = (S.pro.pins || []).filter(x => !(x.key === d.k && x.pid === d.id)); S.pro.pins.push({ key: d.k, pid: d.id, via: 'hand' });
+    emit('shift.assigned', { actor: me().pid, place: VENUE.place, payload: { opening: d.k, role: stKey(d.k)[1], person: d.id, via: 'hand' } });
+    save(); ui.sheet = null; render(); toast(`${esc(stP(d.id).n)} is placed.`);
+  },
+  staffRelease(d) {
+    if (!can('staff')) return; const had = (S.pro.pins || []).find(x => x.key === d.k && x.pid === d.id); if (!had) return;
+    S.pro.pins = S.pro.pins.filter(x => x !== had);
+    emit('shift.released', { actor: me().pid, place: VENUE.place, payload: { opening: d.k, role: stKey(d.k)[1], person: d.id.startsWith('u:') ? STAFF[d.id.slice(2)].pid : d.id, by: 'manager' } });
+    save(); render(); toast('Released. The ratios fill it if someone is free.');
+  },
+  staffAuto() {
+    if (!can('staff')) return; const n = (S.pro.pins || []).filter(x => x.via === 'hand').length; if (!n) return;
+    S.pro.pins = S.pro.pins.filter(x => x.via !== 'hand');
+    emit('shift.released', { actor: me().pid, place: VENUE.place, payload: { returned_to: 'ratios', placements: n, by: 'manager' } });
+    save(); render(); toast('Back on the ratios. Picked-up shifts stand.');
+  },
+  shiftAsk(d) {
+    const o = staffPlan().openings.find(x => x.key === d.k); if (!o) return toast('That shift is no longer open.');
+    S.pro.asks = S.pro.asks || []; if (S.pro.asks.some(x => x.key === d.k && x.who === S.user)) return;
+    if (!stCanPlace(d.k, 'u:' + S.user)) return toast('You hold a shift that overlaps this one.');
+    S.pro.asks.push({ key: d.k, who: S.user, at: now() });
+    emit('shift.requested', { actor: me().pid, place: VENUE.place, payload: { opening: d.k, role: o.role } });
+    save(); render(); toast('Asked. A manager approves it.');
+  },
+  shiftWithdraw(d) {
+    const ask = (S.pro.asks || []).find(x => x.key === d.k && x.who === S.user), pin = (S.pro.pins || []).find(x => x.key === d.k && x.pid === 'u:' + S.user); if (!ask && !pin) return;
+    if (ask) S.pro.asks = S.pro.asks.filter(x => x !== ask); if (pin) S.pro.pins = S.pro.pins.filter(x => x !== pin);
+    emit('shift.released', { actor: me().pid, place: VENUE.place, payload: { opening: d.k, role: stKey(d.k)[1], person: me().pid, by: 'person' } });
+    save(); render(); toast(pin ? 'Given back. It is open again.' : 'Withdrawn.');
+  },
+  shiftApprove(d) {
+    if (!can('staff') || !STAFF[d.id]) return; const ask = (S.pro.asks || []).find(x => x.key === d.k && x.who === d.id); if (!ask) return;
+    S.pro.asks = S.pro.asks.filter(x => x !== ask);
+    if (!staffPlan().openings.some(o => o.key === d.k) || !stCanPlace(d.k, 'u:' + d.id)) { save(); render(); return toast('That shift is no longer open.'); }
+    S.pro.pins = S.pro.pins || []; S.pro.pins.push({ key: d.k, pid: 'u:' + d.id, via: 'pick' });
+    emit('shift.assigned', { actor: me().pid, place: VENUE.place, payload: { opening: d.k, role: stKey(d.k)[1], person: STAFF[d.id].pid, via: 'pick' } });
+    save(); render(); toast(`${esc(stU(d.id).n)} has the shift.`);
+  },
+  shiftDecline(d) {
+    if (!can('staff') || !STAFF[d.id]) return; const ask = (S.pro.asks || []).find(x => x.key === d.k && x.who === d.id); if (!ask) return;
+    S.pro.asks = S.pro.asks.filter(x => x !== ask);
+    emit('shift.declined', { actor: me().pid, place: VENUE.place, payload: { opening: d.k, role: stKey(d.k)[1], person: STAFF[d.id].pid } });
+    save(); render(); toast('Declined. It stays open.');
+  },
   ratioStep(d) {
     if (!can('staff')) return toast('A manager, GM or admin seat changes the staffing matrix.');
     const r = ST_RATIO[d.k]; if (!r || !r.step) return;

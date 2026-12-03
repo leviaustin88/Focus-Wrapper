@@ -123,6 +123,20 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .gh:first-child{margin-top:0}
 .gh b{font:400 11px/1 var(--mono);letter-spacing:.06em;color:var(--ink3);white-space:nowrap}
 .gh.amber .eyebrow{color:var(--amber-t)}
+.fold{border-bottom:1px solid var(--line)}
+.fold:first-of-type{border-top:1px solid var(--line);margin-top:13px}
+.foldh{display:flex;align-items:center;gap:13px;width:100%;min-height:55px;padding:8px 0}
+.foldh .fh-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.foldh .fh-s{font:400 13px/1.3 var(--sans);color:var(--ink3)}
+.foldh .fh-r{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.foldh .fh-r b{font:500 14px/1 var(--mono);color:var(--ink);white-space:nowrap}
+.foldh .fh-r small{font:400 11px/1 var(--mono);letter-spacing:.04em;color:var(--ink3);white-space:nowrap}
+.foldh .fh-r small.warn{color:var(--coral-t)}
+.foldh>svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;color:var(--ink3);transition:transform .2s}
+.fold.open>.foldh>svg{transform:rotate(90deg)}
+.foldb{padding:0 0 21px}
+.foldb>.kv .f:last-child,.foldb>.st:last-child,.foldb>.row:last-child,.foldb>.rule:last-child{border-bottom:0}
+.sh-b>button.row{width:100%}
 .row{display:flex;align-items:center;gap:13px;border-bottom:1px solid var(--line)}
 .row-main{flex:1;min-width:0;display:flex;gap:13px;padding:13px 0;align-items:flex-start;min-height:55px}
 .row .t{flex:none;width:47px;font:500 15px/1.3 var(--mono);color:var(--ink);padding-top:2px}
@@ -144,6 +158,7 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .figs b{font:300 34px/1 var(--serif);color:var(--ink);letter-spacing:-.01em;white-space:nowrap}
 .figs b small{font:400 13px/1 var(--sans);color:var(--ink3);letter-spacing:0;margin-left:3px}
 .figs .l{font-size:13px;color:var(--ink2)}
+.figs.money{gap:13px}.figs.money b{font-size:26px}
 .tabs{display:flex;gap:21px;border-bottom:1px solid var(--line)}
 .tabs button{position:relative;min-height:44px;padding:0;font:500 15px/1 var(--sans);color:var(--ink3);white-space:nowrap;flex:none}
 .tabs button[aria-pressed=true]{color:var(--ink)}
