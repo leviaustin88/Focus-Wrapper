@@ -342,7 +342,7 @@ Object.assign(A, {
     if (!can('seats') || !STAFF[d.id] || !LEVELS[d.v]) return;
     if (levelOf(d.id) === 'admin' && d.v !== 'admin' && !Object.keys(STAFF).some(id => id !== d.id && levelOf(id) === 'admin')) { ui.sheet = null; render(); return toast('The house keeps at least one admin seat.'); }
     S.pro.levels[d.id] = d.v; emit('seat.assigned', { actor: me().pid, place: VENUE.place, payload: { person: STAFF[d.id].pid, level: d.v } });
-    save(); ui.sheet = null; render(); toast(`${esc(firstName(STAFF[d.id].name))}: ${LEVELS[d.v].toLowerCase()}.`);
+    save(); ui.sheet = null; render(); toast(`${esc(firstName(STAFF[d.id].name))} now holds: ${LEVELS[d.v]}.`);
   },
   vendorOpen() { if (!can('vendors')) return; ui.sheet = { type: 'vendor', name: '', cat: VENDOR_CATS[0] }; render(); },
   vendorCat(d) { ui.sheet.cat = d.v; render(); },

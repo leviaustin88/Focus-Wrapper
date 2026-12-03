@@ -54,7 +54,7 @@ const PRO_BODY = {
     <div class="rule" style="margin-top:21px"><b>The floor holds the evening</b>TABLESIDE is what the team carries: the book, the floor, the steps, the check.</div>
     <div class="rule"><b>PRO sets the house</b>Every service type, its steps and its windows. The people and their seats. The room, approved before the doors open.</div>
     <div class="rule"><b>One standard, wired</b>Change a window here and every table’s clock follows. Nothing is retyped on the floor.</div>
-    <div class="rule"><b>Your seat</b>You hold the ${LEVELS[levelOf(S.user)].toLowerCase()}. A seat decides what you may change. It never widens what you may read about a guest.</div>
+    <div class="rule"><b>Your seat</b>You hold the ${LEVELS[levelOf(S.user)]}. A seat decides what you may change. It never widens what you may read about a guest.</div>
     <div class="foot">${powered()}</div>`,
   intro: () => { const f = (l, v, c) => `<div class="f"><span class="eyebrow">${l}</span><span class="v col"><span>${v}</span>${c ? `<button class="link" style="min-height:26px" data-a="${c[0]}" data-c="${c[1] || ''}">${c[2]}</button>` : ''}</span></div>`, [ps, pt] = preState(todayKey());
     return `${head('Chapter 2 · Intro', 'Setting the table', { asof: false })}
