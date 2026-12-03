@@ -4,6 +4,8 @@
    ========================================================================== */
 const CHAPTERS = [['welcome', 'Welcome'], ['intro', 'Setting the table'], ['op', 'Operation type'], ['people', 'Seats, team, associates'], ['staffing', 'Staffing'], ['vendors', 'Vendors'], ['service', 'Service'], ['payroll', 'Payroll and hospitality services']];
 const CH_SHORT = { welcome: 'Welcome', intro: 'Setting', op: 'Operation', people: 'People', staffing: 'Staffing', vendors: 'Vendors', service: 'Service', payroll: 'Payroll' };
+// A module may add a chapter from its own file: CHAPTERS.splice(i, 0, [id, name]); CH_SHORT[id] = short; CH_STATE[id] = () => 'one line'; PRO_BODY[id] = () => html.
+const CH_STATE = {}, chNo = id => CHAPTERS.findIndex(c => c[0] === id) + 1;
 const seatsCount = () => { const c = { seat: 0, lead: 0, associate: 0 }; Object.keys(STAFF).forEach(id => { const l = levelOf(id); c[l === 'lead' ? 'lead' : l === 'associate' ? 'associate' : 'seat']++; }); return c; };
 const roomsRunning = svc => ROOM_LIST.filter(r => svcOfRoom(r.id) === svc).map(r => r.name);
 function preState(key) {
@@ -12,6 +14,7 @@ function preState(key) {
 }
 function chState(id) {
   const c = seatsCount();
+  if (CH_STATE[id]) return CH_STATE[id]();
   return id === 'welcome' ? 'TABLESIDE Services Group' : id === 'intro' ? 'What is set, and what is wired'
     : id === 'op' ? OP_TYPES.find(o => o[0] === S.pro.opType)[1]
     : id === 'people' ? `${plural(c.seat, 'seat')} · ${plural(c.lead, 'lead')} · ${plural(c.associate, 'associate')}`
@@ -88,18 +91,18 @@ const PRO_BODY = {
     <div class="gh"><span class="eyebrow">What a seat may do</span><b>${ed ? 'you assign seats' : 'an admin seat assigns seats'}</b></div>
     ${CAN_LABEL.map(([k, l]) => stRow(l, '', CAN[k].map(x => LEVELS[x].replace(' seat', '')).join(', '))).join('')}
     <p class="small" style="margin-top:13px">Anyone on the team may confirm a pre-shift line and mark a step done. A seat never widens what a person may read about a guest.</p>`; },
-  vendors: () => `${head('Chapter 6', 'Vendors', { asof: false })}
+  vendors: () => `${head(`Chapter ${chNo('vendors')}`, 'Vendors', { asof: false })}
     <p class="body2">Who supplies the house, when they deliver, and when the order closes. Records only: ordering is not connected.</p>
     <div class="gh"><span class="eyebrow">Vendors</span><b>${S.pro.vendors.length}</b></div>
     ${S.pro.vendors.map(v => `<div class="row"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(v.name)}</span><span class="meta">${esc(v.cat)}${v.days ? ' · delivers ' + esc(v.days) : ''}</span><span class="flags">${v.cutoff ? pill('Order by ' + esc(v.cutoff)) : `<span class="blank">Cutoff not recorded</span>`}</span></span></div></div>`).join('')}
     ${can('vendors') ? `<div class="links"><button class="link" data-a="vendorOpen">Add a vendor</button></div>` : `<p class="small" style="margin-top:13px">A GM or admin seat adds vendors.</p>`}`,
-  service: () => `${head('Chapter 7', 'Service', { asof: false })}
+  service: () => `${head(`Chapter ${chNo('service')}`, 'Service', { asof: false })}
     <p class="body2">Every service type the house can run, each with its steps, its pre-shift and its numbers. Table service runs live on the floor.</p>
     <div class="gh"><span class="eyebrow">Service types</span><b>${SERVICE_TYPES.length}</b></div>
     <div class="list">${SERVICE_TYPES.map(T => { const rooms = roomsRunning(T.id); return `<button data-a="proSvc" data-s="${T.id}"><span class="lb"><b>${T.n}</b><span>${T.where}</span><span class="flags" style="margin-top:3px">${rooms.length ? pill('Running in ' + rooms.join(', '), 'sage') : pill(T.beats ? 'Ready to run' : 'In the library', 'dashed')}${pill(T.card ? 'From your card' : 'Draft', T.card ? '' : 'dashed')}</span></span>${I.chev}</button>`; }).join('')}</div>
     <div class="links"><button class="link" data-a="preshiftOpen">Tonight’s pre-shift</button></div>`,
   payroll: () => { const rows = payrollRows(), money$ = can('payroll');
-    return `${head('Chapter 8', 'Payroll and hospitality services', { sub: tag('OBSERVED') })}
+    return `${head(`Chapter ${chNo('payroll')}`, 'Payroll and hospitality services', { sub: tag('OBSERVED') })}
     <p class="body2">Payroll starts from what the floor already records: who signed in, when, what they served, and the gratuity on their closed checks.</p>
     <div class="gh"><span class="eyebrow">Tonight, by person</span><b>${money$ ? money(sum(rows, r => r.tips)) + ' gratuity' : 'hours and covers'}</b></div>
     ${rows.map(r => `<div class="row"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(r.name)}</span><span class="meta">${r.start ? `Signed in ${fmtTime(r.start)} · ${r.hours.toFixed(1)} hours` : `<span class="blank">No sign-in recorded today</span>`}</span></span>

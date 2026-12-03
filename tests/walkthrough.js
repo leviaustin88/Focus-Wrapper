@@ -124,7 +124,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   await tap('[data-a=osOpen]');
   ok(await p.locator('[data-a=proOpen]').count() === 1 && await p.locator('[data-a=preshiftOpen]').count() === 1, 'a manager seat sees TABLESIDE PRO and pre-shift in the house');
   await tap('[data-a=proOpen]'); await voice('pro home');
-  ok(await p.locator('[data-a=proCh]').count() === 8 && await p.locator('.foot a.pwlink').count() === 1, 'eight chapters, Powered by LiQUID');
+  ok(await p.locator('[data-a=proCh]').count() === await ev(() => CHAPTERS.length) && await ev(() => CHAPTERS.length >= 8 && CHAPTERS.slice(0, 5).map(c => c[0]).join() === 'welcome,intro,op,people,staffing' && CHAPTERS[CHAPTERS.length - 1][0] === 'payroll') && await p.locator('.foot a.pwlink').count() === 1, 'the chapters in their order, Powered by LiQUID');
   for (const c of ['welcome', 'intro', 'op', 'people', 'staffing', 'vendors', 'service', 'payroll']) { await p.evaluate(c => A.proCh({ c }), c); await voice('chapter ' + c); }
   await p.evaluate(() => A.proCh({ c: 'welcome' }));
   ok(/Welcome to TABLESIDE Services Group/.test(await p.locator('h1').innerText()) && await p.getByText('Hospitality for Humanity').count() === 1, 'chapter one is the welcome');
@@ -344,6 +344,12 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   ok(await ev(() => S.user === 'sam' && ui.screen === 'main') && len === await ev(() => S.ledger.length), 'reload keeps the session and the ledger');
   await tap('[data-a=os]'); await tap('[data-a=resetDemo]'); await tap('[data-a=resetDemoGo]');
   ok(await p.evaluate(len => S.ledger.length < len && S.user === 'sam' && !S.guests.some(g => g.name === 'Test Person') && pref('pace') === 'chart', len), 'restart clears the night and keeps your settings');
+  /* modules bring their own checks: tests/parts/NN-name.js exports async ({ p, ok, tap, ev, voice, as }) => {}. Each starts from a fresh night. */
+  const fs = require('fs'), path = require('path'), parts = path.join(__dirname, 'parts');
+  for (const f of fs.existsSync(parts) ? fs.readdirSync(parts).filter(f => f.endsWith('.js')).sort() : []) {
+    await p.evaluate(() => localStorage.clear()); await p.reload();
+    await require(path.join(parts, f))({ p, ok, tap, ev, voice, as });
+  }
   console.log(`${n - fails}/${n} checks passed`, errs.length ? '\nPAGE ERRORS:\n' + [...new Set(errs)].join('\n') : '· no page errors');
   await b.close();
 })();

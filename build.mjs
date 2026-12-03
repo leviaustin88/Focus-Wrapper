@@ -29,8 +29,9 @@ const brand = {
 const brandJs = 'const BRAND = ' + JSON.stringify(Object.fromEntries(
   Object.entries(brand).map(([k, [mime, file]]) => [k, `data:${mime};base64,${b64(file)}`]))) + ';';
 
+// styles.css holds the system. A module may add its own sheet under src/css/, read in file-name order.
 // The low-light tokens are written once, for [data-look=pearl], and repeated here for the system setting.
-let css = read('styles.css');
+let css = read('styles.css') + '\n' + readdirSync(new URL('css/', src)).filter(f => f.endsWith('.css')).sort().map(f => read('css/' + f)).join('\n');
 const pearl = css.match(/:root\[data-look=pearl\]\{([^}]*)\}/);
 if (!pearl) throw new Error('low-light token block not found in styles.css');
 css += `\n@media (prefers-color-scheme:dark){:root:not([data-look]){${pearl[1]}}}`;
