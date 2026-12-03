@@ -153,7 +153,8 @@ Object.assign(A, {
   },
   pinDel() { ui.pin = ui.pin.slice(0, -1); ui.pinErr = false; render(); },
   signout() { if (S.user) emit('session.ended', { person: me().pid, payload: { kind: 'staff' } }); S.user = null; save(); ui.pin = ''; go('login'); },
-  resetDemo() { if (!confirm('Restart the demo night? Everything goes back to 7:07 PM.')) return; const u = S.user; S = seed(); S.user = u; save(); ui.day = null; ui.checkId = null; ui.verify = null; go('main'); toast('A fresh night. It is 7:07 PM.'); },
+  resetDemo() { ui.sheet = { type: 'confirmReset' }; render(); },
+  resetDemoGo() { const u = S.user; S = seed(); S.user = u; save(); ui.day = null; ui.checkId = null; ui.verify = null; go('main'); toast('A fresh night. It is 7:07 PM.'); },
 
   /* ----- navigation ----- */
   tab(d) { ui.tab = d.t; if (d.t === 'book') ui.tlInit = true; go('main'); },
@@ -503,8 +504,8 @@ Object.assign(A, {
   ledgerCopy() {
     const text = S.ledger.map(e => JSON.stringify(e)).join('\n');
     const done = () => toast(`${S.ledger.length} events copied as JSON Lines.`);
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => toast('Copy was blocked by the browser.'));
-    else toast('Copy is not available in this browser.');
+    try { navigator.clipboard.writeText(text).then(done, () => toast('Copy was blocked by the browser.')); }
+    catch (e) { toast('Copy is not available in this browser.'); }
   },
 });
 

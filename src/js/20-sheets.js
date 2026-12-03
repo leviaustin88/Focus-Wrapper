@@ -277,4 +277,5 @@ SHEETS.pickTable = () => {
     <button class="pick" data-a="resSetTable" data-t="" aria-pressed="${!r.table}"><span class="rk">—</span><span class="pb2"><b>Decide later</b><span>Keeps the booking without a table</span></span></button></div><div class="sh-pad"></div>`;
 };
 
-SHEETS.other = () => SHEETS.table();
+SHEETS.confirmReset = () => sheetHead('Restart the night?', 'Everything goes back to 7:07 PM: the book, the floor, the guest book and the ledger. Changes you made in this demo are cleared.') + `
+  <div class="sh-f" style="border-top:0"><button class="btn grow" data-a="closeSheet">Keep going</button><button class="btn primary grow" data-a="resetDemoGo">Restart</button></div>`;

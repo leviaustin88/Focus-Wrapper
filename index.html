@@ -2398,7 +2398,8 @@ SHEETS.pickTable = () => {
     <button class="pick" data-a="resSetTable" data-t="" aria-pressed="${!r.table}"><span class="rk">—</span><span class="pb2"><b>Decide later</b><span>Keeps the booking without a table</span></span></button></div><div class="sh-pad"></div>`;
 };
 
-SHEETS.other = () => SHEETS.table();
+SHEETS.confirmReset = () => sheetHead('Restart the night?', 'Everything goes back to 7:07 PM: the book, the floor, the guest book and the ledger. Changes you made in this demo are cleared.') + `
+  <div class="sh-f" style="border-top:0"><button class="btn grow" data-a="closeSheet">Keep going</button><button class="btn primary grow" data-a="resetDemoGo">Restart</button></div>`;
 
 /* ==========================================================================
    Domain operations (what changes and what the ledger records) and UI actions
@@ -2555,7 +2556,8 @@ Object.assign(A, {
   },
   pinDel() { ui.pin = ui.pin.slice(0, -1); ui.pinErr = false; render(); },
   signout() { if (S.user) emit('session.ended', { person: me().pid, payload: { kind: 'staff' } }); S.user = null; save(); ui.pin = ''; go('login'); },
-  resetDemo() { if (!confirm('Restart the demo night? Everything goes back to 7:07 PM.')) return; const u = S.user; S = seed(); S.user = u; save(); ui.day = null; ui.checkId = null; ui.verify = null; go('main'); toast('A fresh night. It is 7:07 PM.'); },
+  resetDemo() { ui.sheet = { type: 'confirmReset' }; render(); },
+  resetDemoGo() { const u = S.user; S = seed(); S.user = u; save(); ui.day = null; ui.checkId = null; ui.verify = null; go('main'); toast('A fresh night. It is 7:07 PM.'); },
 
   /* ----- navigation ----- */
   tab(d) { ui.tab = d.t; if (d.t === 'book') ui.tlInit = true; go('main'); },
@@ -2905,8 +2907,8 @@ Object.assign(A, {
   ledgerCopy() {
     const text = S.ledger.map(e => JSON.stringify(e)).join('\n');
     const done = () => toast(`${S.ledger.length} events copied as JSON Lines.`);
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => toast('Copy was blocked by the browser.'));
-    else toast('Copy is not available in this browser.');
+    try { navigator.clipboard.writeText(text).then(done, () => toast('Copy was blocked by the browser.')); }
+    catch (e) { toast('Copy is not available in this browser.'); }
   },
 });
 
