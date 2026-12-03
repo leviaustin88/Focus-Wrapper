@@ -2,8 +2,8 @@
    TABLESIDE PRO: where the house is set. Managed by the admin, GM and manager seats.
    What is set here is what the floor runs on: step windows, the service a room runs, pre-shift approval.
    ========================================================================== */
-const CHAPTERS = [['welcome', 'Welcome'], ['intro', 'Setting the table'], ['op', 'Operation type'], ['people', 'Seats, team, associates'], ['vendors', 'Vendors'], ['service', 'Service'], ['payroll', 'Payroll and hospitality services']];
-const CH_SHORT = { welcome: 'Welcome', intro: 'Setting', op: 'Operation', people: 'People', vendors: 'Vendors', service: 'Service', payroll: 'Payroll' };
+const CHAPTERS = [['welcome', 'Welcome'], ['intro', 'Setting the table'], ['op', 'Operation type'], ['people', 'Seats, team, associates'], ['staffing', 'Staffing'], ['vendors', 'Vendors'], ['service', 'Service'], ['payroll', 'Payroll and hospitality services']];
+const CH_SHORT = { welcome: 'Welcome', intro: 'Setting', op: 'Operation', people: 'People', staffing: 'Staffing', vendors: 'Vendors', service: 'Service', payroll: 'Payroll' };
 const seatsCount = () => { const c = { seat: 0, lead: 0, associate: 0 }; Object.keys(STAFF).forEach(id => { const l = levelOf(id); c[l === 'lead' ? 'lead' : l === 'associate' ? 'associate' : 'seat']++; }); return c; };
 const roomsRunning = svc => ROOM_LIST.filter(r => svcOfRoom(r.id) === svc).map(r => r.name);
 function preState(key) {
@@ -15,6 +15,7 @@ function chState(id) {
   return id === 'welcome' ? 'TABLESIDE Services Group' : id === 'intro' ? 'What is set, and what is wired'
     : id === 'op' ? OP_TYPES.find(o => o[0] === S.pro.opType)[1]
     : id === 'people' ? `${plural(c.seat, 'seat')} · ${plural(c.lead, 'lead')} · ${plural(c.associate, 'associate')}`
+    : id === 'staffing' ? (o => `${ST_POOL.filter(p => p.home === 'house').length} in the pool · ${o ? o + ' open tomorrow' : 'tomorrow is filled'}`)(sum(staffPlan().openings, x => x.n))
     : id === 'vendors' ? plural(S.pro.vendors.length, 'vendor')
     : id === 'service' ? `${plural(SERVICE_TYPES.length, 'service type')} · ${LIVE_SVC.filter(s => roomsRunning(s).length).length} running`
     : S.pro.payroll ? 'Connected' : 'Reads the floor · no provider connected';
@@ -58,8 +59,8 @@ const PRO_BODY = {
     <div class="foot">${powered()}</div>`,
   intro: () => { const f = (l, v, c) => `<div class="f"><span class="eyebrow">${l}</span><span class="v col"><span>${v}</span>${c ? `<button class="link" style="min-height:26px" data-a="${c[0]}" data-c="${c[1] || ''}">${c[2]}</button>` : ''}</span></div>`, [ps, pt] = preState(todayKey());
     return `${head('Chapter 2 · Intro', 'Setting the table', { asof: false })}
-    <p class="body2">Five things are set once, by the seats. The floor reads them every night.</p>
-    <div class="kv" style="margin-top:13px">${f('Operation', chState('op'), ['proCh', 'op', 'Operation type'])}${f('People', chState('people'), ['proCh', 'people', 'Seats, team, associates'])}${f('Vendors', chState('vendors'), ['proCh', 'vendors', 'Vendors'])}
+    <p class="body2">Six things are set by the seats. The floor reads them every night.</p>
+    <div class="kv" style="margin-top:13px">${f('Operation', chState('op'), ['proCh', 'op', 'Operation type'])}${f('People', chState('people'), ['proCh', 'people', 'Seats, team, associates'])}${f('Staffing', chState('staffing'), ['proCh', 'staffing', 'Staffing'])}${f('Vendors', chState('vendors'), ['proCh', 'vendors', 'Vendors'])}
       ${f('Service', chState('service'), ['proCh', 'service', 'Service'])}${f('Tonight', pill(ps, pt), ['preshiftOpen', '', 'Pre-shift'])}${f('Payroll', chState('payroll'), ['proCh', 'payroll', 'Payroll and hospitality services'])}</div>
     <div class="gh"><span class="eyebrow">What is wired</span><b>to the floor</b></div>
     <div class="rule"><b>Step windows</b>The minutes set under Service are the clocks on every table.</div>
@@ -87,18 +88,18 @@ const PRO_BODY = {
     <div class="gh"><span class="eyebrow">What a seat may do</span><b>${ed ? 'you assign seats' : 'an admin seat assigns seats'}</b></div>
     ${CAN_LABEL.map(([k, l]) => stRow(l, '', CAN[k].map(x => LEVELS[x].replace(' seat', '')).join(', '))).join('')}
     <p class="small" style="margin-top:13px">Anyone on the team may confirm a pre-shift line and mark a step done. A seat never widens what a person may read about a guest.</p>`; },
-  vendors: () => `${head('Chapter 5', 'Vendors', { asof: false })}
+  vendors: () => `${head('Chapter 6', 'Vendors', { asof: false })}
     <p class="body2">Who supplies the house, when they deliver, and when the order closes. Records only: ordering is not connected.</p>
     <div class="gh"><span class="eyebrow">Vendors</span><b>${S.pro.vendors.length}</b></div>
     ${S.pro.vendors.map(v => `<div class="row"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(v.name)}</span><span class="meta">${esc(v.cat)}${v.days ? ' · delivers ' + esc(v.days) : ''}</span><span class="flags">${v.cutoff ? pill('Order by ' + esc(v.cutoff)) : `<span class="blank">Cutoff not recorded</span>`}</span></span></div></div>`).join('')}
     ${can('vendors') ? `<div class="links"><button class="link" data-a="vendorOpen">Add a vendor</button></div>` : `<p class="small" style="margin-top:13px">A GM or admin seat adds vendors.</p>`}`,
-  service: () => `${head('Chapter 6', 'Service', { asof: false })}
+  service: () => `${head('Chapter 7', 'Service', { asof: false })}
     <p class="body2">Every service type the house can run, each with its steps, its pre-shift and its numbers. Table service runs live on the floor.</p>
     <div class="gh"><span class="eyebrow">Service types</span><b>${SERVICE_TYPES.length}</b></div>
     <div class="list">${SERVICE_TYPES.map(T => { const rooms = roomsRunning(T.id); return `<button data-a="proSvc" data-s="${T.id}"><span class="lb"><b>${T.n}</b><span>${T.where}</span><span class="flags" style="margin-top:3px">${rooms.length ? pill('Running in ' + rooms.join(', '), 'sage') : pill(T.beats ? 'Ready to run' : 'In the library', 'dashed')}${pill(T.card ? 'From your card' : 'Draft', T.card ? '' : 'dashed')}</span></span>${I.chev}</button>`; }).join('')}</div>
     <div class="links"><button class="link" data-a="preshiftOpen">Tonight’s pre-shift</button></div>`,
   payroll: () => { const rows = payrollRows(), money$ = can('payroll');
-    return `${head('Chapter 7', 'Payroll and hospitality services', { sub: tag('OBSERVED') })}
+    return `${head('Chapter 8', 'Payroll and hospitality services', { sub: tag('OBSERVED') })}
     <p class="body2">Payroll starts from what the floor already records: who signed in, when, what they served, and the gratuity on their closed checks.</p>
     <div class="gh"><span class="eyebrow">Tonight, by person</span><b>${money$ ? money(sum(rows, r => r.tips)) + ' gratuity' : 'hours and covers'}</b></div>
     ${rows.map(r => `<div class="row"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(r.name)}</span><span class="meta">${r.start ? `Signed in ${fmtTime(r.start)} · ${r.hours.toFixed(1)} hours` : `<span class="blank">No sign-in recorded today</span>`}</span></span>

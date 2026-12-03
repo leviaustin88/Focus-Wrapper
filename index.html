@@ -279,7 +279,7 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .pw-pearl{display:none}
 :root[data-look=pearl] .pw-day{display:none}
 :root[data-look=pearl] .pw-pearl{display:block}
-@media (prefers-color-scheme:dark){:root:not([data-look=day]) .pw-day{display:none}:root:not([data-look=day]) .pw-pearl{display:block}}
+@media (prefers-color-scheme:dark){:root:not([data-look]) .pw-day{display:none}:root:not([data-look]) .pw-pearl{display:block}}
 .foot{margin-top:55px;display:flex;flex-direction:column;align-items:center;gap:13px;text-align:center}
 .foot .lab{height:21px;width:auto}
 .foot .eyebrow{font-size:9.5px;color:var(--ink3)}
@@ -474,7 +474,17 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .gh .link.plain,.sec-l .link.plain{position:relative}
 .gh .link.plain::after,.sec-l .link.plain::after{content:'';position:absolute;inset:-9px 0}
 
-@media (prefers-color-scheme:dark){:root:not([data-look=day]){--flat:#0a0a0a;--bg:radial-gradient(900px 620px at 82% -8%,rgba(201,183,154,.09) 0,transparent 62%),radial-gradient(800px 560px at -8% 40%,rgba(174,140,242,.05) 0,transparent 60%),#0a0a0a;--ink:#ece7dd;--text:#ece7dd;--ink2:#c2bdb3;--ink3:#9a958d;--eyebrow:#9a958d;--line:rgba(201,196,186,.14);--line2:rgba(201,196,186,.3);--glass:rgba(28,28,27,.72);--glass-b:rgba(201,196,186,.14);--glass-sh:inset 0 1px 0 rgba(236,231,221,.05),0 14px 34px -20px rgba(0,0,0,.8);--raised:rgba(20,20,20,.96);--solid:#1c1c1c;--sec:rgba(28,28,27,.8);--sec-b:rgba(201,196,186,.2);--violet:#ae8cf2;--violet-anon:#8f7dc4;--action:linear-gradient(100deg,#c9b79a,#d6c7ad);--action-ink:#0a0a0a;--action-b:rgba(236,231,221,.3);--action-sh:inset 0 1px 0 rgba(255,255,255,.3),0 12px 26px -14px rgba(201,183,154,.5);--link:#c9b79a;--blue-ink:#c9b79a;--sage:#7fbf98;--sage-bg:rgba(79,154,110,.16);--sage-t:#9fd4b4;--amber:#d9a94e;--amber-bg:rgba(196,138,42,.16);--amber-t:#e3bd74;--coral:#e08a7a;--coral-bg:rgba(196,96,79,.18);--coral-t:#efa797;--signal:#8ea4ee;--signal-bg:rgba(79,111,216,.18);--signal-t:#a9baf3;--neutral-bg:#1c1c1b;--neutral-t:#9a958d;--dash:#4a4844;--pearl:radial-gradient(circle at 34% 30%,#fff 0 6%,#e9e4da 16%,#9d978c 44%,#3d3b37 72%,#161615 100%);--pearl-sh:0 5px 13px -5px rgba(0,0,0,.9),inset 0 0 0 1px rgba(236,231,221,.18);--leaf-sh:drop-shadow(0 2px 3px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(204,240,238,.45));--scrim:rgba(0,0,0,.6);--toast:#ece7dd;--toast-ink:#0a0a0a;--chart:#7f96ea;--chart-over:#d47362;--paper:rgba(28,28,27,.72);--serif:'Cormorant Garamond','Noto Serif Display',Georgia,serif;--disp:52px;color-scheme:dark}}
+/* ---------- more styles. Beyond: the AETHER Beyond palette. Mariana: from lilli-style.js. Nacre: the QUID Brand Kit film.
+   Papyrus: built on the AETHER Paper tokens. Chromium: a first reading, with no source yet. ---------- */
+:root[data-look=beyond]{--flat:#04030b;--bg:radial-gradient(900px 620px at 50% 112%,rgba(59,47,217,.4) 0,transparent 62%),radial-gradient(800px 560px at 84% -8%,rgba(122,92,255,.16) 0,transparent 60%),#04030b;--ink:#f4f1ff;--text:#f4f1ff;--ink2:#d6cef0;--ink3:rgba(214,206,240,.72);--eyebrow:#b9a6ff;--line:rgba(185,166,255,.18);--line2:rgba(185,166,255,.36);--glass:rgba(11,8,34,.72);--glass-b:rgba(185,166,255,.18);--glass-sh:inset 0 1px 0 rgba(244,241,255,.05),0 14px 34px -20px rgba(0,0,0,.8);--raised:rgba(11,8,34,.97);--solid:#0b0822;--sec:rgba(11,8,34,.82);--sec-b:rgba(185,166,255,.26);--violet:#b9a6ff;--violet-anon:#8f82c9;--action:linear-gradient(135deg,#ebe4ff,#b9a6ff 52%,#7a5cff);--action-ink:#04030b;--action-b:rgba(244,241,255,.35);--action-sh:0 12px 26px -12px rgba(122,92,255,.75);--link:#b9a6ff;--blue-ink:#7fe0c8;--neutral-bg:#141033;--neutral-t:rgba(214,206,240,.78);--dash:rgba(185,166,255,.32);--pearl:radial-gradient(circle at 34% 30%,#fff 0 9%,#f4efff 18%,#d8cff7 46%,#a99ee0 74%,#6f63b8 100%);--pearl-sh:0 0 21px rgba(127,224,200,.35),inset 0 0 0 1px rgba(255,255,255,.4);--scrim:rgba(4,3,11,.68);--toast:#f4f1ff;--toast-ink:#04030b;--paper:rgba(11,8,34,.72);--sage:#7fbf98;--sage-bg:rgba(79,154,110,.16);--sage-t:#9fd4b4;--amber:#d9a94e;--amber-bg:rgba(196,138,42,.16);--amber-t:#e3bd74;--coral:#e08a7a;--coral-bg:rgba(196,96,79,.18);--coral-t:#efa797;--signal:#8ea4ee;--signal-bg:rgba(79,111,216,.18);--signal-t:#a9baf3;--chart:#7f96ea;--chart-over:#d47362;--leaf-sh:drop-shadow(0 2px 3px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(204,240,238,.45));color-scheme:dark}
+:root[data-look=mariana]{--flat:#020a12;--bg:radial-gradient(900px 620px at 82% -8%,rgba(30,110,150,.32) 0,transparent 62%),radial-gradient(800px 560px at -8% 62%,rgba(4,40,70,.6) 0,transparent 60%),#020a12;--ink:#e6f4f7;--text:#e6f4f7;--ink2:#c8e6ec;--ink3:rgba(200,230,236,.62);--eyebrow:rgba(200,230,236,.72);--line:rgba(95,212,224,.16);--line2:rgba(95,212,224,.34);--glass:rgba(6,30,46,.72);--glass-b:rgba(95,212,224,.16);--glass-sh:inset 0 1px 0 rgba(230,244,247,.05),0 14px 34px -20px rgba(0,0,0,.8);--raised:rgba(4,20,29,.97);--solid:#04141d;--sec:rgba(7,31,46,.85);--sec-b:rgba(95,212,224,.26);--violet:#ae8cf2;--violet-anon:#8f7dc4;--action:linear-gradient(100deg,#5fd4e0,#8fe8d6);--action-ink:#020a12;--action-b:rgba(230,244,247,.3);--action-sh:0 12px 26px -12px rgba(95,212,224,.6);--link:#5fd4e0;--blue-ink:#8fe8d6;--neutral-bg:#071f2e;--neutral-t:rgba(200,230,236,.78);--dash:rgba(95,212,224,.32);--pearl:radial-gradient(circle at 34% 30%,#fff 0 8%,#d9f6f8 18%,#8fe8d6 46%,#2d9bb0 74%,#0a2c40 100%);--pearl-sh:0 0 21px rgba(95,212,224,.4),inset 0 0 0 1px rgba(255,255,255,.3);--scrim:rgba(2,10,18,.68);--toast:#e6f4f7;--toast-ink:#020a12;--paper:rgba(4,20,29,.72);--sage:#7fbf98;--sage-bg:rgba(79,154,110,.16);--sage-t:#9fd4b4;--amber:#d9a94e;--amber-bg:rgba(196,138,42,.16);--amber-t:#e3bd74;--coral:#e08a7a;--coral-bg:rgba(196,96,79,.18);--coral-t:#efa797;--signal:#8ea4ee;--signal-bg:rgba(79,111,216,.18);--signal-t:#a9baf3;--chart:#7f96ea;--chart-over:#d47362;--leaf-sh:drop-shadow(0 2px 3px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(204,240,238,.45));color-scheme:dark}
+:root[data-look=nacre]{--flat:#f7f7fb;--bg:radial-gradient(1000px 640px at 84% -8%,rgba(244,201,226,.6) 0,transparent 60%),radial-gradient(900px 620px at -10% 36%,rgba(191,235,214,.55) 0,transparent 60%),radial-gradient(900px 560px at 60% 106%,rgba(188,208,250,.65) 0,transparent 62%),#f7f7fb;--ink:#171a2b;--text:#171a2b;--ink2:#454a63;--ink3:#6d7289;--eyebrow:#3a3f58;--line:rgba(75,31,166,.14);--line2:rgba(75,31,166,.3);--violet:#4b1fa6;--violet-anon:#8a6fd0;--action:linear-gradient(100deg,#2a0e66,#4b1fa6 52%,#7a4fd0);--action-sh:inset 0 1px 0 rgba(255,255,255,.4),0 12px 26px -12px rgba(75,31,166,.7);--link:#4b1fa6;--blue-ink:#2f6b5e;--neutral-bg:#ecebf4;--neutral-t:#454a63;--pearl:radial-gradient(circle at 34% 30%,#fff 0 10%,#f4c9e2 34%,#bfebd6 58%,#bcd0fa 82%,#8e9fd6 100%);--pearl-sh:0 5px 13px -5px rgba(75,31,166,.45),inset 0 0 0 1px rgba(255,255,255,.6);--scrim:rgba(23,26,43,.3);--toast:#171a2b}
+:root[data-look=papyrus]{--flat:#f0e9d6;--bg:radial-gradient(1000px 640px at 84% -8%,rgba(246,226,192,.8) 0,transparent 60%),radial-gradient(900px 600px at -10% 40%,rgba(160,127,44,.12) 0,transparent 60%),#f0e9d6;--ink:#241c14;--text:#241c14;--ink2:#4d4132;--ink3:#756853;--eyebrow:#5a4c3a;--line:rgba(36,28,20,.14);--line2:rgba(36,28,20,.32);--glass:rgba(255,250,238,.55);--glass-b:rgba(255,250,238,.8);--glass-sh:inset 0 1px 0 rgba(255,252,244,.9),0 14px 34px -20px rgba(90,66,30,.35);--raised:rgba(247,241,226,.97);--solid:#f8f2e2;--sec:rgba(255,250,238,.78);--sec-b:rgba(36,28,20,.18);--violet:#4b1fa6;--action:linear-gradient(100deg,#8a3c1a,#a8572c 52%,#a07f2c);--action-ink:#fff8ea;--action-b:rgba(255,248,234,.45);--action-sh:inset 0 1px 0 rgba(255,255,255,.35),0 12px 26px -12px rgba(138,60,26,.6);--link:#8a3c1a;--blue-ink:#4a5530;--sage:#4a5530;--sage-bg:rgba(74,85,48,.14);--sage-t:#3c4627;--amber:#a07f2c;--amber-bg:rgba(160,127,44,.18);--amber-t:#6f5516;--coral:#9a3a2a;--coral-bg:rgba(154,58,42,.13);--coral-t:#8a3122;--signal:#3f5f9a;--signal-bg:rgba(63,95,154,.13);--signal-t:#2f4a7d;--neutral-bg:rgba(36,28,20,.07);--neutral-t:#5a4c3a;--dash:#b3a688;--nacre:linear-gradient(120deg,#e6d3a8,#c2a468,#e6d3a8);--pearl:radial-gradient(circle at 34% 30%,#fff 0 9%,#fbf3df 20%,#e6d3a8 48%,#c2a468 76%,#8a6a2c 100%);--pearl-sh:0 5px 13px -5px rgba(90,66,30,.55),inset 0 0 0 1px rgba(255,255,255,.5);--leaf-sh:drop-shadow(0 0 .5px rgba(36,28,20,.8)) drop-shadow(0 3px 5px rgba(90,66,30,.3));--scrim:rgba(36,28,20,.32);--toast:#241c14;--toast-ink:#f0e9d6;--paper:rgba(255,250,238,.55)}
+:root[data-look=chromium]{--flat:#eef0f3;--bg:radial-gradient(1000px 600px at 80% -10%,#fff 0,transparent 60%),linear-gradient(165deg,#eceef2,#dfe3e9 45%,#f2f3f6 70%,#e3e6eb);--ink:#14171c;--text:#171a20;--ink2:#434a55;--ink3:#6a727e;--eyebrow:#3a4049;--line:rgba(20,23,28,.13);--line2:rgba(20,23,28,.3);--glass:rgba(255,255,255,.55);--raised:rgba(245,246,248,.97);--sec:rgba(255,255,255,.78);--sec-b:rgba(20,23,28,.16);--violet:#4b1fa6;--action:linear-gradient(100deg,#23272e,#4e5661 52%,#8a93a0);--action-b:rgba(255,255,255,.5);--action-sh:inset 0 1px 0 rgba(255,255,255,.4),0 12px 26px -12px rgba(20,23,28,.6);--link:#2f3742;--blue-ink:#4e5661;--neutral-bg:#e3e6eb;--neutral-t:#434a55;--dash:#a5acb7;--nacre:linear-gradient(120deg,#fff,#b9c0ca,#fff,#8a93a0);--pearl:radial-gradient(circle at 34% 30%,#fff 0 10%,#eef1f4 22%,#b9c0ca 50%,#6f7884 76%,#2b3038 100%);--pearl-sh:0 5px 13px -5px rgba(20,23,28,.55),inset 0 0 0 1px rgba(255,255,255,.6);--leaf-sh:drop-shadow(0 0 .5px rgba(20,23,28,.8)) drop-shadow(0 3px 5px rgba(20,23,28,.25));--scrim:rgba(20,23,28,.32);--toast:#14171c}
+:root[data-look=beyond] .pw-day,:root[data-look=mariana] .pw-day{display:none}
+:root[data-look=beyond] .pw-pearl,:root[data-look=mariana] .pw-pearl{display:block}
+
+@media (prefers-color-scheme:dark){:root:not([data-look]){--flat:#0a0a0a;--bg:radial-gradient(900px 620px at 82% -8%,rgba(201,183,154,.09) 0,transparent 62%),radial-gradient(800px 560px at -8% 40%,rgba(174,140,242,.05) 0,transparent 60%),#0a0a0a;--ink:#ece7dd;--text:#ece7dd;--ink2:#c2bdb3;--ink3:#9a958d;--eyebrow:#9a958d;--line:rgba(201,196,186,.14);--line2:rgba(201,196,186,.3);--glass:rgba(28,28,27,.72);--glass-b:rgba(201,196,186,.14);--glass-sh:inset 0 1px 0 rgba(236,231,221,.05),0 14px 34px -20px rgba(0,0,0,.8);--raised:rgba(20,20,20,.96);--solid:#1c1c1c;--sec:rgba(28,28,27,.8);--sec-b:rgba(201,196,186,.2);--violet:#ae8cf2;--violet-anon:#8f7dc4;--action:linear-gradient(100deg,#c9b79a,#d6c7ad);--action-ink:#0a0a0a;--action-b:rgba(236,231,221,.3);--action-sh:inset 0 1px 0 rgba(255,255,255,.3),0 12px 26px -14px rgba(201,183,154,.5);--link:#c9b79a;--blue-ink:#c9b79a;--sage:#7fbf98;--sage-bg:rgba(79,154,110,.16);--sage-t:#9fd4b4;--amber:#d9a94e;--amber-bg:rgba(196,138,42,.16);--amber-t:#e3bd74;--coral:#e08a7a;--coral-bg:rgba(196,96,79,.18);--coral-t:#efa797;--signal:#8ea4ee;--signal-bg:rgba(79,111,216,.18);--signal-t:#a9baf3;--neutral-bg:#1c1c1b;--neutral-t:#9a958d;--dash:#4a4844;--pearl:radial-gradient(circle at 34% 30%,#fff 0 6%,#e9e4da 16%,#9d978c 44%,#3d3b37 72%,#161615 100%);--pearl-sh:0 5px 13px -5px rgba(0,0,0,.9),inset 0 0 0 1px rgba(236,231,221,.18);--leaf-sh:drop-shadow(0 2px 3px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(204,240,238,.45));--scrim:rgba(0,0,0,.6);--toast:#ece7dd;--toast-ink:#0a0a0a;--chart:#7f96ea;--chart-over:#d47362;--paper:rgba(28,28,27,.72);--serif:'Cormorant Garamond','Noto Serif Display',Georgia,serif;--disp:52px;color-scheme:dark}}
 </style>
 </head>
 <body>
@@ -757,9 +767,9 @@ const STEP = Object.fromEntries(STEPS.map(s => [s.id, s]));
 const LEVELS = { admin: 'Admin seat', gm: 'GM seat', manager: 'Manager seat', lead: 'Team lead', associate: 'Associate' };
 const CAN = {
   pro: ['admin', 'gm', 'manager'], approve: ['admin', 'gm', 'manager'], standard: ['admin', 'gm'], rooms: ['admin', 'gm'],
-  team: ['admin', 'gm'], vendors: ['admin', 'gm'], payroll: ['admin', 'gm'], seats: ['admin'],
+  team: ['admin', 'gm'], staff: ['admin', 'gm', 'manager'], vendors: ['admin', 'gm'], payroll: ['admin', 'gm'], seats: ['admin'],
 };
-const CAN_LABEL = [['approve', 'Approve the room before opening'], ['standard', 'Change a step window or the kitchen pace'], ['rooms', 'Choose the service a room runs'], ['vendors', 'Add a vendor'], ['payroll', 'See payroll figures'], ['seats', 'Assign seats']];
+const CAN_LABEL = [['approve', 'Approve the room before opening'], ['staff', 'Mark someone off, and see the schedule refill'], ['standard', 'Change a step window or the kitchen pace'], ['rooms', 'Choose the service a room runs'], ['vendors', 'Add a vendor'], ['payroll', 'See payroll figures'], ['seats', 'Assign seats']];
 const OP_TYPES = [
   ['single', 'Single unit', ['alacarte', 'counter', 'lounge']],
   ['multi', 'Multi-unit', ['alacarte', 'counter', 'lounge', 'event']],
@@ -817,6 +827,8 @@ const SERVICE_TYPES = [
 ];
 const SVC = Object.fromEntries(SERVICE_TYPES.map(s => [s.id, s]));
 const LIVE_SVC = SERVICE_TYPES.filter(s => s.beats).map(s => s.id);
+/* styles a person may wear. Daylight is the Lilli Lab pearl; the rest follow the brand sources named in styles.css */
+const LOOKS = [['auto', 'Follow the device'], ['day', 'Daylight'], ['pearl', 'Black Pearl'], ['beyond', 'Beyond'], ['mariana', 'Mariana'], ['chromium', 'Chromium'], ['nacre', 'Nacre'], ['papyrus', 'Papyrus']];
 const VENDOR_CATS = ['Produce', 'Dairy and eggs', 'Fish', 'Bakery', 'Wine and spirits', 'Coffee and tea', 'Linen', 'Other'];
 /* what a guest asked for, and how long the house gives itself to bring it */
 const PROMISES = { water: ['Water', 2], bread: ['Bread', 3], answer: ['An answer', 5], manager: ['A manager', 5] };
@@ -1663,7 +1675,7 @@ let ui = {
   gq: '', guestPid: null, guestFrom: null,
   checkId: null, seat: 1, course: 'auto', cat: 'zero', searching: false, q: '', checkView: 'course', checksTab: 'open',
   nr: null, pay: null, ticketTs: null,
-  ledgerGroup: 'all', ledgerOpen: null, verify: null, osFrom: null, proCh: 'welcome', proSvc: null, preDay: 'today', preFrom: 'os',
+  ledgerGroup: 'all', ledgerOpen: null, verify: null, osFrom: null, proCh: 'welcome', proSvc: null, stTab: 'schedule', preDay: 'today', preFrom: 'os',
   sheet: null, toast: null,
 };
 const resetScroll = new Set();
@@ -2381,7 +2393,7 @@ SHEETS.settings = () => {
     ${row('You land on', 'home', [['book', 'Book'], ['floor', 'Floor']], pref('home'))}
     ${row('Pace on the book', 'pace', [['words', 'In words'], ['chart', 'As a chart']], pref('pace'))}
     ${row('Lists', 'density', [['comfortable', 'Comfortable'], ['compact', 'Compact']], pref('density'))}
-    ${row('Light', 'look', [['auto', 'Follow the device'], ['day', 'Daylight'], ['pearl', 'Black Pearl']], S.settings.look || 'auto')}
+    ${row('Style', 'look', LOOKS, S.settings.look || 'auto')}
   </div><div class="sh-pad"></div>`;
 };
 
@@ -2399,8 +2411,8 @@ SHEETS.standard = () => { const svc = ui.sheet.svc || svcOfRoom(ui.room), T = SV
    TABLESIDE PRO: where the house is set. Managed by the admin, GM and manager seats.
    What is set here is what the floor runs on: step windows, the service a room runs, pre-shift approval.
    ========================================================================== */
-const CHAPTERS = [['welcome', 'Welcome'], ['intro', 'Setting the table'], ['op', 'Operation type'], ['people', 'Seats, team, associates'], ['vendors', 'Vendors'], ['service', 'Service'], ['payroll', 'Payroll and hospitality services']];
-const CH_SHORT = { welcome: 'Welcome', intro: 'Setting', op: 'Operation', people: 'People', vendors: 'Vendors', service: 'Service', payroll: 'Payroll' };
+const CHAPTERS = [['welcome', 'Welcome'], ['intro', 'Setting the table'], ['op', 'Operation type'], ['people', 'Seats, team, associates'], ['staffing', 'Staffing'], ['vendors', 'Vendors'], ['service', 'Service'], ['payroll', 'Payroll and hospitality services']];
+const CH_SHORT = { welcome: 'Welcome', intro: 'Setting', op: 'Operation', people: 'People', staffing: 'Staffing', vendors: 'Vendors', service: 'Service', payroll: 'Payroll' };
 const seatsCount = () => { const c = { seat: 0, lead: 0, associate: 0 }; Object.keys(STAFF).forEach(id => { const l = levelOf(id); c[l === 'lead' ? 'lead' : l === 'associate' ? 'associate' : 'seat']++; }); return c; };
 const roomsRunning = svc => ROOM_LIST.filter(r => svcOfRoom(r.id) === svc).map(r => r.name);
 function preState(key) {
@@ -2412,6 +2424,7 @@ function chState(id) {
   return id === 'welcome' ? 'TABLESIDE Services Group' : id === 'intro' ? 'What is set, and what is wired'
     : id === 'op' ? OP_TYPES.find(o => o[0] === S.pro.opType)[1]
     : id === 'people' ? `${plural(c.seat, 'seat')} · ${plural(c.lead, 'lead')} · ${plural(c.associate, 'associate')}`
+    : id === 'staffing' ? (o => `${ST_POOL.filter(p => p.home === 'house').length} in the pool · ${o ? o + ' open tomorrow' : 'tomorrow is filled'}`)(sum(staffPlan().openings, x => x.n))
     : id === 'vendors' ? plural(S.pro.vendors.length, 'vendor')
     : id === 'service' ? `${plural(SERVICE_TYPES.length, 'service type')} · ${LIVE_SVC.filter(s => roomsRunning(s).length).length} running`
     : S.pro.payroll ? 'Connected' : 'Reads the floor · no provider connected';
@@ -2455,8 +2468,8 @@ const PRO_BODY = {
     <div class="foot">${powered()}</div>`,
   intro: () => { const f = (l, v, c) => `<div class="f"><span class="eyebrow">${l}</span><span class="v col"><span>${v}</span>${c ? `<button class="link" style="min-height:26px" data-a="${c[0]}" data-c="${c[1] || ''}">${c[2]}</button>` : ''}</span></div>`, [ps, pt] = preState(todayKey());
     return `${head('Chapter 2 · Intro', 'Setting the table', { asof: false })}
-    <p class="body2">Five things are set once, by the seats. The floor reads them every night.</p>
-    <div class="kv" style="margin-top:13px">${f('Operation', chState('op'), ['proCh', 'op', 'Operation type'])}${f('People', chState('people'), ['proCh', 'people', 'Seats, team, associates'])}${f('Vendors', chState('vendors'), ['proCh', 'vendors', 'Vendors'])}
+    <p class="body2">Six things are set by the seats. The floor reads them every night.</p>
+    <div class="kv" style="margin-top:13px">${f('Operation', chState('op'), ['proCh', 'op', 'Operation type'])}${f('People', chState('people'), ['proCh', 'people', 'Seats, team, associates'])}${f('Staffing', chState('staffing'), ['proCh', 'staffing', 'Staffing'])}${f('Vendors', chState('vendors'), ['proCh', 'vendors', 'Vendors'])}
       ${f('Service', chState('service'), ['proCh', 'service', 'Service'])}${f('Tonight', pill(ps, pt), ['preshiftOpen', '', 'Pre-shift'])}${f('Payroll', chState('payroll'), ['proCh', 'payroll', 'Payroll and hospitality services'])}</div>
     <div class="gh"><span class="eyebrow">What is wired</span><b>to the floor</b></div>
     <div class="rule"><b>Step windows</b>The minutes set under Service are the clocks on every table.</div>
@@ -2484,18 +2497,18 @@ const PRO_BODY = {
     <div class="gh"><span class="eyebrow">What a seat may do</span><b>${ed ? 'you assign seats' : 'an admin seat assigns seats'}</b></div>
     ${CAN_LABEL.map(([k, l]) => stRow(l, '', CAN[k].map(x => LEVELS[x].replace(' seat', '')).join(', '))).join('')}
     <p class="small" style="margin-top:13px">Anyone on the team may confirm a pre-shift line and mark a step done. A seat never widens what a person may read about a guest.</p>`; },
-  vendors: () => `${head('Chapter 5', 'Vendors', { asof: false })}
+  vendors: () => `${head('Chapter 6', 'Vendors', { asof: false })}
     <p class="body2">Who supplies the house, when they deliver, and when the order closes. Records only: ordering is not connected.</p>
     <div class="gh"><span class="eyebrow">Vendors</span><b>${S.pro.vendors.length}</b></div>
     ${S.pro.vendors.map(v => `<div class="row"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(v.name)}</span><span class="meta">${esc(v.cat)}${v.days ? ' · delivers ' + esc(v.days) : ''}</span><span class="flags">${v.cutoff ? pill('Order by ' + esc(v.cutoff)) : `<span class="blank">Cutoff not recorded</span>`}</span></span></div></div>`).join('')}
     ${can('vendors') ? `<div class="links"><button class="link" data-a="vendorOpen">Add a vendor</button></div>` : `<p class="small" style="margin-top:13px">A GM or admin seat adds vendors.</p>`}`,
-  service: () => `${head('Chapter 6', 'Service', { asof: false })}
+  service: () => `${head('Chapter 7', 'Service', { asof: false })}
     <p class="body2">Every service type the house can run, each with its steps, its pre-shift and its numbers. Table service runs live on the floor.</p>
     <div class="gh"><span class="eyebrow">Service types</span><b>${SERVICE_TYPES.length}</b></div>
     <div class="list">${SERVICE_TYPES.map(T => { const rooms = roomsRunning(T.id); return `<button data-a="proSvc" data-s="${T.id}"><span class="lb"><b>${T.n}</b><span>${T.where}</span><span class="flags" style="margin-top:3px">${rooms.length ? pill('Running in ' + rooms.join(', '), 'sage') : pill(T.beats ? 'Ready to run' : 'In the library', 'dashed')}${pill(T.card ? 'From your card' : 'Draft', T.card ? '' : 'dashed')}</span></span>${I.chev}</button>`; }).join('')}</div>
     <div class="links"><button class="link" data-a="preshiftOpen">Tonight’s pre-shift</button></div>`,
   payroll: () => { const rows = payrollRows(), money$ = can('payroll');
-    return `${head('Chapter 7', 'Payroll and hospitality services', { sub: tag('OBSERVED') })}
+    return `${head('Chapter 8', 'Payroll and hospitality services', { sub: tag('OBSERVED') })}
     <p class="body2">Payroll starts from what the floor already records: who signed in, when, what they served, and the gratuity on their closed checks.</p>
     <div class="gh"><span class="eyebrow">Tonight, by person</span><b>${money$ ? money(sum(rows, r => r.tips)) + ' gratuity' : 'hours and covers'}</b></div>
     ${rows.map(r => `<div class="row"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(r.name)}</span><span class="meta">${r.start ? `Signed in ${fmtTime(r.start)} · ${r.hours.toFixed(1)} hours` : `<span class="blank">No sign-in recorded today</span>`}</span></span>
@@ -2541,6 +2554,156 @@ SHEETS.vendor = () => sheetHead('Add a vendor', 'A record for the team. Nothing 
   <div class="sh-b"><input class="field" data-in="vendorName" data-focus="vendorName" placeholder="Vendor name" value="${esc(ui.sheet.name)}" autocomplete="off">
     <div class="sec-l"><span class="eyebrow">Supplies</span></div><div class="chips">${VENDOR_CATS.map(c => `<button class="chip" data-a="vendorCat" data-v="${c}" aria-pressed="${ui.sheet.cat === c}">${c}</button>`).join('')}</div></div>
   <div class="sh-f"><button class="btn primary grow" data-a="vendorSave" ${ui.sheet.name.trim() ? '' : 'disabled'}>Add</button></div>`;
+
+/* ==========================================================================
+   Staffing: a segment of TABLESIDE PRO. The pool, where people prefer to work, the experiences they bring,
+   the network shared between houses, the matrix, and the openings.
+   Every person here is made up. A record holds a first name, a last initial, roles, proficiency, availability
+   and operational notes. Nothing else belongs in it.
+
+   The schedule thinks like a catering office, not a solver:
+   - roles are filled in order: captain, catering attendant, server, bartender, bar back, busser. Runners work AM or PM.
+   - setup and breakdown add time to a catering attendant's day. They never add headcount.
+   - the same group in the same room keeps the same people. Continuity comes before optimization.
+   - overlap is allowed in the same room, an adjacent room, or the same client program. A captain may hold a floor.
+   - every event has a captain. One captain may oversee several.
+   - a day is one 8.5 hour shift. Training is shown, never a bar to working alone.
+   ========================================================================== */
+const ST_ROLES = ['Captain', 'Catering Attendant', 'Server', 'Bartender', 'Bar Back', 'Busser', 'Runner'];
+const ST_LEAD = { Captain: [60, 30], 'Catering Attendant': [120, 60], Server: [60, 30], Bartender: [30, 30], 'Bar Back': [45, 30], Busser: [30, 30] };   // minutes before start, after end
+const ST_SHIFTS = [360, 420, 660, 840], ST_LEN = 510;                                      // 6:00, 7:00, 11:00 and 2:00 starts, 8.5 hours with the break
+const ST_STYLE = { meeting: ['Meeting service', { 'Catering Attendant': 30 }], buffet: ['Buffet', { 'Catering Attendant': 25 }], plated: ['Plated', { Server: 10, Busser: 30 }],
+  reception: ['Reception', { 'Catering Attendant': 100, Server: 25, Bartender: 50, 'Bar Back': 100, Busser: 50 }] };   // one person per this many guests
+const ST_ADJ = [['2A', '2B']];
+const ST_EVENTS = [
+  { id: 'e1', n: 'Working breakfast', group: 'Northfield', room: '2A', floor: 2, s: 480, e: 540, g: 24, style: 'buffet' },
+  { id: 'e2', n: 'Coffee service', group: 'Wren', room: '2B', floor: 2, s: 570, e: 600, g: 16, style: 'meeting' },
+  { id: 'e3', n: 'Lunch', group: 'Northfield', room: '2A', floor: 2, s: 720, e: 780, g: 24, style: 'buffet' },
+  { id: 'e4', n: 'Board lunch', group: 'Harlow', room: '3A', floor: 3, s: 720, e: 840, g: 12, style: 'plated' },
+  { id: 'e5', n: 'Coffee break', group: 'Northfield', room: '2A', floor: 2, s: 840, e: 870, g: 24, style: 'meeting' },
+  { id: 'e6', n: 'Reception', group: 'Calder', room: 'Terrace', floor: 3, s: 1050, e: 1170, g: 80, style: 'reception' },
+  { id: 'e7', n: 'Dinner', group: 'Calder', room: '3A', floor: 3, s: 1170, e: 1290, g: 20, style: 'plated' },
+];
+const P = (id, n, roles, prof, avail, prefers, exp, home, note) => ({ id, n, roles, prof, avail, prefers, exp, home: home || 'house', note: note || '' });
+const ST_POOL = [
+  P('s1', 'Elena M.', ['Captain', 'Server'], 'Lead', 'AM', ['Level 2'], ['Conference service', 'Executive dining']),
+  P('s2', 'Marcus T.', ['Captain', 'Bartender'], 'Lead', 'PM', ['Level 3'], ['Receptions', 'Wine service']),
+  P('s3', 'Luis R.', ['Captain', 'Server'], 'Lead', 'Both', ['Level 3'], ['Plated service', 'Executive dining']),
+  P('s4', 'Priya S.', ['Catering Attendant'], 'Proficient', 'AM', ['Level 2'], ['Meeting service', 'Coffee']),
+  P('s5', 'Jonah K.', ['Catering Attendant', 'Server'], 'Training', 'AM', ['Level 2'], ['Meeting service'], '', 'Second month. Works rooms alone. Elena checks in.'),
+  P('s6', 'Aisha B.', ['Catering Attendant'], 'Proficient', 'PM', ['Level 3'], ['Receptions', 'Meeting service']),
+  P('s7', 'Hana O.', ['Server', 'Busser'], 'Proficient', 'AM', ['Level 3'], ['Plated service']),
+  P('s8', 'Theo W.', ['Server'], 'Training', 'PM', [], ['Receptions']),
+  P('s9', 'Camila D.', ['Server'], 'Proficient', 'PM', ['Level 3'], ['Receptions', 'Plated service']),
+  P('s10', 'Owen P.', ['Bartender'], 'Proficient', 'PM', ['Level 3'], ['Cocktails', 'Wine service']),
+  P('s11', 'Nia F.', ['Bartender', 'Bar Back'], 'Training', 'PM', [], ['Cocktails']),
+  P('s12', 'Sam L.', ['Bar Back', 'Runner'], 'Proficient', 'PM', [], ['Receptions']),
+  P('s13', 'Ivy C.', ['Busser', 'Runner'], 'Proficient', 'AM', ['Level 3'], ['Plated service']),
+  P('s14', 'Dev A.', ['Busser'], 'Proficient', 'PM', ['Level 3'], ['Receptions']),
+  P('s15', 'Rosa N.', ['Runner'], 'Proficient', 'AM', [], ['Conference service']),
+  P('s16', 'Kai H.', ['Busser', 'Runner'], 'Proficient', 'PM', [], ['Receptions']),
+  P('n1', 'Mina J.', ['Server'], 'Proficient', 'PM', [], ['Receptions', 'Plated service'], 'network'),
+  P('n2', 'Arlo V.', ['Server', 'Bartender'], 'Proficient', 'Both', [], ['Receptions', 'Cocktails'], 'network'),
+];
+const ST_STANDING = [['Catering Attendant', 'Mornings, Level 2', 'Owns a room from the first cup to the last reset.'], ['Captain', 'Evenings', 'Holds a floor. Knows every host by name.'], ['Barista', 'Lobby coffee bar', 'Remembers a regular’s order before they ask.']];
+const stP = id => ST_POOL.find(p => p.id === id);
+const hm = m => fmtTime(dayStart(now()) + m * MIN);
+const stNeed = e => ({ Captain: 1, ...Object.fromEntries(Object.entries(ST_STYLE[e.style][1]).map(([r, per]) => [r, Math.ceil(e.g / per)])) });
+
+function staffPlan() {
+  const off = (S.pro.staffOff || {}), pool = ST_POOL.filter(p => !off[p.id]), A = [], shifts = {};
+  const natural = p => p.avail === 'AM' ? 420 : p.avail === 'PM' ? 840 : 660;
+  const starts = p => p.avail === 'AM' ? [360, 420] : p.avail === 'PM' ? [660, 840] : ST_SHIFTS;
+  const adj = (x, y) => x === y || ST_ADJ.some(([m, n]) => (m === x && n === y) || (m === y && n === x));
+  const evs = ST_EVENTS.slice().sort((x, y) => x.s - y.s || x.floor - y.floor).map(e => ({ ...e, need: stNeed(e), crew: {}, open: {} }));
+  for (const role of ST_ROLES.slice(0, 6)) for (const e of evs) {
+    e.crew[role] = [];
+    const [lead, trail] = ST_LEAD[role];
+    for (let k = 0; k < (e.need[role] || 0); k++) {
+      let best = null;
+      for (const p of pool) {
+        if (!p.roles.includes(role) || e.crew[role].some(c => c.id === p.id)) continue;
+        const mine = A.filter(x => x.pid === p.id);
+        if (mine.some(x => x.role !== role)) continue;                                   // one role in a day
+        const prev = mine.filter(x => x.ev.group === e.group && x.ev.room === e.room).sort((x, y) => y.ev.e - x.ev.e)[0];
+        const a = prev ? Math.max(prev.ev.e, e.s - lead) : e.s - lead, b = e.e + (prev ? Math.min(trail, 30) : trail);
+        if (mine.some(x => x.a < b && x.b > a && !(adj(x.ev.room, e.room) || x.ev.group === e.group || (role === 'Captain' && x.ev.floor === e.floor)))) continue;
+        const lo = Math.min(a, ...mine.map(x => x.a)), hi = Math.max(b, ...mine.map(x => x.b));
+        const fit = starts(p).map(s => ({ s, over: Math.max(0, s - lo) + Math.max(0, hi - (s + ST_LEN)) })).sort((x, y) => x.over - y.over || Math.abs(x.s - natural(p)) - Math.abs(y.s - natural(p)))[0];
+        if (fit.over > 30) continue;
+        let score = { Lead: 6, Proficient: 4, Training: 2 }[p.prof] - mine.length; const why = [];
+        if (prev) { score += 100; why.push('Same group, same room'); }
+        else if (mine.some(x => x.ev.group === e.group)) { score += 60; why.push('Same group'); }
+        if (mine.some(x => x.ev.floor === e.floor)) { score += role === 'Captain' ? 80 : 30; if (!why.length) why.push('Already on this floor'); }
+        else if (mine.length) score -= 25;                                                // moving between floors
+        if (p.prefers.includes('Level ' + e.floor)) { score += 10; if (!why.length) why.push('Prefers this floor'); }
+        if (fit.over) score -= prev ? 10 : 100;
+        if (fit.s === natural(p)) score += 5;
+        if (p.home === 'network') { score -= 40; why.push('From the network'); }
+        if (!best || score > best.score) best = { p, score, why, a, b, fit };
+      }
+      if (!best) { e.open[role] = (e.open[role] || 0) + 1; continue; }
+      A.push({ pid: best.p.id, ev: e, role, a: best.a, b: best.b });
+      shifts[best.p.id] = { s: best.fit.s, role, over: best.fit.over };
+      e.crew[role].push({ id: best.p.id, why: best.why, a: best.a, b: best.b });
+    }
+  }
+  const busy = new Set(A.map(x => x.pid)), runners = {};
+  [['AM', 360], ['PM', 840]].forEach(([half, s]) => {
+    if (!evs.some(e => half === 'AM' ? e.s < 840 : e.e > 840)) return;
+    const p = pool.filter(p => p.roles.includes('Runner') && !busy.has(p.id) && (p.avail === half || p.avail === 'Both')).sort((x, y) => (x.home === 'network') - (y.home === 'network'))[0];
+    runners[half] = p ? p.id : null;
+    if (p) { busy.add(p.id); shifts[p.id] = { s, role: 'Runner', over: 0 }; }
+  });
+  const openings = [];
+  evs.forEach(e => Object.entries(e.open).forEach(([role, n]) => { const [lead, trail] = ST_LEAD[role]; openings.push({ role, n, what: `${e.n}, ${e.room}`, when: `${hm(e.s - lead)} to ${hm(e.e + trail)}` }); }));
+  Object.entries(runners).forEach(([half, id]) => { if (!id) openings.push({ role: 'Runner', n: 1, what: `${half} shift, every floor`, when: half === 'AM' ? `${hm(360)} to ${hm(870)}` : `${hm(840)} to ${hm(1350)}` }); });
+  return { evs, shifts, runners, openings, A };
+}
+
+const stName = (id, extra = '') => { const p = stP(id); return `<span>${esc(p.n)}${p.prof === 'Training' ? ' ' + pill('Training', 'dashed') : ''}${extra}</span>`; };
+const ST_TABS = [['schedule', 'Schedule'], ['pool', 'Pool'], ['matrix', 'Matrix'], ['network', 'Network'], ['openings', 'Openings']];
+PRO_BODY.staffing = () => {
+  const plan = staffPlan(), tab = ui.stTab || 'schedule', ed = can('staff'), off = S.pro.staffOff || {};
+  const poolRow = p => `<div class="row ${off[p.id] ? 'done' : ''}"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(p.n)}${p.home === 'network' ? pill('Network', 'signal') : ''}${p.prof === 'Training' ? pill('Training', 'dashed') : p.prof === 'Lead' ? pill('Lead') : ''}</span>
+      <span class="meta">${p.roles.join(', ')} · ${p.avail === 'Both' ? 'AM or PM' : p.avail}${p.prefers.length ? ' · prefers ' + p.prefers.join(', ') : ''}</span>
+      <span class="meta">${p.exp.length ? 'Experiences: ' + p.exp.join(', ').toLowerCase() : `<span class="blank">No experiences recorded</span>`}</span>${p.note ? `<span class="small">${esc(p.note)}</span>` : ''}
+      <span class="flags">${off[p.id] ? pill('Off tomorrow', 'amber') : plan.shifts[p.id] ? pill(`${plan.shifts[p.id].role} · ${hm(plan.shifts[p.id].s)} to ${hm(plan.shifts[p.id].s + ST_LEN)}`, 'sage') : pill('Not scheduled', 'dashed')}</span></span></div>
+      ${ed ? `<button class="btn sm" data-a="staffOff" data-id="${p.id}">${off[p.id] ? 'Back on' : 'Mark off'}</button>` : ''}</div>`;
+  let body;
+  if (tab === 'schedule') body = `<p class="body2" style="margin-top:13px">Tomorrow’s sample program. Captains first, then the people who hold a room, then everyone built around them.</p>
+    ${plan.evs.map(e => `<div class="gh"><span class="eyebrow">${hm(e.s)} · ${e.n}</span><b>${e.room} · ${e.g} guests</b></div>
+      <p class="small" style="margin-top:8px">${e.group} · Level ${e.floor} · ${ST_STYLE[e.style][0].toLowerCase()} · ends ${hm(e.e)}</p>
+      <div class="kv">${ST_ROLES.slice(0, 6).filter(r => e.need[r]).map(r => `<div class="f"><span class="eyebrow">${r}</span><span class="v col">${e.crew[r].map(c => stName(c.id, c.why.length ? ` <span class="small">${c.why[0]}</span>` : '') + `<span class="small mono">${hm(c.a)} to ${hm(c.b)}</span>`).join('')}${e.open[r] ? pill(`${e.open[r]} needed`, 'coral') : ''}</span></div>`).join('')}</div>`).join('')}
+    <div class="gh"><span class="eyebrow">Runners</span><b>by shift, not by event</b></div>
+    <div class="kv">${['AM', 'PM'].map(h => `<div class="f"><span class="eyebrow">${h}</span><span class="v">${plan.runners[h] ? stName(plan.runners[h]) + `<span class="small mono">${h === 'AM' ? hm(360) + ' to ' + hm(870) : hm(840) + ' to ' + hm(1350)}</span>` : pill('1 needed', 'coral')}</span></div>`).join('')}</div>
+    <div class="gh"><span class="eyebrow">Shifts</span><b>8.5 hours, with the break</b></div>
+    ${Object.entries(plan.shifts).sort((a, b) => a[1].s - b[1].s).map(([id, sh]) => stRow(esc(stP(id).n), `${sh.role}${sh.role === 'Runner' ? '' : ' · ' + plan.A.filter(x => x.pid === id).map(x => x.ev.n.toLowerCase()).join(', ')}${sh.over ? ` · runs ${sh.over} min past the shift` : ''}`, `${hm(sh.s)} to ${hm(sh.s + ST_LEN)}`)).join('')}`;
+  else if (tab === 'pool') body = `<p class="body2" style="margin-top:13px">Everyone who can be scheduled, where they prefer to work, and the experiences they bring.</p>
+    ${ST_ROLES.map(r => { const ps = ST_POOL.filter(p => p.home === 'house' && p.roles[0] === r); return ps.length ? `<div class="gh"><span class="eyebrow">${r}s</span><b>${ps.length}</b></div>${ps.map(poolRow).join('')}` : ''; }).join('')}
+    <p class="small" style="margin-top:13px">A record holds a first name, a last initial, roles, proficiency, availability and operational notes. Nothing else belongs here. Every person shown is made up.</p>`;
+  else if (tab === 'matrix') body = `<div class="gh"><span class="eyebrow">People per event</span><b>draft ratios</b></div>
+    ${stRow('Every event', 'One may oversee several, on a floor or for a group', '1 captain')}
+    ${Object.values(ST_STYLE).map(([n, r]) => stRow(n, '', Object.entries(r).map(([role, per]) => `1 ${role.toLowerCase()} per ${per}`).join('<br>'))).join('')}
+    <div class="gh"><span class="eyebrow">On the floor</span><b>before start, after end</b></div>
+    ${Object.entries(ST_LEAD).map(([r, [a, b]]) => stRow(r, r === 'Catering Attendant' ? 'Setup and breakdown live here, and only here' : '', `${a} min before, ${b} after`)).join('')}
+    ${stRow('Runner', 'A floating shift across events and floors', 'AM or PM')}
+    <div class="gh"><span class="eyebrow">How the schedule thinks</span><b>in this order</b></div>
+    ${[['Captains first', 'Every event has a captain. One captain may hold a floor, or stay with a group all day.'], ['Then the room', 'Catering attendants anchor a room. Setup and breakdown lengthen their day. They never add headcount.'], ['Continuity before optimization', 'The same group in the same room keeps the same people.'], ['Overlap, when it is real', 'Same room, adjacent rooms or the same client program may overlap. It is not a conflict.'], ['One shift', 'A day is 8.5 hours with the break. Not fragments.'], ['Training is a stage', 'It is shown, and support is suggested. It never stops someone running a room alone.'], ['Less shuffling', 'Movement between floors counts against a choice.']].map(([t, d]) => `<div class="rule"><b>${t}</b>${d}</div>`).join('')}`;
+  else if (tab === 'network') { const net = ST_POOL.filter(p => p.home === 'network'), used = new Set(plan.A.map(x => x.pid));
+    body = `<p class="body2" style="margin-top:13px">People shared between houses. The schedule turns to the network only when the house cannot fill a role.</p>
+    <div class="gh"><span class="eyebrow">From the network</span><b>${net.filter(p => used.has(p.id)).length} scheduled tomorrow</b></div>${net.map(poolRow).join('')}
+    <div class="gh"><span class="eyebrow">Ours, open to other houses</span><b>by their own choice</b></div>
+    ${ST_POOL.filter(p => p.home === 'house' && !plan.shifts[p.id] && !off[p.id]).map(poolRow).join('') || `<p class="small" style="margin-top:13px">Everyone in the house is scheduled tomorrow.</p>`}`; }
+  else body = `<p class="note" style="margin-top:13px">We hire people who love delighting people.</p>
+    <div class="gh"><span class="eyebrow">Open tomorrow</span><b>${sum(plan.openings, o => o.n)} from the schedule</b></div>
+    ${plan.openings.map(o => stRow(`${o.n} ${o.role.toLowerCase()}${o.n > 1 ? 's' : ''}`, o.what, o.when)).join('') || `<p class="small" style="margin-top:13px">Every role is filled.</p>`}
+    <div class="gh"><span class="eyebrow">Standing openings</span><b>sample</b></div>
+    ${ST_STANDING.map(([r, w, d]) => `<div class="rule"><b>${r}</b>${w}. ${d}</div>`).join('')}
+    <p class="small" style="margin-top:13px">An opening the schedule cannot fill appears here first. Posting it outside the house is not connected.</p>`;
+  return `${head('Chapter 5', 'Staffing', { asof: false, sub: `<span class="asof">${ST_POOL.filter(p => p.home === 'house').length} in the pool</span>` + (sum(plan.openings, o => o.n) ? pill(`${sum(plan.openings, o => o.n)} open tomorrow`, 'coral') : pill('Tomorrow is filled', 'sage')) })}
+    <div class="hs cats" data-scroll="sttabs" style="margin-top:0">${ST_TABS.map(([k, l]) => `<button data-a="stTab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>${body}`;
+};
 
 /* ==========================================================================
    Bottom sheets
@@ -3214,6 +3377,8 @@ Object.assign(A, {
     S.pro.levels[d.id] = d.v; emit('seat.assigned', { actor: me().pid, place: VENUE.place, payload: { person: STAFF[d.id].pid, level: d.v } });
     save(); ui.sheet = null; render(); toast(`${esc(firstName(STAFF[d.id].name))} now holds: ${LEVELS[d.v]}.`);
   },
+  stTab(d) { ui.stTab = d.v; resetScroll.add('main'); render(); },
+  staffOff(d) { if (!can('staff') || !stP(d.id)) return; S.pro.staffOff = S.pro.staffOff || {}; if (S.pro.staffOff[d.id]) delete S.pro.staffOff[d.id]; else S.pro.staffOff[d.id] = 1; save(); render(); },
   vendorOpen() { if (!can('vendors')) return; ui.sheet = { type: 'vendor', name: '', cat: VENDOR_CATS[0] }; render(); },
   vendorCat(d) { ui.sheet.cat = d.v; render(); },
   vendorSave() { const n = ui.sheet.name.trim(); if (!n || !can('vendors')) return; S.pro.vendors.push({ id: uid('v'), name: n, cat: ui.sheet.cat, days: '', cutoff: '' }); save(); ui.sheet = null; render(); },

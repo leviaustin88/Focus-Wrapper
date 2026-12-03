@@ -108,6 +108,11 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   await tap('[data-a=you]'); await tap('[data-a=settingsOpen]');
   await tap('[data-a=look][data-v=pearl]');
   ok(await ev(() => document.documentElement.dataset.look === 'pearl' && getComputedStyle(document.body).backgroundColor === 'rgb(10, 10, 10)'), 'Black Pearl register applies');
+  for (const [look, rgb] of [['beyond', 'rgb(4, 3, 11)'], ['mariana', 'rgb(2, 10, 18)'], ['chromium', 'rgb(238, 240, 243)'], ['nacre', 'rgb(247, 247, 251)'], ['papyrus', 'rgb(240, 233, 214)']]) {
+    await tap(`[data-a=look][data-v=${look}]`);
+    ok(await p.evaluate(([l, c]) => document.documentElement.dataset.look === l && getComputedStyle(document.body).backgroundColor === c && getComputedStyle(document.querySelector('.sh-h h2')).color !== getComputedStyle(document.body).backgroundColor, [look, rgb]), `the ${look} style applies`);
+  }
+  ok(await p.locator('[data-a=look]').count() === 8, 'eight styles to choose from');
   await tap('[data-a=look][data-v=auto]'); await tap('.sheet [data-a=closeSheet]');
   await tap('[data-a=ledgerOpen]'); await tap('[data-a=verify]'); await voice('ledger');
   ok(await ev(() => ui.verify && ui.verify.ok), 'chain verifies');
@@ -119,8 +124,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   await tap('[data-a=osOpen]');
   ok(await p.locator('[data-a=proOpen]').count() === 1 && await p.locator('[data-a=preshiftOpen]').count() === 1, 'a manager seat sees TABLESIDE PRO and pre-shift in the house');
   await tap('[data-a=proOpen]'); await voice('pro home');
-  ok(await p.locator('[data-a=proCh]').count() === 7 && await p.locator('.foot a.pwlink').count() === 1, 'seven chapters, Powered by LiQUID');
-  for (const c of ['welcome', 'intro', 'op', 'people', 'vendors', 'service', 'payroll']) { await p.evaluate(c => A.proCh({ c }), c); await voice('chapter ' + c); }
+  ok(await p.locator('[data-a=proCh]').count() === 8 && await p.locator('.foot a.pwlink').count() === 1, 'eight chapters, Powered by LiQUID');
+  for (const c of ['welcome', 'intro', 'op', 'people', 'staffing', 'vendors', 'service', 'payroll']) { await p.evaluate(c => A.proCh({ c }), c); await voice('chapter ' + c); }
   await p.evaluate(() => A.proCh({ c: 'welcome' }));
   ok(/Welcome to TABLESIDE Services Group/.test(await p.locator('h1').innerText()) && await p.getByText('Hospitality for Humanity').count() === 1, 'chapter one is the welcome');
   ok(await p.locator('.k-mid .btn.primary').innerText() === 'Next · Setting', 'chapters read in order');
@@ -138,7 +143,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   await tap('.k-mid [data-a=preApprove]');
   ok(await ev(() => { const p = preshiftFor(dayKey(now() + DAY)), e = S.ledger[S.ledger.length - 1]; return p.approved && p.approved.by === 'Alex' && e.event_type === 'preshift.approved' && e.payload.items === 28; }), 'a manager seat approves the room, and the approval is an event');
   await as('sam');
-  ok(await p.locator('[data-a=proOpen]').count() === 0 && await ev(() => { A.proOpen(); A.stdWin({ s: 'alacarte', b: 'drinks', d: '1' }); return ui.screen === 'os' && stdWin('alacarte', 'drinks') === 3 && !can('approve'); }), 'an associate has no PRO, cannot change the standard, cannot approve the room');
+  ok(await p.locator('[data-a=proOpen]').count() === 0 && await ev(() => { A.proOpen(); A.stdWin({ s: 'alacarte', b: 'drinks', d: '1' }); return ui.screen === 'os' && stdWin('alacarte', 'drinks') === 3 && !can('approve') && !can('staff'); }), 'an associate has no PRO, cannot change the standard, cannot approve the room');
   ok(await p.locator('[data-a=pace]').count() === 0, 'and reads the kitchen pace without changing it');
   await as('noor');
   ok(await ev(() => stepInfo(openFor('21')).find(x => x.id === 'drinks').late === 2), 'table 21 took its drinks order two minutes past the card');
@@ -152,6 +157,20 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   await tap('[data-a=roomSvc][data-r=garden][data-s=edr]');
   ok(await ev(() => { const c = openFor('52'), e = S.ledger[S.ledger.length - 1]; return svcOf(c) === 'edr' && svcOf(openFor('21')) === 'alacarte' && stepInfo(c)[0].n === 'Seat, napkin, still or sparkling' && stdWin('edr', 'drinks') === 2 && e.event_type === 'service.assigned'; }), 'a room is given a service, and its tables run that standard');
   await tap('[data-a=roomSvc][data-r=garden][data-s=alacarte]');
+  /* staffing: a catering office, not a solver */
+  await p.evaluate(() => A.proCh({ c: 'staffing' }));
+  for (const v of ['schedule', 'pool', 'matrix', 'network', 'openings']) { await tap(`[data-a=stTab][data-v=${v}]`); await voice('staffing ' + v); }
+  ok(await ev(() => staffPlan().evs.every(e => e.crew.Captain.length === 1)), 'every event has a captain');
+  ok(await ev(() => { const pl = staffPlan(), c = id => pl.evs.find(e => e.id === id).crew; return new Set(pl.evs.map(e => e.crew.Captain[0].id)).size === 3 && ['e1', 'e2', 'e3', 'e5'].every(id => c(id).Captain[0].id === c('e1').Captain[0].id); }), 'one captain holds a floor across several events');
+  ok(await ev(() => { const c = id => staffPlan().evs.find(e => e.id === id).crew['Catering Attendant'][0]; return c('e1').id === c('e3').id && c('e3').id === c('e5').id && c('e3').why[0] === 'Same group, same room'; }), 'the same group in the same room keeps the same people');
+  ok(await ev(() => { const e1 = staffPlan().evs.find(e => e.id === 'e1'), e4 = staffPlan().evs.find(e => e.id === 'e4'); return JSON.stringify(e1.need) === '{"Captain":1,"Catering Attendant":1}' && e1.crew['Catering Attendant'][0].a === e1.s - 120 && e4.crew.Server[0].a === e4.s - 60 && e4.crew.Server[0].b === e4.e + 30; }), 'setup and breakdown lengthen an attendant’s day and add no headcount');
+  ok(await ev(() => { const pl = staffPlan(); return pl.runners.AM && !pl.A.some(x => x.pid === pl.runners.AM) && pl.shifts[pl.runners.AM].s === 360 && pl.openings.length === 1 && pl.openings[0].role === 'Runner'; }), 'runners work a shift, not an event, and an unfilled shift becomes an opening');
+  ok(await ev(() => { const pl = staffPlan(); return pl.A.some(x => stP(x.pid).prof === 'Training') && Object.values(pl.shifts).every(s => ST_SHIFTS.includes(s.s) && s.over <= 30) && pl.A.every(x => pl.A.filter(y => y.pid === x.pid).every(y => y.role === x.role)); }), 'training never blocks an assignment, and a day is one standard shift in one role');
+  ok(await ev(() => { const pl = staffPlan(), used = new Set(pl.A.map(x => x.pid)); return ST_POOL.filter(q => q.home === 'network' && used.has(q.id)).length === 2 && pl.evs.find(e => e.id === 'e6').crew.Server.slice(0, 1).every(c => stP(c.id).home === 'house'); }), 'the network is used only after the house');
+  ok(await ev(() => ST_POOL.every(q => /^[A-Z][a-z]+ [A-Z]\.$/.test(q.n) && Object.keys(q).join() === 'id,n,roles,prof,avail,prefers,exp,home,note')), 'a staff record holds a first name, a last initial and operational fields only');
+  await tap('[data-a=stTab][data-v=pool]'); await tap('[data-a=staffOff][data-id=s15]');
+  ok(await ev(() => staffPlan().openings.length === 2 && S.pro.staffOff.s15 === 1), 'marking someone off refills the schedule and surfaces the gap');
+  await tap('[data-a=staffOff][data-id=s15]');
   await p.evaluate(() => A.proCh({ c: 'vendors' })); await tap('[data-a=vendorOpen]'); await p.fill('[data-in=vendorName]', 'Harbor fish'); await tap('[data-a=vendorSave]');
   ok(await ev(() => S.pro.vendors.length === 6), 'a GM seat adds a vendor');
   await p.evaluate(() => A.proCh({ c: 'people' }));

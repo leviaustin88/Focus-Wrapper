@@ -88,7 +88,7 @@ SHEETS.settings = () => {
     ${row('You land on', 'home', [['book', 'Book'], ['floor', 'Floor']], pref('home'))}
     ${row('Pace on the book', 'pace', [['words', 'In words'], ['chart', 'As a chart']], pref('pace'))}
     ${row('Lists', 'density', [['comfortable', 'Comfortable'], ['compact', 'Compact']], pref('density'))}
-    ${row('Light', 'look', [['auto', 'Follow the device'], ['day', 'Daylight'], ['pearl', 'Black Pearl']], S.settings.look || 'auto')}
+    ${row('Style', 'look', LOOKS, S.settings.look || 'auto')}
   </div><div class="sh-pad"></div>`;
 };
 

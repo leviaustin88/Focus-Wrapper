@@ -8,7 +8,7 @@ let ui = {
   gq: '', guestPid: null, guestFrom: null,
   checkId: null, seat: 1, course: 'auto', cat: 'zero', searching: false, q: '', checkView: 'course', checksTab: 'open',
   nr: null, pay: null, ticketTs: null,
-  ledgerGroup: 'all', ledgerOpen: null, verify: null, osFrom: null, proCh: 'welcome', proSvc: null, preDay: 'today', preFrom: 'os',
+  ledgerGroup: 'all', ledgerOpen: null, verify: null, osFrom: null, proCh: 'welcome', proSvc: null, stTab: 'schedule', preDay: 'today', preFrom: 'os',
   sheet: null, toast: null,
 };
 const resetScroll = new Set();

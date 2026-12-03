@@ -344,6 +344,8 @@ Object.assign(A, {
     S.pro.levels[d.id] = d.v; emit('seat.assigned', { actor: me().pid, place: VENUE.place, payload: { person: STAFF[d.id].pid, level: d.v } });
     save(); ui.sheet = null; render(); toast(`${esc(firstName(STAFF[d.id].name))} now holds: ${LEVELS[d.v]}.`);
   },
+  stTab(d) { ui.stTab = d.v; resetScroll.add('main'); render(); },
+  staffOff(d) { if (!can('staff') || !stP(d.id)) return; S.pro.staffOff = S.pro.staffOff || {}; if (S.pro.staffOff[d.id]) delete S.pro.staffOff[d.id]; else S.pro.staffOff[d.id] = 1; save(); render(); },
   vendorOpen() { if (!can('vendors')) return; ui.sheet = { type: 'vendor', name: '', cat: VENDOR_CATS[0] }; render(); },
   vendorCat(d) { ui.sheet.cat = d.v; render(); },
   vendorSave() { const n = ui.sheet.name.trim(); if (!n || !can('vendors')) return; S.pro.vendors.push({ id: uid('v'), name: n, cat: ui.sheet.cat, days: '', cutoff: '' }); save(); ui.sheet = null; render(); },

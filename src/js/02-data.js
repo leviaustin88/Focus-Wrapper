@@ -91,9 +91,9 @@ const STEP = Object.fromEntries(STEPS.map(s => [s.id, s]));
 const LEVELS = { admin: 'Admin seat', gm: 'GM seat', manager: 'Manager seat', lead: 'Team lead', associate: 'Associate' };
 const CAN = {
   pro: ['admin', 'gm', 'manager'], approve: ['admin', 'gm', 'manager'], standard: ['admin', 'gm'], rooms: ['admin', 'gm'],
-  team: ['admin', 'gm'], vendors: ['admin', 'gm'], payroll: ['admin', 'gm'], seats: ['admin'],
+  team: ['admin', 'gm'], staff: ['admin', 'gm', 'manager'], vendors: ['admin', 'gm'], payroll: ['admin', 'gm'], seats: ['admin'],
 };
-const CAN_LABEL = [['approve', 'Approve the room before opening'], ['standard', 'Change a step window or the kitchen pace'], ['rooms', 'Choose the service a room runs'], ['vendors', 'Add a vendor'], ['payroll', 'See payroll figures'], ['seats', 'Assign seats']];
+const CAN_LABEL = [['approve', 'Approve the room before opening'], ['staff', 'Mark someone off, and see the schedule refill'], ['standard', 'Change a step window or the kitchen pace'], ['rooms', 'Choose the service a room runs'], ['vendors', 'Add a vendor'], ['payroll', 'See payroll figures'], ['seats', 'Assign seats']];
 const OP_TYPES = [
   ['single', 'Single unit', ['alacarte', 'counter', 'lounge']],
   ['multi', 'Multi-unit', ['alacarte', 'counter', 'lounge', 'event']],
@@ -151,6 +151,8 @@ const SERVICE_TYPES = [
 ];
 const SVC = Object.fromEntries(SERVICE_TYPES.map(s => [s.id, s]));
 const LIVE_SVC = SERVICE_TYPES.filter(s => s.beats).map(s => s.id);
+/* styles a person may wear. Daylight is the Lilli Lab pearl; the rest follow the brand sources named in styles.css */
+const LOOKS = [['auto', 'Follow the device'], ['day', 'Daylight'], ['pearl', 'Black Pearl'], ['beyond', 'Beyond'], ['mariana', 'Mariana'], ['chromium', 'Chromium'], ['nacre', 'Nacre'], ['papyrus', 'Papyrus']];
 const VENDOR_CATS = ['Produce', 'Dairy and eggs', 'Fish', 'Bakery', 'Wine and spirits', 'Coffee and tea', 'Linen', 'Other'];
 /* what a guest asked for, and how long the house gives itself to bring it */
 const PROMISES = { water: ['Water', 2], bread: ['Bread', 3], answer: ['An answer', 5], manager: ['A manager', 5] };

@@ -33,7 +33,7 @@ const brandJs = 'const BRAND = ' + JSON.stringify(Object.fromEntries(
 let css = read('styles.css');
 const pearl = css.match(/:root\[data-look=pearl\]\{([^}]*)\}/);
 if (!pearl) throw new Error('low-light token block not found in styles.css');
-css += `\n@media (prefers-color-scheme:dark){:root:not([data-look=day]){${pearl[1]}}}`;
+css += `\n@media (prefers-color-scheme:dark){:root:not([data-look]){${pearl[1]}}}`;
 
 const js = readdirSync(new URL('js/', src)).filter(f => f.endsWith('.js')).sort().map(f => read('js/' + f)).join('\n');
 const html = read('index.html')

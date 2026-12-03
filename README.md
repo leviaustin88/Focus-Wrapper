@@ -43,11 +43,52 @@ Four corner keys, placed by the Corner Keys Fibonacci guide, composition E (the 
 
 Where the house is set, by the people who hold a seat. Powered by LiQUID. **Leaf → TABLESIDE PRO**, for the admin, GM and manager seats.
 
-- **Seven chapters:** Welcome, Setting the table, Operation type, Seats team associates, Vendors, Service, Payroll and hospitality services.
+- **Eight chapters:** Welcome, Setting the table, Operation type, Seats team associates, Staffing, Vendors, Service, Payroll and hospitality services.
 - **Every service type**, each with its steps, its pre-shift and its numbers. À la carte dining and executive dining come from the operator's own cards and run live on the floor. Meeting service, catered events, on-floor catering, café and counter, coffee bar, marketplace and bar are drafts in the library.
 - **Seats.** Admin assigns seats. GM and admin change step windows and the kitchen pace, choose the service a room runs, add vendors and see payroll figures. Manager, GM and admin approve the room. Everyone on the team confirms pre-shift lines and marks steps.
 - **Wired to the floor.** A window changed in PRO moves the clock on every table running that service. A room given a service runs that standard at once. Pre-shift is confirmed line by line and approved by a seat before opening (**Leaf → Pre-shift**). Payroll reads sign-ins, covers, closed checks and gratuity by person.
 - **Not wired:** vendor ordering, a payroll provider, live clocks for services that are not table service, and the master file library.
+
+## Staffing
+
+A chapter of TABLESIDE PRO, in five tabs. Every person in it is made up.
+
+| Tab | Holds |
+|---|---|
+| Schedule | A sample day of seven events, staffed by the engine below, with shifts and runners |
+| Pool | Who can be scheduled: roles, proficiency, availability, preferred locations, experiences |
+| Matrix | People per event by service style, time on the floor by role, and how the schedule thinks |
+| Network | People shared between houses, used only when the house cannot fill a role |
+| Openings | What the schedule could not fill, and standing openings |
+
+The schedule follows a catering office's rules, not a solver's:
+
+1. Roles fill in order: captains, catering attendants, servers, bartenders, bar backs, bussers. Runners last, on an AM or PM shift, not attached to an event.
+2. Every event has a captain. One captain may hold a floor or stay with a group: same floor, then same group, then least movement.
+3. Setup and breakdown lengthen a catering attendant's day (2 hours before, 1 after). They add no headcount for anyone else.
+4. The same group in the same room keeps the same people.
+5. Overlap is allowed in the same room, an adjacent room or the same client program.
+6. A day is one 8.5 hour shift starting at 6:00, 7:00, 11:00 or 2:00. A day may run 30 minutes past, and says so.
+7. Training is shown. It never blocks an assignment.
+
+A manager, GM or admin seat can mark someone off; the schedule refills and any gap appears under Openings.
+
+**A staff record holds** a first name, a last initial, roles, proficiency, availability, preferred locations, experiences and a non-sensitive note. Nothing else. No ids, dates of birth, payroll, discipline, client or access details. Keep it that way if real people are ever entered, and verify retention, encryption, authentication and role permissions for whatever holds them first.
+
+## Styles
+
+Eight, under **Pearl → Your settings → Style**.
+
+| Style | Source |
+|---|---|
+| Daylight | Lilli Lab Design System v0.1, light register |
+| Black Pearl | `lilli-style.js` |
+| Beyond | The AETHER Beyond palette in the brand tokens |
+| Mariana | `lilli-style.js` |
+| Nacre | The nacre film and royal amethyst of the QUID Brand Kit |
+| Papyrus | Built on the AETHER Paper tokens. The name is not in the sources read |
+| Chromium | A first reading in cool metal. No source yet |
+| Follow the device | Daylight, or Black Pearl in low light |
 
 ## Steps of service
 
@@ -153,6 +194,7 @@ Types are `object.verb`, past tense.
 - **Reading a list is not logged.** Only opening a record, or resolving a QUID, writes the access log.
 - **Three windows come from the card; the rest are a first draft.** A GM or admin seat changes them in TABLESIDE PRO. Step names and wording are not editable in the app.
 - **Seven service types are drafts.** They are in the library to be corrected by operators, and do not run live because the app has no meeting rooms, event orders or counters yet.
+- **The staffing ratios and the sample program are drafts.** One catering attendant per 25 or 30 guests, one server per 10 plated or 25 at a reception, one bartender per 50. The pool and the matrix are not editable in the app.
 - **System names on the cards were left generic** (point of sale, dietary notes), since the sample house is not a real one.
 - **A promise outranks a quiet hold.** If a guest asked for something, it is still owed during the quiet.
 - **The pace chart uses one series color** with a labeled limit line. Bars over the limit change color and carry their count, so the state is never color alone.
@@ -161,7 +203,7 @@ Types are `object.verb`, past tense.
 
 Both need Playwright and a built `index.html`.
 
-- `node tests/walkthrough.js` is a scripted click-through of both roles with 471 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
+- `node tests/walkthrough.js` is a scripted click-through of both roles with 516 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, the staffing rules, all eight styles, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
 - `node tests/stress.js` is a random-tap run of 4,800 actions across four roles, auditing the chain, the ledger for personal data, the step and table states, and the frame for overflow.
 
 ## Working on it
