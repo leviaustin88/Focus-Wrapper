@@ -1,0 +1,36 @@
+/* Counts and waste: the 2015 end-of-day math, the seat rule, and the point-of-sale seam. */
+module.exports = async ({ p, ok, tap, ev, voice, as }) => {
+  await as('noor'); await p.evaluate(() => A.proCh({ c: 'counts' }));
+  ok(await ev(() => { const i = CHAPTERS.findIndex(c => c[0] === 'counts'); return i === CHAPTERS.length - 2 && CHAPTERS[i + 1][0] === 'payroll' && document.querySelector('.head .eyebrow').textContent === `Chapter ${i + 1}` && document.querySelectorAll('[data-a=ctTab]').length === 4; }), 'counts and waste is a chapter of its own, before payroll, with four tabs');
+  ok(await ev(() => JSON.stringify(ctDay({ food: 200, labor: 100, prime: 300, price: 1000 }, { received: 20, returned: 3, ordered: 22, sold: 16 })) === JSON.stringify({ counted: 17, shrink: 1, waste: 600, laborWaste: 300, real: 6, lostSales: 6000, lostMargin: 4200 })), 'one item, one day: counted sales, shrinkage, waste, labor waste and real waste are the workbook’s sums');
+  ok(await ev(() => { const d = (sold, returned) => ({ sold, returned }); return ctMake([d(10, 1), d(10, 1), d(10, 1), d(10, 1)]).make === 11 && ctMake([d(10, 0), d(10, 0), d(10, 2), d(10, 1)]).make === 12 && ctMake([d(10, 0), d(10, 1), d(10, 1), d(10, 1)]).bump === false && ctMake([d(7, 1), d(8, 1), d(9, 1), d(9, 1)]).make === 10 && ctMake([]).make === 0; }), 'tomorrow’s make is the four-day average plus a tenth, plus another tenth when it sold out twice, rounded up');
+  ok(await ev(() => ctEngineer([{ qty: 30, margin: 900 }, { qty: 30, margin: 300 }, { qty: 5, margin: 1200 }, { qty: 5, margin: 200 }]).rows.map(r => r.name).join() === 'Star,Plowhorse,Puzzle,Dog'), 'menu engineering names each item against its category’s average: Star, Plowhorse, Puzzle, Dog');
+  ok(await ev(() => { const a = ctSeed(dayStart(now())), b = ctSeed(dayStart(now())); return JSON.stringify(a) === JSON.stringify(b) && a.days.length === 28 && a.days.every(d => CT_ITEMS.every(it => { const n = d.n[it.id]; return n.sold >= 0 && n.returned >= 0 && n.sold <= n.received && n.returned <= n.received; })) && CT_ITEMS.length === 8 && CT_ITEMS.every(it => ITEMS[it.id] && it.prime === it.food + it.labor && it.price > it.prime); }), 'eight counted items from the menu, and the same twenty-eight sample days on every run');
+  ok(await ev(() => document.querySelectorAll('[data-a=ctCount]').length === 8 && document.querySelectorAll('.scroll .blank').length >= 8 && !!document.querySelector('[data-ct-seam]')), 'before the night count every item says it is not counted yet');
+  await voice('counts tonight');
+  await tap('[data-a=ctCount][data-i=bread]');
+  ok(await ev(() => { const r = ctTonight().find(x => x.it.id === 'bread'), e = S.ledger[S.ledger.length - 1]; return r.done && r.returned === r.received - r.sold && r.waste === r.returned * 140 && r.laborWaste === r.returned * 110 && r.shrink === 0 && e.event_type === 'count.recorded' && e.payload.item === 'bread' && e.payload.returned === r.returned && e.payload.sold === r.sold; }), 'the night count opens at what the checks say is left, and recording it is an event');
+  await tap('[data-a=ctStep][data-i=bread][data-d="-1"]');
+  ok(await ev(() => { const r = ctTonight().find(x => x.it.id === 'bread'), e = S.ledger[S.ledger.length - 1]; return r.shrink === 1 && r.counted === r.sold + 1 && e.payload.from === e.payload.returned + 1; }), 'one fewer on the shelf than the checks say is shrinkage of one');
+  const sold = await ev(() => ctSold('bread'));
+  ok(await p.evaluate(sold => { const c = S.checks.find(c => c.status === 'open'); c.items.push({ lid: 'zz1', iid: 'bread', name: 'Bread', price: 0, qty: 2, seat: 1, course: 1, mods: [], allergens: [], note: '', sent: null }); const before = ctSold('bread'), wait = ctUnsent('bread'); c.items[c.items.length - 1].sent = now(); const after = ctSold('bread'); return before === sold && wait >= 2 && after === sold + 2 && ctTonight().find(x => x.it.id === 'bread').shrink === -1; }, sold), 'sold follows tonight’s checks: a line counts once it is sent to the kitchen');
+  await voice('counts tonight counted');
+  await tap('[data-a=ctClear][data-i=bread]');
+  ok(await ev(() => !ctTonight().find(x => x.it.id === 'bread').done && S.ledger[S.ledger.length - 1].event_type === 'count.cleared'), 'a count can be cleared, and that is an event too');
+  await tap('[data-a=ctTab][data-v=waste]');
+  ok(await ev(() => { const rows = ctRows('weeks'), t = ctTot(rows); return document.querySelectorAll('[data-ct-wd]').length === 7 && t.days === 28 && t.waste === rows.reduce((a, r) => a + r.returned * r.it.food, 0) && t.laborWaste === rows.reduce((a, r) => a + r.returned * r.it.labor, 0) && [0, 1, 2, 3, 4, 5, 6].reduce((a, wd) => a + ctTot(rows.filter(r => r.wd === wd)).waste, 0) === t.waste; }), 'waste is summed onto its day of the week, as food and as labor');
+  await voice('counts waste');
+  await tap('[data-a=ctTab][data-v=menu]');
+  ok(await ev(() => { const m = ctMenu(), t = document.querySelector('.scroll').innerText.toLowerCase(); return m.length === CT_CATS.length && m.every(c => c.rows.every(r => r.total === r.margin * r.qty && ['Star', 'Plowhorse', 'Puzzle', 'Dog'].includes(r.name))) && ['star', 'plowhorse', 'puzzle', 'dog'].some(w => t.includes(w)); }), 'the menu tab engineers every counted item');
+  await voice('counts menu');
+  await tap('[data-a=ctTab][data-v=tomorrow]');
+  ok(await ev(() => { const D = ctData(), rows = ctTomorrow(), same = D.days.filter(d => d.wd === D.tomorrow.wd).slice(-4); return same.length === 4 && rows.every(r => r.final === r.make && r.make === ctMake(same.map(d => d.n[r.it.id])).make && r.labor === r.final * r.it.labor); }), 'tomorrow’s make comes from the last four same weekdays, and prep labor is the make at each item’s labor cost');
+  await tap('[data-a=ctAdjust][data-i=bread][data-d="1"]');
+  ok(await ev(() => { const r = ctTomorrow().find(x => x.it.id === 'bread'), e = S.ledger[S.ledger.length - 1]; return r.adj === 1 && r.final === r.make + 1 && e.event_type === 'make.adjusted' && e.payload.forecast === r.make && e.payload.to === r.final; }), 'a seat adjusts the make, and the forecast it moved from is kept');
+  ok(await ev(() => { const t = ctPrepText(); return t.startsWith('Prep list for') && CT_ITEMS.every(it => t.includes(it.n + ':')) && !t.includes('%') && !t.includes('!'); }), 'the prep list is plain text for the clipboard');
+  await voice('counts tomorrow');
+  await tap('[data-a=ctAdjustReset]');
+  ok(await ev(() => !Object.keys(ctState().adjust).length && ctTomorrow().every(r => r.final === r.make)), 'and the make returns to the forecast');
+  await as('sam');
+  ok(await ev(() => { const n = S.ledger.length; A.ctCount({ i: 'bread' }); A.ctAdjust({ i: 'bread', d: '1' }); return S.ledger.length === n && !ctTonight().some(r => r.done) && !can('staff'); }), 'an associate cannot enter a count or move the make');
+};

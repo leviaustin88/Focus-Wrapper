@@ -499,6 +499,30 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 :root[data-look=beyond] .pw-day,:root[data-look=mariana] .pw-day{display:none}
 :root[data-look=beyond] .pw-pearl,:root[data-look=mariana] .pw-pearl{display:block}
 
+/* ---------- counts and waste: an item block, the four figures under a counted item, bars by weekday, the food and labor split ---------- */
+.cwit{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.cwit:last-child{border-bottom:0}
+.cwit>.st{border-bottom:0}
+.cwit>.small{margin-bottom:5px}
+.cwg{display:grid;grid-template-columns:1fr 1fr;gap:8px 13px;margin:3px 0 8px}
+.cwg>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.cwg .l{font-size:12px;line-height:1.3;color:var(--ink3)}
+.cwg b{font:500 14px/1.3 var(--mono);color:var(--ink)}
+.cwstep{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px}
+.cwstep small{font:400 11px/1 var(--mono);letter-spacing:.04em;color:var(--ink3)}
+.cwbar{display:block;height:5px;min-width:5px;border-radius:3px;background:var(--chart);margin:0 0 5px}
+.cwsplit{display:flex;gap:2px;height:8px;margin-top:13px;border-radius:4px;overflow:hidden}
+.cwsplit i{display:block;min-width:3px;background:var(--chart)}
+.cwsplit i.lab,.cwkey i.lab{background:var(--chart-over)}
+.cwkey{display:flex;gap:21px;margin-top:8px;font:400 12px/1 var(--mono);color:var(--ink2)}
+.cwkey span{display:flex;align-items:center;gap:5px}
+.cwkey i{width:8px;height:8px;border-radius:2px;background:var(--chart)}
+
+/* ---------- the school: the certificate card, and a person's own words. Everything else uses the system's classes. ---------- */
+.school-cert{margin-top:21px;padding:26px 21px 21px;border-radius:22px;background:var(--glass);border:1px solid var(--glass-b);box-shadow:var(--glass-sh);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.school-cert .school-name{font:300 34px/1.05 var(--serif);letter-spacing:-.01em;color:var(--ink);overflow-wrap:anywhere}
+.school-cert .note{margin-top:5px}
+.school-text{white-space:pre-wrap;overflow-wrap:anywhere}
 
 @media (prefers-color-scheme:dark){:root:not([data-look]){--flat:#0a0a0a;--bg:radial-gradient(900px 620px at 82% -8%,rgba(201,183,154,.09) 0,transparent 62%),radial-gradient(800px 560px at -8% 40%,rgba(174,140,242,.05) 0,transparent 60%),#0a0a0a;--ink:#ece7dd;--text:#ece7dd;--ink2:#c2bdb3;--ink3:#9a958d;--eyebrow:#9a958d;--line:rgba(201,196,186,.14);--line2:rgba(201,196,186,.3);--glass:rgba(28,28,27,.72);--glass-b:rgba(201,196,186,.14);--glass-sh:inset 0 1px 0 rgba(236,231,221,.05),0 14px 34px -20px rgba(0,0,0,.8);--raised:rgba(20,20,20,.96);--solid:#1c1c1c;--sec:rgba(28,28,27,.8);--sec-b:rgba(201,196,186,.2);--violet:#ae8cf2;--violet-anon:#8f7dc4;--action:linear-gradient(100deg,#c9b79a,#d6c7ad);--action-ink:#0a0a0a;--action-b:rgba(236,231,221,.3);--action-sh:inset 0 1px 0 rgba(255,255,255,.3),0 12px 26px -14px rgba(201,183,154,.5);--link:#c9b79a;--blue-ink:#c9b79a;--sage:#7fbf98;--sage-bg:rgba(79,154,110,.16);--sage-t:#9fd4b4;--amber:#d9a94e;--amber-bg:rgba(196,138,42,.16);--amber-t:#e3bd74;--coral:#e08a7a;--coral-bg:rgba(196,96,79,.18);--coral-t:#efa797;--signal:#8ea4ee;--signal-bg:rgba(79,111,216,.18);--signal-t:#a9baf3;--neutral-bg:#1c1c1b;--neutral-t:#9a958d;--dash:#4a4844;--pearl:radial-gradient(circle at 34% 30%,#fff 0 6%,#e9e4da 16%,#9d978c 44%,#3d3b37 72%,#161615 100%);--pearl-sh:0 5px 13px -5px rgba(0,0,0,.9),inset 0 0 0 1px rgba(236,231,221,.18);--leaf-sh:drop-shadow(0 2px 3px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(204,240,238,.45));--scrim:rgba(0,0,0,.6);--toast:#ece7dd;--toast-ink:#0a0a0a;--chart:#7f96ea;--chart-over:#d47362;--paper:rgba(28,28,27,.72);--serif:'Cormorant Garamond','Noto Serif Display',Georgia,serif;--disp:52px;color-scheme:dark}}
 </style>
@@ -2905,6 +2929,532 @@ SHEETS.staffPerson = () => { const d = ui.sheet;
     <div class="sec-l"><span class="eyebrow">Availability</span></div><div class="chips">${[['AM', 'AM'], ['PM', 'PM'], ['Both', 'AM or PM']].map(([v, l]) => `<button class="chip" data-a="ppSet" data-k="avail" data-v="${v}" aria-pressed="${d.avail === v}">${l}</button>`).join('')}</div>
     <p class="small" style="margin-top:13px">Training is a stage. It never stops someone working a room alone.</p></div>
   <div class="sh-f"><button class="btn primary grow" data-a="ppSave" ${ppOk(d) ? '' : 'disabled'}>Add to the pool</button></div>`; };
+
+/* ==========================================================================
+   Counts and waste: a chapter of TABLESIDE PRO, carried over from the operator's 2015 end-of-day workbooks.
+   Every counted item is tracked four ways a day:
+     ordered   what the morning manager asked for        received  the morning count
+     sold      the point of sale: here, tonight's checks  returned  the night count
+   and waste is read as two costs, food and labor.
+
+   The math, kept as the workbooks have it:
+     prime cost         = labor cost + food cost
+     counted sales      = received - returned
+     waste              = returned x food cost            labor waste = returned x labor cost
+     shrinkage or error = counted sales - sold
+     real waste         = ordered - sold, shown as lost sales (x price) and lost margin (x (price - prime cost))
+     waste by weekday   = each day's waste summed onto its day of the week, and month to date
+     menu engineering   : contribution margin = price - food cost, total contribution = margin x quantity sold,
+                          each item set against its category's average for popularity and for margin
+     tomorrow's make    = average sold over the last four same weekdays x 1.10, another 10 in 100 when the item
+                          sold out (returned 0) on two or more of the four, rounded up to a whole unit
+     prep labor         = tomorrow's make x labor cost
+
+   Everything here is made up: the costs, the 28 days of counts, the hourly rate. No wage is carried over.
+   Money is held in cents, so a sum is exact. State lives under S.pro.counts.
+   ========================================================================== */
+
+// A counted item is a menu item made ahead in batches. food and labor are cents per unit, each made up.
+// mean (units sold on an ordinary day) and par (how generously the morning order is placed) only shape the sample history.
+const CT_ITEMS = [
+  { id: 'bread', food: 140, labor: 110, mean: 24, par: 1.2 },
+  { id: 'oysters', food: 960, labor: 180, mean: 18, par: 0.95 },
+  { id: 'crudo', food: 620, labor: 240, mean: 8, par: 1.15 },
+  { id: 'soup', food: 220, labor: 160, mean: 12, par: 1.25 },
+  { id: 'cake', food: 240, labor: 190, mean: 11, par: 1.1 },
+  { id: 'pot', food: 260, labor: 220, mean: 10, par: 1 },
+  { id: 'sorbet', food: 130, labor: 170, mean: 7, par: 1.3 },
+  { id: 'cheese', food: 740, labor: 120, mean: 5, par: 1.1 },
+].map(x => ({ ...x, n: ITEMS[x.id].n, cat: ITEMS[x.id].cat, price: Math.round(ITEMS[x.id].p * 100), prime: x.food + x.labor }));
+const CT = Object.fromEntries(CT_ITEMS.map(x => [x.id, x]));
+const CT_CATS = [...new Set(CT_ITEMS.map(x => x.cat))].map(id => ({ id, n: MENU.find(c => c.id === id).n }));
+const CT_WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], CT_WEEK = [1, 2, 3, 4, 5, 6, 0];
+const CT_WDF = [0.9, 0.8, 0.85, 0.95, 1, 1.25, 1.3];                   // how busy each day of the week runs, Sunday first. Sample.
+const CT_BUFFER = 10, CT_SOLDOUT = 10;                                 // hundredths added to the average: always, and when it keeps selling out
+const CT_RATE = 2400;                                                  // one sample hourly rate, in cents. Made up. Only turns prep labor into hours.
+const CT_SEED = 28015;
+
+/* ---------- the math ---------- */
+// One item, one day, counted four ways. it = { food, labor, prime, price } in cents, d = { received, returned, ordered, sold } in units.
+const ctDay = (it, d) => { const counted = d.received - d.returned, real = d.ordered - d.sold;
+  return { counted, shrink: counted - d.sold, waste: d.returned * it.food, laborWaste: d.returned * it.labor, real, lostSales: real * it.price, lostMargin: real * (it.price - it.prime) }; };
+// One category of the menu. rows = [{ qty, margin }]. Popularity is set against the average quantity,
+// margin against the category's average contribution margin: total contribution over total quantity.
+function ctEngineer(rows) {
+  rows.forEach(r => { r.total = r.margin * r.qty; });
+  const qty = sum(rows, r => r.qty), total = sum(rows, r => r.total), avgQty = rows.length ? qty / rows.length : 0, avgMargin = qty ? total / qty : rows.length ? sum(rows, r => r.margin) / rows.length : 0;
+  rows.forEach(r => { r.popular = r.qty >= avgQty; r.high = r.margin >= avgMargin; r.name = r.popular ? (r.high ? 'Star' : 'Plowhorse') : r.high ? 'Puzzle' : 'Dog'; });
+  return { rows, qty, total, avgQty, avgMargin };
+}
+// Tomorrow's make from the last four same weekdays. days = [{ sold, returned }]. Whole numbers all the way, so 10 x 1.10 is 11 and not 12.
+const ctMake = days => { const n = days.length, total = sum(days, d => d.sold), out = days.filter(d => d.returned === 0).length, bump = out >= 2;
+  return { n, total, out, bump, make: n ? Math.ceil(total * (100 + CT_BUFFER + (bump ? CT_SOLDOUT : 0)) / (n * 100)) : 0 }; };
+
+/* ---------- 28 days of sample counts, the same every run ----------
+   One seeded stream, drawn in a fixed order. The only thing that moves it is which day of the week today is. */
+function ctSeed(day0, seed = CT_SEED) {
+  const rng = mulberry32(seed), at = off => { const d = new Date(day0); d.setDate(d.getDate() + off); return d.getTime(); };
+  const day = off => { const t = at(off), wd = new Date(t).getDay(), n = {};
+    CT_ITEMS.forEach(it => {
+      const r = [rng(), rng(), rng(), rng()], want = it.mean * CT_WDF[wd];
+      const ordered = Math.max(2, Math.ceil(want * it.par));
+      const received = Math.max(1, ordered + (r[1] < .1 ? -1 : r[1] < .15 ? -2 : r[1] < .2 ? 1 : 0));        // the delivery or the bake came up short, or one over
+      const gone = Math.min(received, r[2] < .13 ? 1 : r[2] < .18 ? 2 : 0);                                // dropped, comped, never rung in
+      const sold = Math.min(received - gone, Math.round(want * (.78 + .44 * r[0])));
+      const left = received - sold - gone, returned = r[3] < .04 && left < received ? left + 1 : left;      // now and then the night count is one off
+      n[it.id] = { received, returned, ordered, sold };
+    });
+    return { key: dayKey(t), at: t, wd, n }; };
+  const days = []; for (let off = -28; off < 0; off++) days.push(day(off));
+  const t = day(0), tm = at(1);                                         // tonight keeps its two morning counts. The other two are live.
+  return { days, today: { ...t, n: Object.fromEntries(CT_ITEMS.map(it => [it.id, { received: t.n[it.id].received, ordered: t.n[it.id].ordered }])) }, tomorrow: { key: dayKey(tm), at: tm, wd: new Date(tm).getDay() } };
+}
+let ctMemo = null;
+const ctData = () => { const k = todayKey(); return ctMemo && ctMemo.k === k ? ctMemo.v : (ctMemo = { k, v: ctSeed(dayStart(now())) }).v; };
+const ctState = () => { const k = todayKey(); S.pro.counts = S.pro.counts || { day: k, returned: {}, adjust: {} }; if (S.pro.counts.day !== k) S.pro.counts = { day: k, returned: {}, adjust: {} }; return S.pro.counts; };
+
+/* ---------- the point of sale seam: sold is whatever tonight's checks on this device have sent ---------- */
+const ctChecks = () => { const k = todayKey(); return S.checks.filter(c => dayKey(c.opened) === k); };
+const ctSold = id => sum(ctChecks(), c => sum(c.items.filter(l => l.iid === id && l.sent), l => l.qty));
+const ctUnsent = id => sum(ctChecks().filter(c => c.status === 'open'), c => sum(c.items.filter(l => l.iid === id && !l.sent), l => l.qty));
+
+function ctTonight() {
+  const st = ctState(), t = ctData().today;
+  return CT_ITEMS.map(it => { const d = t.n[it.id], sold = ctSold(it.id), done = st.returned[it.id] != null, returned = done ? st.returned[it.id] : 0;
+    return { it, key: t.key, wd: t.wd, received: d.received, ordered: d.ordered, sold, unsent: ctUnsent(it.id), done, returned, left: Math.max(0, d.received - sold), ...(done ? ctDay(it, { received: d.received, returned, ordered: d.ordered, sold }) : {}) }; });
+}
+// Every counted item-day in a period. 'weeks' is the 28 full days. 'mtd' is this month's full days, and tonight where the night count is in.
+function ctRows(period) {
+  const D = ctData(), month = D.today.key.slice(0, 7), rows = [];
+  D.days.filter(d => period !== 'mtd' || d.key.slice(0, 7) === month).forEach(d => CT_ITEMS.forEach(it => rows.push({ it, key: d.key, wd: d.wd, ...d.n[it.id], ...ctDay(it, d.n[it.id]) })));
+  if (period === 'mtd') ctTonight().filter(r => r.done).forEach(r => rows.push(r));
+  return rows;
+}
+const ctTot = rows => ({ days: new Set(rows.map(r => r.key)).size, returned: sum(rows, r => r.returned), waste: sum(rows, r => r.waste), laborWaste: sum(rows, r => r.laborWaste), shrink: sum(rows, r => r.shrink),
+  real: sum(rows, r => r.real), lostSales: sum(rows, r => r.lostSales), lostMargin: sum(rows, r => r.lostMargin) });
+// The menu, engineered over the 28 days plus tonight's checks.
+const ctMenu = () => { const D = ctData(); return CT_CATS.map(c => ({ ...c, ...ctEngineer(CT_ITEMS.filter(it => it.cat === c.id).map(it => ({ it, qty: sum(D.days, d => d.n[it.id].sold) + ctSold(it.id), margin: it.price - it.food }))) })); };
+function ctTomorrow() {
+  const D = ctData(), st = ctState(), same = D.days.filter(d => d.wd === D.tomorrow.wd).slice(-4);
+  return CT_ITEMS.map(it => { const m = ctMake(same.map(d => d.n[it.id])), final = Math.max(0, m.make + (st.adjust[it.id] || 0));
+    return { it, ...m, adj: final - m.make, final, labor: final * it.labor, hours: final * it.labor / CT_RATE }; });
+}
+const ctPrepText = () => { const D = ctData(), rows = ctTomorrow(), lab = sum(rows, r => r.labor);
+  return [`Prep list for ${fmtDay(D.tomorrow.at)}`, VENUE.name, '', ...rows.map(r => `${r.it.n}: ${r.final}`), '', `Prep labor: ${ctM(lab)}, about ${stH(lab / CT_RATE)} at a sample rate of ${ctM(CT_RATE, 1)} an hour`, 'Made from the last four same weekdays on the counts. Sample numbers.'].join('\n'); };
+
+/* ---------- the chapter ---------- */
+const ctM = (c, whole) => (c < 0 ? '−' : '') + (whole ? money0 : money)(Math.abs(c) / 100);
+const ctBig = c => ctM(c, Math.abs(c) >= 100000);                       // a figure in the headline row drops its cents past a thousand dollars
+const ctN = n => n < 0 ? '−' + (-n) : String(n);
+const ctFr = (b, small) => `<b>${b}</b><small>${small}</small>`;
+const ctFig = (v, l, t) => `<div><b>${v}</b><span class="l">${l}</span>${tag(t)}</div>`;
+const ctBlank = (t = 'Not counted yet') => `<span class="blank">${t}</span>`;
+const ctStepper = (act, id, v, name, lo, hi, word) => `<span class="cwstep"><span class="stepper"><button class="ib" data-a="${act}" data-i="${id}" data-d="-1" aria-label="${name}: one fewer ${word}" ${lo ? 'disabled' : ''}>${I.minus}</button><span>${v}</span><button class="ib" data-a="${act}" data-i="${id}" data-d="1" aria-label="${name}: one more ${word}" ${hi ? 'disabled' : ''}>${I.plus}</button></span><small>${word}</small></span>`;
+const CT_TABS = [['tonight', 'Tonight'], ['waste', 'Waste'], ['menu', 'Menu'], ['tomorrow', 'Tomorrow']];
+const CT_TONE = { Star: 'sage', Plowhorse: 'amber', Puzzle: 'signal', Dog: 'dashed' };
+const CT_WHY = { Star: 'Popular, and high margin', Plowhorse: 'Popular, low margin', Puzzle: 'High margin, not popular', Dog: 'Neither popular nor high margin' };
+
+function ctTonightTab(ed) {
+  const rows = ctTonight(), done = rows.filter(r => r.done);
+  const item = r => { const it = r.it, nm = esc(it.n);
+    const right = ed ? (r.done ? ctStepper('ctStep', it.id, r.returned, nm, r.returned <= 0, r.returned >= r.received, 'returned') : `<button class="btn sm" data-a="ctCount" data-i="${it.id}">Count</button>`) : r.done ? `<span class="sr">${r.returned} returned</span>` : '';
+    const shrink = r.shrink > 0 ? `${r.shrink} gone, not sold` : r.shrink < 0 ? `${-r.shrink} sold, not counted` : 'Counts agree';
+    const real = r.real > 0 ? `${r.real} ordered and not sold. ${ctM(r.lostSales)} in lost sales, ${ctM(r.lostMargin)} in lost margin.` : r.real < 0 ? `none. ${-r.real} more sold than ordered.` : 'none. Everything ordered was sold.';
+    return `<div class="cwit" data-ct="${it.id}"><div class="st"><span class="sn">${nm}<small>Received ${r.received} · ordered ${r.ordered} · sold ${r.sold}${r.unsent ? `<br>${r.unsent} more on a check, not sent yet` : ''}</small></span>${right}</div>
+      ${r.done ? `<div class="cwg"><div><span class="l">Counted sales</span><b>${r.counted}</b></div><div><span class="l">Shrinkage or error</span><b>${shrink}</b></div>
+        <div><span class="l">Waste, at ${ctM(it.food)} food</span><b>${ctM(r.waste)}</b></div><div><span class="l">Labor waste, at ${ctM(it.labor)}</span><b>${ctM(r.laborWaste)}</b></div></div>
+        <p class="small">${r.returned === 0 ? 'Sold out: none came back. ' : ''}Real waste: ${real}</p>${ed ? `<div class="links"><button class="link plain" data-a="ctClear" data-i="${it.id}">Clear the count</button></div>` : ''}`
+      : `<p class="small">${ctBlank()}</p>`}</div>`; };
+  return `<p class="body2" style="margin-top:13px">Every counted item is tracked four ways a day: ordered and received in the morning, sold on the checks, returned at night.</p>
+    <div class="figs" style="margin-top:13px">${ctFig(sum(rows, r => r.ordered), 'Ordered', 'COMMITTED')}${ctFig(sum(rows, r => r.received), 'Received', 'OBSERVED')}${ctFig(sum(rows, r => r.sold), 'Sold on the checks', 'OBSERVED')}</div>
+    ${done.length ? `<div class="figs money" style="margin-top:21px">${ctFig(sum(done, r => r.returned), 'Returned', 'OBSERVED')}${ctFig(ctBig(sum(done, r => r.waste)), 'Waste', 'OBSERVED')}${ctFig(ctBig(sum(done, r => r.laborWaste)), 'Labor waste', 'OBSERVED')}</div>
+      <p class="small" style="margin-top:8px">Over the ${done.length} of ${rows.length} items counted so far. Waste is what came back at its food cost. Labor waste is the same units at their labor cost.</p>`
+    : `<p class="small" style="margin-top:21px">${ctBlank()}</p><p class="small" style="margin-top:8px">Waste and labor waste appear as each item is counted tonight.</p>`}
+    <p class="small" style="margin-top:13px">${ed ? 'Count opens an item at what the checks say is left. Step it to what is on the shelf.' : 'A manager, GM or admin seat enters the night count.'}</p>
+    ${CT_CATS.map(c => { const rs = rows.filter(r => r.it.cat === c.id), dn = rs.filter(r => r.done);
+      return fold('ct:' + c.id, c.n, dn.length ? ctFr(`${ctM(sum(dn, r => r.waste))} waste`, `${ctM(sum(dn, r => r.laborWaste))} labor waste`) : ctFr('Not counted', plural(rs.length, 'item')), rs.map(item).join(''), { def: 1, sub: `${dn.length} of ${rs.length} counted · ${sum(rs, r => r.sold)} sold` }); }).join('')}
+    <div class="rule" data-ct-seam style="margin-top:21px"><b>The point of sale</b>Sold is read from tonight’s checks on this device, as each order is sent to the kitchen. TABLESIDE is the point of sale here. Nothing is read from another system, and nothing is sent to one.</div>
+    <p class="small" style="margin-top:13px">Costs and morning counts are sample numbers.</p>`;
+}
+
+function ctWasteTab() {
+  const per = ui.ctPeriod === 'weeks' ? 'weeks' : 'mtd', D = ctData(), rows = ctRows(per), t = ctTot(rows), both = t.waste + t.laborWaste, st = ctState();
+  const tonight = CT_ITEMS.filter(it => st.returned[it.id] != null).length, full = new Set(rows.filter(r => r.key !== D.today.key).map(r => r.key)).size;
+  const first = new Date(D.today.at); first.setDate(1);
+  const span = per === 'weeks' ? `${fmtDM(D.days[0].at)} to ${fmtDM(D.days[D.days.length - 1].at)} · ${plural(full, 'full day')}`
+    : `${first.getTime() === D.today.at ? fmtDM(D.today.at) : `${fmtDM(first.getTime())} to ${fmtDM(D.today.at)}`} · ${plural(full, 'full day')} · ${tonight ? `${tonight} of ${CT_ITEMS.length} items tonight` : 'tonight still open'}`;
+  const head = `<p class="body2" style="margin-top:13px">Waste is read as two costs. What came back is counted once at its food cost and once at the labor that made it.</p>
+    <div class="chips" style="margin-top:13px">${[['mtd', 'Month to date'], ['weeks', 'Last four weeks']].map(([k, l]) => `<button class="chip" data-a="ctPeriod" data-v="${k}" aria-pressed="${per === k}">${l}</button>`).join('')}</div>
+    <p class="small" style="margin-top:13px">${span}</p>`;
+  if (!rows.length) return `${head}<p class="small" style="margin-top:21px">${ctBlank()}</p><p class="small" style="margin-top:8px">Nothing has been counted this month. The first night count starts it.</p>`;
+  const fc = both ? Math.round(t.waste * 100 / both) : 0, peak = Math.max(1, ...CT_WEEK.map(wd => sum(rows.filter(r => r.wd === wd), r => r.waste + r.laborWaste)));
+  const wdRow = wd => { const w = rows.filter(r => r.wd === wd), x = ctTot(w), v = x.waste + x.laborWaste;
+    return w.length ? `<div class="cwit" data-ct-wd="${wd}"><div class="st"><span class="sn">${CT_WD[wd]}s<small>${plural(x.days, 'day')} counted · food ${ctM(x.waste)} · labor ${ctM(x.laborWaste)}</small></span><span class="sr">${ctM(v)}</span></div>${v ? `<i class="cwbar" aria-hidden="true" style="width:${(v * 100 / peak).toFixed(1)}%"></i>` : ''}</div>`
+      : `<div class="cwit" data-ct-wd="${wd}"><div class="st"><span class="sn">${CT_WD[wd]}s</span></div><p class="small">${ctBlank()}</p></div>`; };
+  const itemRow = it => { const w = rows.filter(r => r.it === it), x = ctTot(w);
+    return w.length ? stRow(esc(it.n), `${x.returned} returned · food ${ctM(x.waste)} · labor ${ctM(x.laborWaste)}${x.shrink ? `<br>Shrinkage or error: ${ctN(x.shrink)}` : ''}`, ctM(x.waste + x.laborWaste))
+      : `<div class="cwit"><div class="st"><span class="sn">${esc(it.n)}</span></div><p class="small">${ctBlank()}</p></div>`; };
+  const realRow = it => { const w = rows.filter(r => r.it === it), x = ctTot(w);
+    return w.length ? stRow(esc(it.n), `${x.real < 0 ? `${-x.real} more sold than ordered` : `${x.real} ordered and not sold`} · lost margin ${ctM(x.lostMargin)}`, ctM(x.lostSales)) : ''; };
+  return `${head}
+    <div class="figs money" style="margin-top:13px">${ctFig(ctBig(t.waste), 'Food waste', 'OBSERVED')}${ctFig(ctBig(t.laborWaste), 'Labor waste', 'OBSERVED')}${ctFig(ctBig(both), 'Together', 'OBSERVED')}</div>
+    <div class="gh"><span class="eyebrow">Food versus labor</span><b>of each wasted dollar</b></div>
+    ${both ? `<div class="cwsplit" role="img" aria-label="Food ${fc} cents, labor ${100 - fc} cents of each wasted dollar">${t.waste ? `<i style="flex-grow:${t.waste}"></i>` : ''}${t.laborWaste ? `<i class="lab" style="flex-grow:${t.laborWaste}"></i>` : ''}</div>
+      <div class="cwkey"><span><i></i>Food ${fc}¢</span><span><i class="lab"></i>Labor ${100 - fc}¢</span></div>
+      <p class="small" style="margin-top:8px">Of each wasted dollar, ${fc}¢ is food and ${100 - fc}¢ is the labor that made it.</p>`
+    : `<p class="small" style="margin-top:13px">Nothing came back in this period, so there is no waste to split.</p>`}
+    ${fold('ctw:wd', 'By day of the week', ctFr(ctM(both), 'food and labor'), CT_WEEK.map(wdRow).join(''), { def: 1, sub: 'Each day’s waste, summed onto its weekday' })}
+    ${fold('ctw:item', 'By item', ctFr(`${t.returned} returned`, `shrinkage or error ${ctN(t.shrink)}`), CT_ITEMS.map(itemRow).join(''), { sub: 'What came back, at food and labor cost' })}
+    ${fold('ctw:real', 'Real waste', ctFr(`${ctM(t.lostSales, 1)} lost sales`, `${ctM(t.lostMargin, 1)} lost margin`), `<p class="small" style="margin-bottom:8px">Ordered less sold: ${t.real < 0 ? `${-t.real} more sold than ordered` : `${t.real} units the morning order brought in and the checks did not sell`}. Lost sales are those units at the menu price. Lost margin is the same units at the price less prime cost.</p>` + CT_ITEMS.map(realRow).join(''), { sub: 'Ordered less sold' })}
+    <p class="small" style="margin-top:13px">Sample counts and sample costs. A full day has all four counts in.</p>`;
+}
+
+function ctMenuTab() {
+  const cats = ctMenu(), all = cats.flatMap(c => c.rows), n = k => all.filter(r => r.name === k).length;
+  const row = r => `<div class="row" data-ct="${r.it.id}"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(r.it.n)}${pill(r.name, CT_TONE[r.name])}</span><span class="meta">${r.qty} sold · margin ${ctM(r.margin)} each</span><span class="meta">${CT_WHY[r.name]}</span></span>
+    <span class="e"><b>${ctM(r.total, 1)}</b>contribution</span></div></div>`;
+  return `<p class="body2" style="margin-top:13px">Twenty-eight days on the counts, plus tonight’s checks. Each item is set against the average for its part of the menu.</p>
+    <div class="figs" style="margin-top:13px">${ctFig(sum(all, r => r.qty).toLocaleString('en-US'), 'Sold', 'OBSERVED')}${ctFig(ctM(sum(all, r => r.total), 1), 'Total contribution', 'OBSERVED')}${ctFig(`${n('Star')}<small>of ${all.length}</small>`, 'Stars', 'OBSERVED')}</div>
+    <p class="small" style="margin-top:13px">${['Star', 'Plowhorse', 'Puzzle', 'Dog'].map(k => `${plural(n(k), k)}`).join(' · ')}</p>
+    ${cats.map(c => fold('ctm:' + c.id, c.n, ctFr(ctM(c.total, 1), 'contribution'), c.rows.map(row).join(''), { def: 1, sub: `Average ${Math.round(c.avgQty)} sold · average margin ${ctM(c.avgMargin)}` })).join('')}
+    ${fold('ctm:names', 'The four names', ctFr(4, 'by category'), [['Star', 'Sold at or above the category average, with a margin at or above it.'], ['Plowhorse', 'Popular, with a margin below the category average.'], ['Puzzle', 'A margin at or above the average, sold less than the average.'], ['Dog', 'Below the average for both.']].map(([h, d]) => `<div class="rule"><b>${h}</b>${d}</div>`).join(''))}
+    ${fold('ctm:cost', 'Cost per item', ctFr(CT_ITEMS.length, 'sample costs'), CT_ITEMS.map(it => stRow(esc(it.n), `Food ${ctM(it.food)} · labor ${ctM(it.labor)} · prime ${ctM(it.prime)}`, `Price ${ctM(it.price)}`)).join(''), { sub: 'Prime cost is labor plus food' })}
+    <p class="small" style="margin-top:13px">Contribution margin is the price less the food cost. Total contribution is that margin times the quantity sold. The average margin of a category is its total contribution over its quantity sold.</p>`;
+}
+
+function ctTomorrowTab(ed) {
+  const D = ctData(), rows = ctTomorrow(), wd = CT_WD[D.tomorrow.wd] + 's', lab = sum(rows, r => r.labor);
+  const why = r => [r.bump ? `Sold out on ${r.out} of the last ${r.n} ${wd}, so another tenth is added.` : '', `Averaged ${Math.round(r.total * 100 / r.n) / 100} sold over the last ${r.n} ${wd}, plus a tenth.`, !r.bump && r.out ? `Sold out on ${r.out} of the ${r.n}.` : '',
+    r.adj ? `Adjusted by hand: ${Math.abs(r.adj)} ${r.adj > 0 ? 'more' : 'fewer'} than the forecast of ${r.make}.` : ''].filter(Boolean).join(' ');
+  const item = r => `<div class="cwit" data-ct="${r.it.id}"><div class="st"><span class="sn">${esc(r.it.n)}<small>Prep labor ${ctM(r.labor)} · ${stH(r.hours)}</small></span>${ed ? ctStepper('ctAdjust', r.it.id, r.final, esc(r.it.n), r.final <= 0, r.final >= ctCap(r.make), 'to make') : `<span class="sr">${r.final} to make</span>`}</div><p class="small">${why(r)}</p></div>`;
+  return `<p class="body2" style="margin-top:13px">What to make for ${fmtDay(D.tomorrow.at)}, from the last four ${wd} on the counts.</p>
+    <div class="figs money" style="margin-top:13px">${ctFig(sum(rows, r => r.final), 'To make', 'FORECAST')}${ctFig(ctBig(lab), 'Prep labor', 'FORECAST')}${ctFig(`${Math.round(lab * 10 / CT_RATE) / 10}<small>h</small>`, 'Prep hours', 'FORECAST')}</div>
+    <p class="small" style="margin-top:8px">Prep labor is the make times each item’s labor cost. Hours use one sample rate of ${ctM(CT_RATE, 1)} an hour. The rate and the costs are sample numbers.</p>
+    ${CT_CATS.map(c => { const rs = rows.filter(r => r.it.cat === c.id); return fold('ctt:' + c.id, c.n, ctFr(`${sum(rs, r => r.final)} to make`, `${ctM(sum(rs, r => r.labor))} prep labor`), rs.map(item).join(''), { def: 1, sub: plural(rs.length, 'item') }); }).join('')}
+    ${ed ? (rows.some(r => r.adj) ? `<div class="links"><button class="link plain" data-a="ctAdjustReset">Return to the forecast</button></div>` : '') : `<p class="small" style="margin-top:13px">A manager, GM or admin seat adjusts the make.</p>`}
+    <div class="links" style="margin-top:21px"><button class="btn" data-a="ctCopy">Copy the prep list</button></div>
+    <p class="small" style="margin-top:8px">Plain text, copied to this device’s clipboard. Nothing is sent anywhere.</p>`;
+}
+const ctCap = make => make + Math.max(make, 5);                         // a seat may take the make down to nothing, or up to double
+
+CHAPTERS.splice(CHAPTERS.findIndex(c => c[0] === 'payroll'), 0, ['counts', 'Counts and waste']);
+CH_SHORT.counts = 'Counts';
+CH_STATE.counts = () => { const st = ctState(), n = CT_ITEMS.filter(it => st.returned[it.id] != null).length; return `${CT_ITEMS.length} items on the counts · ${n ? `${n} of ${CT_ITEMS.length} counted tonight` : 'night count not started'}`; };
+PRO_BODY.counts = () => {
+  const tab = CT_TABS.some(t => t[0] === ui.ctTab) ? ui.ctTab : 'tonight', ed = can('staff'), st = ctState(), n = CT_ITEMS.filter(it => st.returned[it.id] != null).length;
+  return `${head(`Chapter ${chNo('counts')}`, 'Counts and waste', { sub: pill(n ? `${n} of ${CT_ITEMS.length} counted tonight` : 'Night count not started', n === CT_ITEMS.length ? 'sage' : n ? 'amber' : 'dashed') })}
+    <div class="hs cats" data-scroll="cttabs" style="margin-top:0">${CT_TABS.map(([k, l]) => `<button data-a="ctTab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
+    ${tab === 'waste' ? ctWasteTab() : tab === 'menu' ? ctMenuTab() : tab === 'tomorrow' ? ctTomorrowTab(ed) : ctTonightTab(ed)}`;
+};
+
+/* ---------- what a seat records. The ledger carries item ids and numbers, never a name. ---------- */
+Object.assign(EV, {
+  'count.recorded': { group: 'house', carries: 'actor + place + payload' },
+  'count.cleared': { group: 'house', carries: 'actor + place + payload' },
+  'make.adjusted': { group: 'house', carries: 'actor + place + payload' },
+});
+function ctRecord(id, to, from) {
+  const st = ctState(), d = ctData().today.n[id];
+  st.returned[id] = to;
+  emit('count.recorded', { actor: me().pid, place: VENUE.place, payload: { item: id, for: st.day, returned: to, ...(from == null ? {} : { from }), received: d.received, ordered: d.ordered, sold: ctSold(id) } });
+  save(); render();
+}
+Object.assign(A, {
+  ctTab(d) { ui.ctTab = d.v; resetScroll.add('main'); render(); },
+  ctPeriod(d) { ui.ctPeriod = d.v; render(); },
+  /* the night count opens at what the checks say is left, and is stepped to what is on the shelf */
+  ctCount(d) {
+    if (!can('staff')) return toast('A manager, GM or admin seat enters the night count.');
+    if (!CT[d.i] || ctState().returned[d.i] != null) return;
+    ctRecord(d.i, Math.max(0, ctData().today.n[d.i].received - ctSold(d.i))); buzz(12);
+  },
+  ctStep(d) {
+    if (!can('staff')) return toast('A manager, GM or admin seat enters the night count.');
+    const from = CT[d.i] ? ctState().returned[d.i] : null; if (from == null) return;
+    const to = Math.min(ctData().today.n[d.i].received, Math.max(0, from + (+d.d > 0 ? 1 : -1))); if (to === from) return;
+    ctRecord(d.i, to, from);
+  },
+  ctClear(d) {
+    if (!can('staff')) return; const st = ctState(), from = CT[d.i] ? st.returned[d.i] : null; if (from == null) return;
+    delete st.returned[d.i];
+    emit('count.cleared', { actor: me().pid, place: VENUE.place, payload: { item: d.i, for: st.day, from } });
+    save(); render(); toast(`${esc(CT[d.i].n)} is open again. Not counted.`);
+  },
+  ctAdjust(d) {
+    if (!can('staff')) return toast('A manager, GM or admin seat adjusts the make.');
+    const r = ctTomorrow().find(x => x.it.id === d.i); if (!r) return;
+    const st = ctState(), to = Math.min(ctCap(r.make), Math.max(0, r.final + (+d.d > 0 ? 1 : -1))); if (to === r.final) return;
+    if (to === r.make) delete st.adjust[d.i]; else st.adjust[d.i] = to - r.make;
+    emit('make.adjusted', { actor: me().pid, place: VENUE.place, payload: { item: d.i, for: ctData().tomorrow.key, forecast: r.make, from: r.final, to } });
+    save(); render();
+  },
+  ctAdjustReset() {
+    const st = ctState(); if (!can('staff') || !Object.keys(st.adjust).length) return;
+    st.adjust = {}; emit('make.adjusted', { actor: me().pid, place: VENUE.place, payload: { for: ctData().tomorrow.key, returned_to: 'forecast' } });
+    save(); render(); toast('Tomorrow is back on the forecast.');
+  },
+  ctCopy() {
+    const text = ctPrepText();
+    try { navigator.clipboard.writeText(text).then(() => toast('Tomorrow’s prep list is copied. Nothing was sent anywhere.'), () => toast('Copy was blocked by the browser.')); } catch (e) { toast('Copy is not available in this browser.'); }
+  },
+});
+
+/* ==========================================================================
+   The school: training and a private certificate for the team.
+   The curriculum is the house standard in force. Lessons and the quiz are generated from std() and preItems()
+   for the service the dining room runs, so a window changed in TABLESIDE PRO changes the lesson and the right answer.
+
+   Three stages, in the staffing pool's own words: Training, Proficient, Lead.
+   - Training is where everyone starts.
+   - Proficient: every lesson read, the quiz passed, the reflection submitted.
+   - Lead: Proficient, plus an observed service signed off by a GM or admin seat (CAN.team). Nobody signs their own.
+
+   A record holds ids, timestamps, a quiz score and the person's own reflection. The reflection is read by a person,
+   never scored, and never written to the ledger. Events carry ids and numbers only.
+
+   Progress belongs to the person, not to the night. It lives under S.school, keyed by staff id, and is mirrored to
+   its own key on the device, so "Restart the night" and the next day's fresh book do not take it away.
+   ========================================================================== */
+const SCHOOL_KEY = 'tableside.school.v1', SCHOOL_Q = 10, SCHOOL_PASS = 8;
+const SCHOOL_TONE = { Training: 'dashed', Proficient: '', Lead: 'sage' };
+// Three numbers, each in two or three plain sentences. No house targets are stated here: the operator has not set any.
+const SCHOOL_NUMBERS = [
+  ['prime', 'Prime cost', ['What the house spends on food and drink, plus what it spends on its people.', 'It is the largest cost a team can steer, one shift at a time.']],
+  ['waste', 'Waste is two costs', ['A plate that comes back is paid for twice: once in food, once in labor.', 'Someone cooked it, someone carried it, someone cleared it.', 'An accurate order is the least expensive fix in the house.']],
+  ['labor', 'Labor per sales dollar', ['Floor labor divided by sales, written as cents of each dollar.', 'Too many people on a shift raises it. Too few costs the guest.', 'The staffing ratios are how the house holds it steady.']],
+];
+
+Object.assign(EV, {
+  'course.completed': { group: 'house', carries: 'actor + payload' },
+  'quiz.passed': { group: 'house', carries: 'actor + payload' },
+  'reflection.submitted': { group: 'house', carries: 'actor' },
+  'certificate.issued': { group: 'house', carries: 'actor + payload' },
+});
+
+/* ---------- state: S.school[staff id], created lazily ---------- */
+const schoolBlank = () => ({ since: null, read: {}, done: {}, quiz: { n: 0, cur: null, last: null, passed: null }, why: { text: '', at: null, ev: null, reads: [] }, cert: {} });
+function schoolAll() {
+  if (!S.school) {                                        // a fresh night: bring back what each person has already done
+    let kept = null; try { kept = JSON.parse(localStorage.getItem(SCHOOL_KEY)); } catch (e) {}
+    const whole = r => r && typeof r === 'object' && r.read && r.done && r.quiz && r.why && Array.isArray(r.why.reads) && r.cert;
+    S.school = Object.fromEntries(Object.entries(kept && typeof kept === 'object' ? kept : {}).filter(([id, r]) => STAFF[id] && whole(r)));
+  }
+  return S.school;
+}
+const schoolPeek = id => schoolAll()[id] || schoolBlank();                                   // read without writing
+function schoolRec(id) { const all = schoolAll(), r = all[id] || (all[id] = schoolBlank()); if (!r.since) r.since = now(); return r; }
+function schoolSave() { save(); try { localStorage.setItem(SCHOOL_KEY, JSON.stringify(S.school)); } catch (e) {} }
+const schoolName = id => { const u = STAFF[id]; return u ? `${firstName(u.name)} ${lastName(u.name)[0]}.` : ''; };
+const schoolDate = ms => { const d = new Date(ms); return `${d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`; };
+
+/* ---------- the curriculum, read from the standard in force ---------- */
+function schoolCourses() {
+  const svc = svcOfRoom('dining'), T = SVC[svc] && SVC[svc].beats ? SVC[svc] : SVC.alacarte, L = std(T.id), items = preItems(T.id);
+  // v is what the lesson said when it was read. A window changed since then makes the lesson unread again.
+  const steps = [{ k: `s:${T.id}:door`, sec: 'At the door', n: T.door[0], lines: [`${T.door[1]} · ${T.door[2]} owns it`, T.door[3]], v: T.door[1] }]
+    .concat(L.map((x, i) => ({ k: `s:${T.id}:${x.id}`, sec: 'At the table', n: x.n, lines: [`Step ${i + 1} of ${L.length} · ${stepWindow(x)} · ${x.who} owns it`, x.tip], v: x.win == null ? 'pace' : x.win })));
+  const pre = [...new Set(items.map(x => x.sec))].map((sec, i) => { const lines = items.filter(x => x.sec === sec).map(x => x.n); return { k: `p:${T.id}:${i}`, n: sec, lines, v: lines.length }; });
+  const num = SCHOOL_NUMBERS.map(([k, n, lines]) => ({ k: 'n:' + k, n, lines, v: 1 }));
+  return [
+    { id: 'steps', key: 'steps:' + T.id, svc: T.id, n: 'Steps of service', sub: `${T.n} · the standard in force`, lessons: steps },
+    { id: 'preshift', key: 'preshift:' + T.id, svc: T.id, n: 'Pre-shift', sub: 'Preparation is the service', lessons: pre },
+    { id: 'numbers', key: 'numbers', svc: null, n: 'The numbers', sub: 'What a shift costs, in plain words', lessons: num },
+  ];
+}
+const schoolIsRead = (r, l) => !!r.read[l.k] && r.read[l.k].v === l.v;
+function schoolProgress(id) {
+  const r = schoolPeek(id), courses = schoolCourses().map(c => ({ ...c, read: c.lessons.filter(l => schoolIsRead(r, l)).length }));
+  const total = sum(courses, c => c.lessons.length), read = sum(courses, c => c.read);
+  return { r, courses, total, read, lessons: read === total, quiz: !!r.quiz.passed, why: !!r.why.at };
+}
+const schoolStage = id => { const c = schoolPeek(id).cert; return c.lead ? 'Lead' : c.prof ? 'Proficient' : 'Training'; };
+function schoolLine(id) { return schoolStage(id); }                                          // read by the You sheet
+/* Proficient is issued the moment the last of the three is done. It is dated, and it stands. */
+function schoolCheck(id) {
+  const p = schoolProgress(id);
+  if (p.r.cert.prof || !(p.lessons && p.quiz && p.why)) return false;
+  const pid = STAFF[id].pid;
+  schoolRec(id).cert.prof = { at: now(), ev: emit('certificate.issued', { actor: pid, place: VENUE.place, payload: { stage: 'Proficient', person: pid } }) };
+  return true;
+}
+
+/* ---------- the quiz: ten questions from the standard in force, the same ten for the same person and attempt ----------
+   Five windows and five owners. Which steps are asked depends only on the seed. The right answer is read from std()
+   when the question is shown, so it follows the standard.                                                              */
+const schoolSeed = s => parseInt(sha256('school:' + s).slice(0, 8), 16);
+const schoolShuffle = (arr, rng) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function schoolQuiz(id, n) {
+  const L = std(svcOfRoom('dining')).map((x, i) => ({ x, step: i + 1 })), rng = mulberry32(schoolSeed(`${id}:${n}`)), roles = [...new Set(STEPS.map(s => s.who))];
+  const wins = schoolShuffle(L.filter(o => o.x.win != null), rng).slice(0, SCHOOL_Q / 2).map(o => ({ ...o, kind: 'win' }));
+  const owns = schoolShuffle(L, rng).slice(0, SCHOOL_Q / 2).map(o => ({ ...o, kind: 'who' }));
+  return schoolShuffle(wins.concat(owns), rng).map(({ x, step, kind }) => {
+    const own = mulberry32(schoolSeed(`${id}:${n}:${kind}:${x.id}`)), w = x.win, q = { k: kind + ':' + x.id, kind, step, n: x.n };
+    if (kind === 'who') return { ...q, ask: 'Who owns this step?', right: x.who, said: `The ${x.who.toLowerCase()} owns it`, choices: schoolShuffle([x.who, ...schoolShuffle(roles.filter(v => v !== x.who), own).slice(0, 2)], own).map(v => ({ v, l: v })) };
+    const wrong = schoolShuffle([...new Set([w - 2, w - 1, w + 1, w + 2, w + 3, w * 2, Math.round(w / 2)])].filter(v => v > 0 && v !== w), own).slice(0, 2);
+    return { ...q, ask: `How long does the house allow, from ${x.from}?`, right: String(w), said: `${plural(w, 'minute')} from ${x.from}`, choices: [w, ...wrong].sort((a, b) => a - b).map(v => ({ v: String(v), l: plural(v, 'minute') })) };
+  });
+}
+
+/* ---------- the screen ---------- */
+SCREENS.school = () => {
+  const id = S.user, p = schoolProgress(id), r = p.r, stage = schoolStage(id), c = r.cert, qz = r.quiz, seat = can('team');
+  const fr = (b, small, warn) => `<b>${b}</b><small${warn ? ' class="warn"' : ''}>${small}</small>`;
+  const f = (l, v) => `<div class="f"><span class="eyebrow">${l}</span><span class="v">${v}</span></div>`;
+  const lesson = l => { const read = schoolIsRead(r, l), changed = !read && !!r.read[l.k];
+    return `<div class="row"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${l.n}${changed ? pill('Changed', 'amber') : ''}</span>${l.lines.filter(Boolean).map(x => `<span class="meta">${x}</span>`).join('')}</span></div>
+      ${read ? `<span class="e"><b>Read</b></span>` : `<button class="btn sm" data-a="schoolRead" data-k="${l.k}">${changed ? 'Read again' : 'Mark read'}</button>`}</div>`; };
+  const course = (co, i) => fold('school:' + co.id, co.n, fr(`${co.read} of ${co.lessons.length}`, 'read'),
+    co.lessons.map((l, j) => (l.sec && (!j || co.lessons[j - 1].sec !== l.sec) ? `<div class="sec-l"><span class="eyebrow">${l.sec}</span></div>` : '') + lesson(l)).join(''), { sub: co.sub, def: !i });
+
+  /* why we serve: written by the person, read by a person */
+  const why = r.why.at
+    ? `<p class="body2 school-text" style="margin-top:8px">${esc(r.why.text)}</p>
+      <div class="kv">${f('Submitted', `${fmtTime(r.why.at)} · ${schoolDate(r.why.at)}`)}${f('Read by', r.why.reads.length ? r.why.reads.map(x => `<span>${esc(schoolName(x.by))} · ${schoolDate(x.at)}</span>`).join('') : `<span class="blank">Not read yet</span>`)}</div>
+      <div class="links"><button class="link plain" data-a="schoolReopen">Write it again</button></div>`
+    : `<div class="rule"><b>Watch</b>Bittersweet. The Bear. The Menu.</div>
+      <div class="rule"><b>Then write</b>Why you do this work. Introspective, in your own words, what it means to you.</div>
+      <div class="rule"><b>Who reads it</b>A person: a GM or admin seat. It is never scored by length, and it never goes into the ledger.</div>
+      <textarea class="field" rows="7" style="margin-top:13px" data-in="schoolWhy" data-focus="schoolWhy" placeholder="Why I do this work" aria-label="Your reflection">${esc(r.why.text)}</textarea>
+      <div class="links" style="margin-top:8px"><button class="btn" data-a="schoolSubmit" ${r.why.text.trim() ? '' : 'disabled'}>Submit</button><span class="small">Kept on this device as you write.</span></div>`;
+  const whyHead = r.why.at ? fr('Submitted', schoolDate(r.why.at)) : r.why.text.trim() ? fr('Draft', 'on this device') : fr('Not written', 'one reflection');
+
+  /* the quiz: one question at a time, then the result */
+  let quiz, quizHead;
+  if (qz.cur) { const qs = schoolQuiz(id, qz.cur.n), q = qs[qz.cur.a.length];
+    quizHead = fr(`${qz.cur.a.length} of ${qs.length}`, 'answered');
+    quiz = `<p class="eyebrow" style="letter-spacing:.3em;margin-top:8px">Question ${qz.cur.a.length + 1} of ${qs.length} · step ${q.step}</p>
+      <p class="title" style="margin-top:8px">${q.n}</p><p class="body2" style="margin-top:5px">${q.ask}</p>
+      <div class="opts" style="grid-template-columns:1fr;margin-top:13px">${q.choices.map(ch => `<button class="opt" data-a="schoolAnswer" data-v="${ch.v}">${ch.l}</button>`).join('')}</div>`; }
+  else if (qz.last) { const L = qz.last, pass = L.score >= SCHOOL_PASS;
+    quizHead = qz.passed ? fr(`${qz.passed.score} of ${SCHOOL_Q}`, 'passed') : fr(`${L.score} of ${SCHOOL_Q}`, `pass mark ${SCHOOL_PASS}`, 1);
+    quiz = `<div class="figs"><div><b>${L.score}<small>of ${SCHOOL_Q}</small></b><span class="l">${pass ? 'Passed' : 'Not passed yet'} · attempt ${L.n} · ${schoolDate(L.at)}</span></div></div>
+      ${L.miss.length ? `<div class="sec-l"><span class="eyebrow">Worth another look</span><span class="small">${plural(L.miss.length, 'answer')}</span></div>` + L.miss.map(m => stRow(m.n, `Step ${m.step} · you said ${m.said.toLowerCase()}`, m.right)).join('') : `<p class="small" style="margin-top:13px">Every answer matched the standard.</p>`}
+      ${qz.passed ? '' : `<div class="links" style="margin-top:13px"><button class="btn" data-a="schoolQuizStart">Try again</button><span class="small">A new set of ten.</span></div>`}`; }
+  else { quizHead = fr('Not taken', `pass mark ${SCHOOL_PASS} of ${SCHOOL_Q}`);
+    quiz = `<div class="rule"><b>Ten questions</b>Five windows and five owners, drawn from the standard in force. Three choices each.</div>
+      <div class="rule"><b>The pass mark is ${SCHOOL_PASS} of ${SCHOOL_Q}</b>An attempt that falls short can be taken again, with a new set of ten.</div>
+      <div class="links" style="margin-top:13px"><button class="btn" data-a="schoolQuizStart">Start the quiz</button></div>`; }
+
+  /* the team, for the seats that sign off an observed service */
+  let team = '';
+  if (seat) { const rows = Object.keys(STAFF).map(sid => ({ sid, st: schoolStage(sid), pr: schoolProgress(sid) })), ready = rows.filter(x => x.st === 'Proficient' && x.sid !== id).length;
+    team = fold('school:team', 'Team', fr(plural(rows.length, 'person').replace('persons', 'people'), ready ? `${ready} ready to sign off` : 'none ready to sign off'), rows.map(({ sid, st, pr }) => { const q = pr.r.quiz;
+      return `<div class="row"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(schoolName(sid))}${sid === id ? pill('You') : ''}${pill(st, SCHOOL_TONE[st])}</span>
+        <span class="meta">${esc(STAFF[sid].role)}</span><span class="meta">${pr.read} of ${pr.total} lessons · ${q.passed ? `quiz passed, ${q.passed.score} of ${SCHOOL_Q}` : q.last ? `quiz ${q.last.score} of ${SCHOOL_Q}, not passed` : 'quiz not taken'} · reflection ${pr.why ? 'submitted' : 'not submitted'}</span></span></div>
+        ${sid === id ? '' : st === 'Proficient' ? `<button class="btn sm primary" data-a="schoolPerson" data-id="${sid}">Sign off</button>` : pr.why ? `<button class="btn sm" data-a="schoolPerson" data-id="${sid}">Read</button>` : ''}</div>`; }).join('') +
+      `<p class="small" style="margin-top:13px">Lead is signed by a GM or admin seat who observed a full service. Another seat signs yours.</p>`, { sub: 'Stages, and who is ready for Lead' }); }
+
+  const T = SVC[p.courses[0].svc];
+  return page(`<div class="scroll" data-scroll="main">
+    ${head(`${esc(VENUE.name)} · training and certificate`, 'The school', { asof: false, sub: pill(stage, SCHOOL_TONE[stage]) + `<span class="asof">${T.n}</span>` })}
+    <p class="note">We hire people who love delighting people.</p>
+    <div class="school-cert"><p class="eyebrow">${esc(VENUE.name)}</p><p class="school-name">${esc(schoolName(id))}</p><p class="title">${stage}</p>
+      <p class="small mono">${c.lead ? schoolDate(c.lead.at) : c.prof ? schoolDate(c.prof.at) : r.since ? `Since ${schoolDate(r.since)}` : `<span class="blank">Not started yet</span>`}</p>
+      ${c.lead ? `<p class="small">Observed service signed by ${esc(schoolName(c.lead.by))}</p>` : ''}<p class="note">A private certificate of this house.</p></div>
+    <div class="gh"><span class="eyebrow">${stage === 'Lead' ? 'Your record' : stage === 'Proficient' ? 'To Lead' : 'To Proficient'}</span><b>${stage === 'Training' ? `${[p.lessons, p.quiz, p.why].filter(Boolean).length} of 3 done` : stage === 'Proficient' ? 'one observed service' : 'complete'}</b></div>
+    <div class="kv">${f('Lessons', `${p.read} of ${p.total} read`)}${f('Quiz', qz.passed ? `Passed · ${qz.passed.score} of ${SCHOOL_Q}` : `<span class="blank">Not passed yet</span>`)}${f('Reflection', r.why.at ? 'Submitted' : `<span class="blank">Not submitted</span>`)}
+      ${f('Observed', c.lead ? `Signed by ${esc(schoolName(c.lead.by))} · ${schoolDate(c.lead.at)}` : `<span class="blank">${c.prof ? 'Not signed yet' : 'After Proficient'}</span>`)}</div>
+    <div class="gh"><span class="eyebrow">Courses</span><b>${p.read} of ${p.total} lessons read</b></div>
+    <div>${p.courses.map(course).join('')}${fold('school:why', 'Why we serve', whyHead, why, { sub: 'A reflection, in your own words' })}${fold('school:quiz', 'The quiz', quizHead, quiz, { sub: 'From the standard in force' })}${team}</div>
+    <p class="small" style="margin-top:13px">The lessons are read from the standard set in TABLESIDE PRO. When a seat changes a window, the lesson and the quiz change with it.</p>
+    <div class="foot"><p class="note">A new generation of chefs. Chefs who love to code.</p><p class="eyebrow">${APP} school</p></div>
+  </div>`, { back: ['Back', 'schoolBack'] });
+};
+
+/* one person's record, for the seat who signs. Opening it is how a reflection gets read by a person. */
+SHEETS.schoolPerson = () => { const id = ui.sheet.id;
+  if (!can('team') || !STAFF[id]) return sheetHead('School', 'A GM or admin seat reads the team’s records.') + `<div class="sh-pad"></div>`;
+  const pr = schoolProgress(id), r = pr.r, st = schoolStage(id), q = r.quiz, own = id === S.user;
+  const f = (l, v) => `<div class="f"><span class="eyebrow">${l}</span><span class="v">${v}</span></div>`;
+  return sheetHead(esc(schoolName(id)), esc(STAFF[id].role), 'School') + `
+  <div class="sh-b" data-scroll="sschool"><div class="kv">
+    ${f('Stage', pill(st, SCHOOL_TONE[st]) + (r.cert.lead ? `<span>${schoolDate(r.cert.lead.at)}</span>` : r.cert.prof ? `<span>${schoolDate(r.cert.prof.at)}</span>` : ''))}
+    ${f('Lessons', `${pr.read} of ${pr.total} read`)}
+    ${f('Quiz', q.passed ? `Passed · ${q.passed.score} of ${SCHOOL_Q} · attempt ${q.passed.n}` : `<span class="blank">Not passed yet</span>`)}
+    ${f('Reflection', r.why.at ? `Submitted ${schoolDate(r.why.at)}` : `<span class="blank">Not submitted</span>`)}</div>
+    ${r.why.at ? `<div class="sec-l"><span class="eyebrow">Why they serve</span><span class="small">in their own words</span></div><p class="body2 school-text">${esc(r.why.text)}</p>
+    <p class="small" style="margin-top:13px">Read it as a person would. It is not scored, and it is not in the ledger.</p>` : ''}
+    ${st === 'Proficient' && !own ? `<p class="small" style="margin-top:13px">Signing says you observed a full service by ${esc(firstName(STAFF[id].name))}, and it met the standard.</p>` : ''}
+  </div>
+  ${st === 'Proficient' && !own ? `<div class="sh-f"><button class="btn primary grow" data-a="schoolSign" data-id="${id}">Sign off as Lead</button></div>` : `<div class="sh-pad"></div>`}`; };
+
+Object.assign(A, {
+  schoolOpen() { if (!S.user) return; if (ui.screen !== 'school') ui.schoolFrom = ui.screen; go('school'); },
+  schoolBack() { const from = ui.schoolFrom; go(from === 'os' || (['order', 'check'].includes(from) && cur()) ? from : 'main'); },
+  /* a lesson is marked read by the person. Reading is not an event. Finishing a course is. */
+  schoolRead(d) {
+    if (!S.user) return;
+    const co = schoolCourses().find(x => x.lessons.some(l => l.k === d.k)); if (!co) return;
+    const l = co.lessons.find(x => x.k === d.k), r = schoolRec(S.user); if (schoolIsRead(r, l)) return;
+    r.read[l.k] = { at: now(), v: l.v };
+    const done = co.lessons.every(x => schoolIsRead(r, x)) && !r.done[co.key];
+    if (done) { r.done[co.key] = now(); emit('course.completed', { actor: me().pid, place: VENUE.place, payload: { course: co.id, ...(co.svc ? { service: co.svc } : {}), lessons: co.lessons.length } }); }
+    const cert = schoolCheck(S.user);
+    schoolSave(); buzz(); render();
+    if (cert) toast('Proficient. Your certificate is issued.'); else if (done) toast(`${co.n}: every lesson read.`);
+  },
+  schoolQuizStart() {
+    if (!S.user) return; const q = schoolRec(S.user).quiz; if (q.passed || q.cur) return;
+    q.n++; q.cur = { n: q.n, a: [] }; ui.fold['school:quiz'] = true;
+    schoolSave(); render();
+  },
+  schoolAnswer(d) {
+    if (!S.user) return; const r = schoolRec(S.user), q = r.quiz, cur = q.cur; if (!cur) return;
+    const qs = schoolQuiz(S.user, cur.n), x = qs[cur.a.length]; if (!x || !x.choices.some(ch => ch.v === d.v)) return;
+    cur.a.push(d.v); buzz();
+    if (cur.a.length < qs.length) { schoolSave(); render(); return toast(d.v === x.right ? `Right. ${x.said}.` : `The standard says: ${x.said.toLowerCase()}.`); }
+    const miss = qs.map((y, i) => ({ y, a: cur.a[i] })).filter(o => o.a !== o.y.right).map(o => ({ n: o.y.n, step: o.y.step, said: o.y.choices.find(ch => ch.v === o.a).l, right: o.y.choices.find(ch => ch.v === o.y.right).l }));
+    const score = qs.length - miss.length, pass = score >= SCHOOL_PASS;
+    q.last = { n: cur.n, score, at: now(), miss }; q.cur = null;
+    if (pass) { q.passed = { n: cur.n, score, at: now() }; emit('quiz.passed', { actor: me().pid, place: VENUE.place, payload: { score, of: qs.length, attempt: cur.n, service: svcOfRoom('dining') } }); }
+    const cert = schoolCheck(S.user);
+    schoolSave(); render();
+    toast(cert ? 'Proficient. Your certificate is issued.' : pass ? `${score} of ${qs.length}. Passed.` : `${score} of ${qs.length}. The pass mark is ${SCHOOL_PASS}. Try again when you are ready.`);
+  },
+  /* the reflection: the event says it was submitted, and nothing about what it says or how long it is */
+  schoolSubmit() {
+    if (!S.user) return; const w = schoolRec(S.user).why; if (w.at || !w.text.trim()) return;
+    w.at = now(); w.reads = []; w.ev = emit('reflection.submitted', { actor: me().pid, place: VENUE.place, payload: {} });
+    const cert = schoolCheck(S.user);
+    schoolSave(); render(); toast(cert ? 'Proficient. Your certificate is issued.' : 'Submitted. A person reads it.');
+  },
+  schoolReopen() {
+    if (!S.user) return; const w = schoolRec(S.user).why; if (!w.at) return;
+    reverseEvent(w.ev, 'reflection reopened'); w.at = null; w.ev = null; w.reads = [];
+    schoolSave(); render(); toast('Open again. It counts once you submit it.');
+  },
+  /* the seats: read a record, sign off an observed service */
+  schoolPerson(d) {
+    if (!can('team') || !STAFF[d.id]) return;
+    const w = schoolPeek(d.id).why;
+    if (w.at && d.id !== S.user && !w.reads.some(x => x.by === S.user)) { w.reads.push({ by: S.user, at: now() }); schoolSave(); }
+    ui.sheet = { type: 'schoolPerson', id: d.id, k: d.id }; hideToast(); render();
+  },
+  schoolSign(d) {
+    if (!can('team')) return toast('A GM or admin seat signs off an observed service.');
+    if (!STAFF[d.id] || d.id === S.user) return toast('Another seat signs yours.');
+    const c = schoolPeek(d.id).cert; if (!c.prof || c.lead) return;
+    c.lead = { at: now(), by: S.user, ev: emit('certificate.issued', { actor: me().pid, place: VENUE.place, payload: { stage: 'Lead', person: STAFF[d.id].pid } }) };
+    schoolSave(); ui.sheet = null; buzz([15, 30, 15]); render();
+    toast(`${esc(schoolName(d.id))} is signed off as Lead.`, 'schoolUnsign', 'Undo', `data-id="${d.id}"`);
+  },
+  schoolUnsign(d) {
+    if (!can('team') || !STAFF[d.id]) return; const c = schoolPeek(d.id).cert; if (!c.lead || c.lead.by !== S.user) return;
+    reverseEvent(c.lead.ev, 'sign-off undone'); delete c.lead;
+    schoolSave(); hideToast(); render();
+  },
+});
+
+Object.assign(IN, {
+  /* saved as it is written, on this device only. The page is not redrawn while someone is typing. */
+  schoolWhy(v) {
+    if (!S.user) return; const w = schoolRec(S.user).why; if (w.at) return;
+    w.text = v; schoolSave();
+    const b = document.querySelector('[data-a=schoolSubmit]'), h = document.querySelector('[data-k="school:why"] .fh-r');
+    if (b) b.disabled = !v.trim();
+    if (h) h.innerHTML = v.trim() ? '<b>Draft</b><small>on this device</small>' : '<b>Not written</b><small>one reflection</small>';
+  },
+});
 
 /* ==========================================================================
    Bottom sheets
