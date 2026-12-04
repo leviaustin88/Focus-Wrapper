@@ -102,6 +102,16 @@ function upNext() {
   return items.sort((a, b) => a.sort - b.sort).slice(0, 6).map(it => it.k === 'wait' ? waitRow(it.w) : resRow(it.r, true)).join('');
 }
 
+/* Two of your tables will want you at once: said calmly before it happens, with one tap to ask for a hand.
+   A lead or a seat sees who asked, and can take one of the tables. */
+function collideLine() {
+  const c = collision(), mine = c && handoffFor(c), asks = can('handoff') ? handoffs().filter(r => r.by !== S.user) : [];
+  return (c ? `<div class="callout amber" style="margin-top:13px"><b>Tables ${c.tables.join(' and ')}</b> will both need you around ${fmtTime(c.at)}. Hand one to the captain.
+      <div class="links">${mine ? `<span class="small">Asked at ${fmtTime(mine.at)}. The captain sees it on the floor.</span>` : `<button class="link plain" data-a="handoffAsk">Ask the captain</button>`}</div></div>` : '')
+    + asks.map(r => `<div class="callout quiet" style="margin-top:13px"><b>${esc(firstName(STAFF[r.by].name))}</b> asked for a hand: tables ${r.tables.join(' and ')} around ${fmtTime(r.when)}.
+      <div class="links">${r.tables.map(t => openFor(t) ? `<button class="link plain" data-a="pickup" data-id="${openFor(t).id}">Take table ${t}</button>` : '').join('')}</div></div>`).join('');
+}
+
 TABS.floor = () => {
   const st = shiftStats(), room = ROOMS[ui.room], next = upNext(), view = ui.floorView || 'plan', detail = pref('plan') !== 'open';
   const toSeat = S.res.filter(r => r.status === 'arrived').length + S.wait.filter(w => ['waiting', 'notified'].includes(w.status)).length;
@@ -115,6 +125,7 @@ TABS.floor = () => {
     <div class="links"><button class="link plain" data-a="planStyle">${detail ? 'Show numbers only' : 'Show states on tables'}</button></div>`;
   return page(`<div class="scroll" data-scroll="main">
     ${head(`${esc(VENUE.name)} · ${VENUE.service}`, 'Floor', { aside: toSeat ? `${numWord(toSeat)} to seat` : '', sub: `<span class="asof">${st.seatsFree} of ${st.seats} seats open</span>` })}
+    ${collideLine()}
     <div class="tabs">${[['plan', 'Plan'], ['list', 'List'], ['pace', 'Pace']].map(([k, l]) => `<button data-a="floorView" data-v="${k}" aria-pressed="${view === k}">${l}</button>`).join('')}<span class="sp"></span>
       <button data-a="mineOnly" aria-pressed="${ui.mineOnly}">${ui.mineOnly ? 'Mine only' : 'Everyone'}</button></div>
     ${body}

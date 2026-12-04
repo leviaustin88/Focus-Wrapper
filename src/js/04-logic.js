@@ -233,6 +233,8 @@ function payrollRows() {
 }
 
 const lastClosed = t => S.checks.filter(c => c.table === t && c.status === 'closed').sort((a, b) => b.closed - a.closed)[0] || null;
+/* asking for the check a second time halves what was left of its window at that moment */
+const checkDue = (ch, win) => { const due = ch.asked + win, t = ch.askedTwice; return t && t.at < due ? t.at + (due - t.at) / 2 : due; };
 function stepInfo(ch) {
   const sentC = c => { const t = ch.items.filter(l => l.sent && l.course === c).map(l => l.sent); return t.length ? Math.min(...t) : null; };
   const s0 = sentC(0), s1 = sentC(1), s2 = sentC(2), s3 = sentC(3);
@@ -256,7 +258,7 @@ function stepInfo(ch) {
     clear2: [!!s2, !!at('main'), at('main') + W.clear2, null],
     sweet: [!!(s1 || s2), !!prevClear, prevClear + W.sweet, s3],
     dessert: [!!s3, !!s3 && (!(s1 || s2) || !!prevClear), Math.max(s3 + W.dessert, prevClear ? prevClear + 5 * M : 0), null],
-    check: [1, !!ch.asked, ch.asked ? ch.asked + W.check : null, presented],
+    check: [1, !!ch.asked, ch.asked ? checkDue(ch, W.check) : null, presented],
     pay: [1, !!presented, presented + W.pay, closed ? ch.closed : null],
     farewell: [1, closed, null, null],
     reset: [1, !!at('farewell'), at('farewell') + W.reset, null],
@@ -273,11 +275,15 @@ function stepInfo(ch) {
   });
 }
 const dueState = (due, n) => due == null ? ['At their pace', ''] : due - n > 2 * MIN ? ['On pace', 'sage'] : due >= n ? ['Due', 'amber'] : [`Behind ${fmtDur((n - due) / MIN)}`, 'coral'];
-/* The one thing this table needs next: a promise owed, a quiet to protect, or the next step. */
+/* The one thing this table needs next: a promise owed, a quiet to protect, or the next step.
+   Anything a guest had to ask for twice goes first, whatever else is due sooner, and is never read as on pace. */
 function nextUp(ch) {
   const n = now(), open = ch.status === 'open';
-  const owed = open ? (ch.promises || []).filter(p => !p.done).sort((a, b) => a.due - b.due)[0] : null;
-  if (owed) { const [state, tone] = dueState(owed.due, n); return { kind: 'promise', pid: owed.id, label: `Owed: ${PROMISES[owed.kind][0].toLowerCase()}`, due: owed.due, state, tone, act: ['promiseKept', 'Kept'] }; }
+  const stateOf = (due, twice) => { const s = dueState(due, n); return twice && s[1] === 'sage' ? ['Due', 'amber'] : s; };
+  const owed = open ? (ch.promises || []).filter(p => !p.done).sort((a, b) => !!b.twice - !!a.twice || a.due - b.due)[0] : null;
+  const again = open && ch.askedTwice && !(owed && owed.twice) ? stepInfo(ch).find(x => x.id === 'check' && x.state === 'pending') : null;
+  if (again) { const [state, tone] = stateOf(again.due, true); return { kind: 'step', id: 'check', twice: true, label: 'Asked twice: the check', due: again.due, state, tone, act: ['tCheck', 'Check'] }; }
+  if (owed) { const [state, tone] = stateOf(owed.due, owed.twice); return { kind: 'promise', pid: owed.id, twice: !!owed.twice, label: `${owed.twice ? 'Asked twice' : 'Owed'}: ${PROMISES[owed.kind][0].toLowerCase()}`, due: owed.due, state, tone, act: ['promiseKept', 'Kept'] }; }
   if (open && ch.hold) {
     if (ch.hold.until == null || n < ch.hold.until) return { kind: 'hold', label: ch.hold.until ? `Give space until ${fmtTime(ch.hold.until)}` : 'Give space until they signal', due: ch.hold.until, state: 'Quiet', tone: 'signal', act: ['holdEnd', 'End'] };
     const [state, tone] = dueState(ch.hold.until + 90000, n);
@@ -299,9 +305,40 @@ function paceRows(mine) {
     const c = lastClosed(t), due = S.dirty[t] + stdWin(svcOfRoom(TABLES[t].room), 'reset') * MIN, [state, tone] = dueState(due, now());
     rows.push({ t, ch: c, up: { kind: 'step', id: 'reset', label: 'Reset the table', due, state, tone, act: ['tableReady', 'Ready'] } });
   });
-  return rows.sort((a, b) => (a.up.due == null) - (b.up.due == null) || a.up.due - b.up.due);
+  return rows.sort((a, b) => !!b.up.twice - !!a.up.twice || (a.up.due == null) - (b.up.due == null) || a.up.due - b.up.due);
 }
 const stepWindow = st => st.win == null ? 'Their pace' : `${st.win} min from ${st.from}`;
+
+/* ---------- asked twice, the collision forecast, sold out ----------
+   None of this has its own store. Asked twice lives on the promise (or the check), sold out and hand-off requests
+   are the night's state on S, added when first used, and a next-time wish is a line in the guest's venue notes.   */
+/* tonight's asked-twice moments, read from the record. One that was undone does not count. */
+function askedTwiceTonight() {
+  const rev = reversedSet(), k = todayKey();
+  return S.ledger.filter(e => e.event_type === 'promise.repeated' && !rev.has(e.event_id) && dayKey(Date.parse(e.occurred_at)) === k).length;
+}
+/* Two of your tables that will each need you inside the same two minutes: the soonest such pair, or null.
+   It reads the clock the pace view reads, nextUp(ch).due, and looks ten minutes ahead. What is already due is not a forecast. */
+const COLLIDE_MS = 2 * MIN, AHEAD_MS = 10 * MIN;
+function collision() {
+  const n = now(), rows = paceRows(true).filter(r => r.up.due != null && r.up.due > n && r.up.due - n <= AHEAD_MS).sort((a, b) => a.up.due - b.up.due);
+  for (let i = 1; i < rows.length; i++) {
+    const a = rows[i - 1], b = rows[i];
+    if (a.t !== b.t && b.up.due - a.up.due <= COLLIDE_MS) return { tables: [a.t, b.t], at: a.up.due, until: b.up.due };
+  }
+  return null;
+}
+/* who a table belongs to right now: the server on its open check, or the section it sits in */
+const tableServer = t => { const c = openFor(t); return c ? c.server : TABLES[t].server; };
+/* a hand-off request stays open until one of its tables changes hands, or its moment has passed */
+const handoffs = () => { const n = now(); return (S.handoffs || []).filter(r => n <= r.until + COLLIDE_MS && r.tables.every(t => TABLES[t] && tableServer(t) === r.by)); };
+const handoffFor = c => handoffs().find(r => r.by === S.user && c.tables.every(t => r.tables.includes(t))) || null;
+/* an item the kitchen has run out of tonight: { at, by }, or null */
+const isSoldOut = iid => (S.soldOut && S.soldOut[iid]) || null;
+const soldOutItems = () => Object.keys(S.soldOut || {}).filter(k => ITEMS[k]).map(k => ITEMS[k]);
+/* who an order line is for: the guest attached to that seat, or the party's own guest for the shared line */
+const seatGuest = (ch, seat) => { const pid = seat ? ch.seatPid && ch.seatPid[seat] : ch.pid; return (pid && guestOf(pid)) || null; };
+const wantedNote = (iid, at) => `Wanted the ${ITEMS[iid].n} on ${fmtDM(at)}, sold out.`;
 
 /* slots tonight that take more covers than the kitchen's pace */
 const overPace = dayMs => pacing(dayMs).filter(p => p.covers > S.settings.pace);

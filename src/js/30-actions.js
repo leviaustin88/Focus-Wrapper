@@ -144,6 +144,18 @@ function openOrder(ch) {
   ui.cat = ch.items.length ? 'main' : 'zero';
   go('order');
 }
+/* ---------- asked twice ----------
+   The guest had to ask again while the first ask was still open. No second promise is made: the open one is marked,
+   what is left of its window is halved, and nextUp puts it first. p is the open promise, or null for the check.    */
+function askAgain(ch, p) {
+  const n = now(), x = p ? null : stepInfo(ch).find(s => s.id === 'check');
+  if (p ? p.twice : (ch.askedTwice || x.state !== 'pending')) return;
+  const left = Math.max(0, (p ? p.due : x.due) - n);
+  const ev = emit('promise.repeated', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id,
+    payload: { kind: p ? p.kind : 'check', minutes: Math.round((n - (p ? p.at : ch.asked)) / MIN), from_sec: Math.round(left / 1000), to_sec: Math.round(left / 2000) } });
+  if (p) Object.assign(p, { twice: n, due0: p.due, due: n + left / 2, twiceEv: ev }); else ch.askedTwice = { at: n, ev };
+  save(); buzz(12); render();
+}
 const keyMs = key => new Date(key + 'T00:00:00').getTime();
 const sheetId = d => d.id || (ui.sheet && ui.sheet.id);
 const tgl = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
@@ -450,6 +462,8 @@ Object.assign(A, {
   stepUndo(d) { const ch = checkById(d.id); if (!ch || !ch.steps || !ch.steps[d.s]) return; reverseEvent(ch.stepEv && ch.stepEv[d.s], 'step unmarked'); delete ch.steps[d.s]; save(); hideToast(); render(); },
   promise(d) {
     const ch = checkById(d.id), n = now(), win = PROMISES[d.k][1];
+    const open = (ch.promises || []).find(p => p.kind === d.k && !p.done);
+    if (open) return askAgain(ch, open);
     ch.promises = ch.promises || []; ch.promises.push({ id: uid('p'), kind: d.k, at: n, due: n + win * MIN, by: S.user, done: null });
     emit('promise.made', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { kind: d.k, due_min: win } });
     save(); buzz(12); render();
@@ -463,9 +477,29 @@ Object.assign(A, {
     if (!ui.sheet) toast(`${PROMISES[p.kind][0]} is with table ${ch.table}.`);
   },
   askCheck(d) {
-    const ch = checkById(d.id); if (!ch || ch.asked) return;
+    const ch = checkById(d.id); if (!ch) return;
+    if (ch.asked) return askAgain(ch, null);
     ch.asked = now(); emit('promise.made', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { kind: 'check', due_min: stdWin(svcOf(ch), 'check') } });
     save(); buzz(12); render();
+  },
+  /* a slip of the thumb: unmark it. The event is reversed, not erased, and the window goes back to what it was. */
+  askedOnce(d) {
+    const ch = checkById(d.id), p = ch && d.p ? (ch.promises || []).find(x => x.id === d.p) : null;
+    if (p && p.twice) { reverseEvent(p.twiceEv, 'asked twice unmarked'); p.due = p.due0; delete p.twice; delete p.due0; delete p.twiceEv; }
+    else if (ch && !d.p && ch.askedTwice) { reverseEvent(ch.askedTwice.ev, 'asked twice unmarked'); delete ch.askedTwice; }
+    else return;
+    save(); render();
+  },
+  /* the collision forecast: one tap asks the captain to take a table. The request is an event; the floor shows it to leads and seats. */
+  handoffAsk() {
+    const c = collision(), n = now();
+    if (!c) { render(); return toast('Those tables no longer need you at once.'); }
+    if (handoffFor(c)) return;
+    S.handoffs = S.handoffs || [];
+    S.handoffs.push({ id: uid('h'), by: S.user, at: n, tables: c.tables, when: c.at, until: c.until });
+    emit('handoff.requested', { actor: me().pid, place: ROOMS[TABLES[c.tables[0]].room].place,
+      payload: { tables: c.tables, checks: c.tables.map(t => openFor(t)).filter(Boolean).map(x => 'chk_' + x.id), in_min: Math.round((c.at - n) / MIN), apart_sec: Math.round((c.until - c.at) / 1000) } });
+    save(); render(); toast('Asked. The captain sees it on the floor.');
   },
   hold(d) {
     const ch = checkById(d.id), n = now(), m = +d.m;
@@ -576,8 +610,35 @@ Object.assign(A, {
   cat(d) { ui.cat = d.c; resetScroll.add('list'); render(); },
   searchOn() { ui.searching = true; ui.q = ''; render(); const i = document.querySelector('[data-focus=q]'); i && i.focus(); },
   searchOff() { ui.searching = false; ui.q = ''; resetScroll.add('list'); render(); },
+  /* sold out tonight: a team lead or a seat marks an item and brings it back. Everyone reads it, nobody can add it. */
+  soldOutOpen() { ui.sheet = { type: 'soldOut', cat: 'main' }; hideToast(); render(); },
+  soldOutCat(d) { ui.sheet.cat = d.c; resetScroll.add('ssold'); render(); },
+  soldOutSet(d) {
+    const it = ITEMS[d.i], on = d.v === '1', was = isSoldOut(d.i), n = now();
+    if (!can('soldout')) return toast('A team lead or a manager, GM or admin seat marks an item sold out.');
+    if (!it || on === !!was) return;
+    S.soldOut = S.soldOut || {};
+    if (on) S.soldOut[d.i] = { at: n, by: S.user }; else delete S.soldOut[d.i];
+    emit(on ? 'item.sold_out' : 'item.restored', { actor: me().pid, place: VENUE.place, thing: 'itm_' + d.i, payload: on ? { item: d.i } : { item: d.i, minutes: Math.round((n - was.at) / MIN) } });
+    const list = ui.sheet && ui.sheet.type === 'soldOut';
+    save(); if (!list) ui.sheet = null; render();
+    if (!list) toast(on ? `${esc(it.n)} is sold out tonight.` : `${esc(it.n)} is back on the menu.`);
+  },
+  soldItem(d) { ui.sheet = { type: 'soldItem', iid: d.i, seat: d.s != null ? +d.s : ui.seat, k: d.i }; hideToast(); render(); },
+  /* the guest wanted it and could not have it: one line in their notes at this venue, so the next booking shows it */
+  wantNext() {
+    const sh = ui.sheet, ch = cur(), g = sh && canEdit(ch) ? seatGuest(ch, sh.seat) : null;
+    if (!g || !isSoldOut(sh.iid)) return;
+    const line = wantedNote(sh.iid, now());
+    if (!g.notes.includes(line)) {
+      g.notes = [g.notes, line].filter(Boolean).join(' ');
+      emit('preference.captured', { actor: g.pid, payload: { kind: 'stated', source: 'server', wanted: [sh.iid], reason: 'sold_out' } });
+    }
+    save(); ui.sheet = null; render(); toast(`Noted for ${esc(firstName(g.name))}’s next visit.`);
+  },
   add(d) {
     const it = ITEMS[d.i], ch = cur();
+    if (isSoldOut(d.i)) return A.soldItem(d);
     if (it.g.some(k => G[k].req)) return A.custom(d);
     const hits = allergyHits(ch, ui.seat, d.i, []);
     if (hits.length) { ui.sheet = { type: 'alert', iid: d.i, seat: ui.seat, hits, k: d.i }; hideToast(); buzz(60); return render(); }
@@ -586,6 +647,7 @@ Object.assign(A, {
     toast(`${esc(it.n)}, ${seatName(r.line.seat).toLowerCase()}`, 'undo', 'Undo');
   },
   alertAdd() {
+    if (isSoldOut(ui.sheet.iid)) return A.soldItem({ i: ui.sheet.iid, s: ui.sheet.seat });
     const sh = ui.sheet, ch = cur(), r = addLine(ch, sh.iid, { seat: sh.seat, allergens: sh.hits });
     lastAdd = { lid: r.line.lid, prev: r.prev }; save(); ui.sheet = null; render();
     toast(`${esc(ITEMS[sh.iid].n)} added with an allergy alert.`, 'undo', 'Undo');
@@ -599,6 +661,7 @@ Object.assign(A, {
   },
   custom(d) {
     const it = ITEMS[d.i];
+    if (isSoldOut(d.i)) return A.soldItem(d);
     ui.sheet = { type: 'mod', k: d.i, iid: d.i, lid: null, sel: {}, allergens: [], reqs: [], note: '', qty: 1, seat: ui.seat, course: ui.course === 'auto' ? it.c : ui.course };
     hideToast(); render();
   },
@@ -628,6 +691,7 @@ Object.assign(A, {
       save(); ui.sheet = sh.back === 'tray' ? { type: 'tray' } : null; render(); toast('Item updated.');
       return;
     }
+    if (isSoldOut(sh.iid)) return A.soldItem({ i: sh.iid, s: sh.seat });
     const r = addLine(ch, sh.iid, { seat: sh.seat, course: sh.course, mods, allergens, note, qty: sh.qty });
     lastAdd = { lid: r.line.lid, prev: r.prev }; save(); ui.sheet = null; buzz(12); render();
     const pid = sh.seat && ch.seatPid && ch.seatPid[sh.seat], fresh = allergens.filter(a => !on.includes(a));
@@ -635,10 +699,13 @@ Object.assign(A, {
     else toast(`${esc(it.n)}, ${seatName(sh.seat).toLowerCase()}${hits.length ? '. Allergy alert on' : ''}`, 'undo', 'Undo');
   },
   tray() { ui.sheet = { type: 'tray' }; hideToast(); render(); },
-  qty(d) { const ch = cur(), l = ch.items.find(x => x.lid === d.l); l.qty += +d.d; if (l.qty <= 0) ch.items = ch.items.filter(x => x !== l); save(); if (!pending(ch).length) ui.sheet = null; render(); },
+  qty(d) { const ch = cur(), l = ch.items.find(x => x.lid === d.l); if (+d.d > 0 && isSoldOut(l.iid)) return toast(`${esc(l.name)} is sold out tonight.`); l.qty += +d.d; if (l.qty <= 0) ch.items = ch.items.filter(x => x !== l); save(); if (!pending(ch).length) ui.sheet = null; render(); },
   send() {
     const ch = cur(), pend = pending(ch);
     if (!pend.length) return;
+    /* an item that sold out while it waited in the tray does not reach the kitchen */
+    const gone = pend.find(l => isSoldOut(l.iid));
+    if (gone) { ui.sheet = { type: 'tray' }; hideToast(); render(); return toast(`${esc(gone.name)} is sold out tonight. Take it off before sending.`); }
     const ts = now();
     pend.forEach(l => l.sent = ts);
     ui.ticketTs = ts;

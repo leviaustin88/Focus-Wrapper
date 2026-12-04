@@ -20,12 +20,12 @@ SCREENS.order = () => {
   const row = it => {
     const n = sum(ch.items.filter(l => l.iid === it.id && l.seat === ui.seat && !l.sent), l => l.qty);
     const req = it.g.filter(k => G[k].req).map(k => G[k].n.toLowerCase());
-    const hit = it.al.filter(a => onSeat.includes(a));
-    const desc = hit.length ? `<span class="hit">Contains ${hit.join(', ').toLowerCase()} · allergy on file</span>`
+    const hit = it.al.filter(a => onSeat.includes(a)), gone = isSoldOut(it.id);
+    const desc = gone ? `<span class="so">Sold out tonight</span>` : hit.length ? `<span class="hit">Contains ${hit.join(', ').toLowerCase()} · allergy on file</span>`
       : req.length ? `<span>Choose ${[...new Set(req)].join(' and ')}</span>` : it.al.length ? `<span>Contains ${it.al.join(', ').toLowerCase()}</span>` : '';
-    return `<div class="item">
-      <button class="im" data-a="add" data-i="${it.id}" ${edit ? '' : 'disabled'}><span class="nm"><b>${esc(it.n)}</b>${desc}</span>${n ? `<span class="ct">×${n}</span>` : `<span class="pr">${money(it.p).slice(1)}</span>`}</button>
-      <button class="io" data-a="custom" data-i="${it.id}" aria-label="Options for ${esc(it.n)}" ${edit ? '' : 'disabled'}>${I.tune}</button></div>`;
+    return `<div class="item${gone ? ' gone' : ''}">
+      <button class="im" data-a="add" data-i="${it.id}" ${edit ? '' : 'disabled'}><span class="nm"><b>${esc(it.n)}</b>${desc}</span>${n ? `<span class="ct">×${n}</span>` : gone ? '' : `<span class="pr">${money(it.p).slice(1)}</span>`}</button>
+      <button class="io" data-a="custom" data-i="${it.id}" aria-label="Options for ${esc(it.n)}" ${edit && !gone ? '' : 'disabled'}>${I.tune}</button></div>`;
   };
   let list;
   if (ui.searching && ui.q.trim()) {
@@ -34,6 +34,7 @@ SCREENS.order = () => {
   } else {
     list = (MENU.find(c => c.id === ui.cat) || MENU[0]).sections.map(s => `<p class="eyebrow lh">${esc(s.n)}</p>` + s.items.map(row).join('')).join('');
   }
+  list += `<div class="links"><button class="link plain" data-a="soldOutOpen">${soldOutItems().length ? `Sold out tonight: ${soldOutItems().length}` : 'Sold out tonight'}</button></div>`;
   const srv = esc(firstName(STAFF[ch.server].name));
   const banner = ch.status !== 'open' ? `<div class="callout quiet" style="margin:8px 0">This check is closed.</div>`
     : !isMine(ch) ? `<div class="callout quiet" style="margin:8px 0"><b>${srv}’s table.</b> Pick it up to add to the order.</div>` : '';

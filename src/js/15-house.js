@@ -17,7 +17,7 @@ SCREENS.os = () => {
   return page(`<div class="scroll" data-scroll="main">
     ${head(`Lilli OS · ${VENUE.node} · sample`, 'The house')}
     <div class="figs">${[[st.served, 'Guests served'], [st.turn ? `${st.turn}<small>min</small>` : '—', 'Average turn'], [st.noShows, 'Missed bookings']].map(([v, l]) => `<div><b>${v}</b><span class="l">${l}</span>${tag('OBSERVED')}</div>`).join('')}</div>
-    <div class="figs" style="margin-top:21px">${[[money0(st.revenue), 'Closed sales'], [money0(st.openRevenue), 'On the floor']].map(([v, l]) => `<div><b>${v}</b><span class="l">${l}</span>${tag('OBSERVED')}</div>`).join('')}<div></div></div>
+    <div class="figs" style="margin-top:21px">${[[money0(st.revenue), 'Closed sales'], [money0(st.openRevenue), 'On the floor']].map(([v, l]) => `<div><b>${v}</b><span class="l">${l}</span>${tag('OBSERVED')}</div>`).join('')}${can('twice') ? `<div data-twice><b>${askedTwiceTonight()}</b><span class="l">Asked twice</span>${tag('OBSERVED')}</div>` : '<div></div>'}</div>
     <div class="gh"><span class="eyebrow">Service</span><b>this venue</b></div>
     <div class="setrow"><div><b>Pace</b><span>Covers the kitchen takes per 15 minutes</span></div>
       <div class="stepper">${can('standard') ? `<button class="ib" data-a="pace" data-d="-2" aria-label="Lower">${I.minus}</button>` : ''}<span>${S.settings.pace}</span>${can('standard') ? `<button class="ib" data-a="pace" data-d="2" aria-label="Raise">${I.plus}</button>` : ''}</div></div>
@@ -70,6 +70,7 @@ SHEETS.you = () => {
     ${plan.openings.map(o => stRow(o.role, `${o.what}<br>${o.when}`, '', asked(o.key) ? `<button class="btn sm" data-a="shiftWithdraw" data-k="${o.key}">Asked · withdraw</button>` : `<button class="btn sm" data-a="shiftAsk" data-k="${o.key}">Pick up</button>`)).join('') || `<p class="small" style="margin-top:13px">Every shift tomorrow is filled.</p>`}
     ${yours.map(x => { const w = stWhere(plan, x.key); return stRow(w.role + pill('Yours', 'sage'), `${w.what}<br>${w.when}`, '', `<button class="btn sm" data-a="shiftWithdraw" data-k="${x.key}">Give back</button>`); }).join('')}
     <p class="small" style="margin-top:8px">A manager approves a pick-up before it is yours.</p>`; })()}
+  <div class="links" style="margin-top:8px"><button class="link plain" data-a="breakageOpen">Report breakage</button></div>
   ${SCREENS.school ? `<div class="gh"><span class="eyebrow">School</span><b>${typeof schoolLine === 'function' ? schoolLine(S.user) : ''}</b></div><div class="links"><button class="link" data-a="schoolOpen">Courses and your certificate</button></div>` : ''}
   </div>
   <div class="sh-f"><button class="btn grow" data-a="settingsOpen">Your settings</button><button class="btn" data-a="signout">Sign out</button></div>`;

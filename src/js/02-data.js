@@ -92,6 +92,8 @@ const LEVELS = { admin: 'Admin seat', gm: 'GM seat', manager: 'Manager seat', le
 const CAN = {
   pro: ['admin', 'gm', 'manager'], approve: ['admin', 'gm', 'manager'], standard: ['admin', 'gm'], rooms: ['admin', 'gm'],
   team: ['admin', 'gm'], staff: ['admin', 'gm', 'manager'], vendors: ['admin', 'gm'], payroll: ['admin', 'gm'], seats: ['admin'],
+  /* on the floor tonight: who sees the asked-twice count, who marks an item sold out, who is asked to take a table */
+  twice: ['admin', 'gm', 'manager'], soldout: ['admin', 'gm', 'manager', 'lead'], handoff: ['admin', 'gm', 'manager', 'lead'],
 };
 const CAN_LABEL = [['approve', 'Approve the room before opening'], ['staff', 'Mark someone off, and see the schedule refill'], ['standard', 'Change a step window or the kitchen pace'], ['rooms', 'Choose the service a room runs'], ['vendors', 'Add a vendor'], ['payroll', 'See payroll figures'], ['seats', 'Assign seats']];
 const OP_TYPES = [
@@ -296,8 +298,10 @@ const EV = {
   'step.completed': { group: 'service', carries: 'actor + place + thing' },
   'promise.made': { group: 'service', carries: 'actor + place + thing' },
   'promise.kept': { group: 'service', carries: 'actor + place + thing' },
+  'promise.repeated': { group: 'service', carries: 'actor + place + thing' },
   'quiet.requested': { group: 'service', carries: 'actor + place + thing' },
   'quiet.ended': { group: 'service', carries: 'actor + place + thing' },
+  'handoff.requested': { group: 'service', carries: 'actor + place + payload' },
   'standard.changed': { group: 'house', carries: 'actor + payload' },
   'service.assigned': { group: 'house', carries: 'actor + place' },
   'seat.assigned': { group: 'house', carries: 'actor + payload' },
@@ -316,6 +320,8 @@ const EV = {
   'waitlist.left': { group: 'hospitality', carries: 'thing' },
   'order.sent': { group: 'hospitality', carries: 'place + thing' },
   'check.closed': { group: 'hospitality', carries: 'place + thing' },
+  'item.sold_out': { group: 'hospitality', carries: 'actor + place + thing' },
+  'item.restored': { group: 'hospitality', carries: 'actor + place + thing' },
 };
 const EV_GROUPS = ['identity', 'door', 'preference', 'place', 'commerce', 'hospitality', 'service', 'house', 'correction'];
 

@@ -524,6 +524,11 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .school-cert .note{margin-top:5px}
 .school-text{white-space:pre-wrap;overflow-wrap:anywhere}
 
+/* ---------- the floor: an item that is sold out tonight stays on the menu, quieter, and says so ---------- */
+.item.gone .nm b{color:var(--ink3);font-weight:400}
+.item .nm .so{color:var(--coral-t);font-weight:500}
+.callout .links{margin-top:3px}
+
 @media (prefers-color-scheme:dark){:root:not([data-look]){--flat:#0a0a0a;--bg:radial-gradient(900px 620px at 82% -8%,rgba(201,183,154,.09) 0,transparent 62%),radial-gradient(800px 560px at -8% 40%,rgba(174,140,242,.05) 0,transparent 60%),#0a0a0a;--ink:#ece7dd;--text:#ece7dd;--ink2:#c2bdb3;--ink3:#9a958d;--eyebrow:#9a958d;--line:rgba(201,196,186,.14);--line2:rgba(201,196,186,.3);--glass:rgba(28,28,27,.72);--glass-b:rgba(201,196,186,.14);--glass-sh:inset 0 1px 0 rgba(236,231,221,.05),0 14px 34px -20px rgba(0,0,0,.8);--raised:rgba(20,20,20,.96);--solid:#1c1c1c;--sec:rgba(28,28,27,.8);--sec-b:rgba(201,196,186,.2);--violet:#ae8cf2;--violet-anon:#8f7dc4;--action:linear-gradient(100deg,#c9b79a,#d6c7ad);--action-ink:#0a0a0a;--action-b:rgba(236,231,221,.3);--action-sh:inset 0 1px 0 rgba(255,255,255,.3),0 12px 26px -14px rgba(201,183,154,.5);--link:#c9b79a;--blue-ink:#c9b79a;--sage:#7fbf98;--sage-bg:rgba(79,154,110,.16);--sage-t:#9fd4b4;--amber:#d9a94e;--amber-bg:rgba(196,138,42,.16);--amber-t:#e3bd74;--coral:#e08a7a;--coral-bg:rgba(196,96,79,.18);--coral-t:#efa797;--signal:#8ea4ee;--signal-bg:rgba(79,111,216,.18);--signal-t:#a9baf3;--neutral-bg:#1c1c1b;--neutral-t:#9a958d;--dash:#4a4844;--pearl:radial-gradient(circle at 34% 30%,#fff 0 6%,#e9e4da 16%,#9d978c 44%,#3d3b37 72%,#161615 100%);--pearl-sh:0 5px 13px -5px rgba(0,0,0,.9),inset 0 0 0 1px rgba(236,231,221,.18);--leaf-sh:drop-shadow(0 2px 3px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(204,240,238,.45));--scrim:rgba(0,0,0,.6);--toast:#ece7dd;--toast-ink:#0a0a0a;--chart:#7f96ea;--chart-over:#d47362;--paper:rgba(28,28,27,.72);--serif:'Cormorant Garamond','Noto Serif Display',Georgia,serif;--disp:52px;color-scheme:dark}}
 </style>
 </head>
@@ -808,6 +813,8 @@ const LEVELS = { admin: 'Admin seat', gm: 'GM seat', manager: 'Manager seat', le
 const CAN = {
   pro: ['admin', 'gm', 'manager'], approve: ['admin', 'gm', 'manager'], standard: ['admin', 'gm'], rooms: ['admin', 'gm'],
   team: ['admin', 'gm'], staff: ['admin', 'gm', 'manager'], vendors: ['admin', 'gm'], payroll: ['admin', 'gm'], seats: ['admin'],
+  /* on the floor tonight: who sees the asked-twice count, who marks an item sold out, who is asked to take a table */
+  twice: ['admin', 'gm', 'manager'], soldout: ['admin', 'gm', 'manager', 'lead'], handoff: ['admin', 'gm', 'manager', 'lead'],
 };
 const CAN_LABEL = [['approve', 'Approve the room before opening'], ['staff', 'Mark someone off, and see the schedule refill'], ['standard', 'Change a step window or the kitchen pace'], ['rooms', 'Choose the service a room runs'], ['vendors', 'Add a vendor'], ['payroll', 'See payroll figures'], ['seats', 'Assign seats']];
 const OP_TYPES = [
@@ -1012,8 +1019,10 @@ const EV = {
   'step.completed': { group: 'service', carries: 'actor + place + thing' },
   'promise.made': { group: 'service', carries: 'actor + place + thing' },
   'promise.kept': { group: 'service', carries: 'actor + place + thing' },
+  'promise.repeated': { group: 'service', carries: 'actor + place + thing' },
   'quiet.requested': { group: 'service', carries: 'actor + place + thing' },
   'quiet.ended': { group: 'service', carries: 'actor + place + thing' },
+  'handoff.requested': { group: 'service', carries: 'actor + place + payload' },
   'standard.changed': { group: 'house', carries: 'actor + payload' },
   'service.assigned': { group: 'house', carries: 'actor + place' },
   'seat.assigned': { group: 'house', carries: 'actor + payload' },
@@ -1032,6 +1041,8 @@ const EV = {
   'waitlist.left': { group: 'hospitality', carries: 'thing' },
   'order.sent': { group: 'hospitality', carries: 'place + thing' },
   'check.closed': { group: 'hospitality', carries: 'place + thing' },
+  'item.sold_out': { group: 'hospitality', carries: 'actor + place + thing' },
+  'item.restored': { group: 'hospitality', carries: 'actor + place + thing' },
 };
 const EV_GROUPS = ['identity', 'door', 'preference', 'place', 'commerce', 'hospitality', 'service', 'house', 'correction'];
 
@@ -1606,6 +1617,8 @@ function payrollRows() {
 }
 
 const lastClosed = t => S.checks.filter(c => c.table === t && c.status === 'closed').sort((a, b) => b.closed - a.closed)[0] || null;
+/* asking for the check a second time halves what was left of its window at that moment */
+const checkDue = (ch, win) => { const due = ch.asked + win, t = ch.askedTwice; return t && t.at < due ? t.at + (due - t.at) / 2 : due; };
 function stepInfo(ch) {
   const sentC = c => { const t = ch.items.filter(l => l.sent && l.course === c).map(l => l.sent); return t.length ? Math.min(...t) : null; };
   const s0 = sentC(0), s1 = sentC(1), s2 = sentC(2), s3 = sentC(3);
@@ -1629,7 +1642,7 @@ function stepInfo(ch) {
     clear2: [!!s2, !!at('main'), at('main') + W.clear2, null],
     sweet: [!!(s1 || s2), !!prevClear, prevClear + W.sweet, s3],
     dessert: [!!s3, !!s3 && (!(s1 || s2) || !!prevClear), Math.max(s3 + W.dessert, prevClear ? prevClear + 5 * M : 0), null],
-    check: [1, !!ch.asked, ch.asked ? ch.asked + W.check : null, presented],
+    check: [1, !!ch.asked, ch.asked ? checkDue(ch, W.check) : null, presented],
     pay: [1, !!presented, presented + W.pay, closed ? ch.closed : null],
     farewell: [1, closed, null, null],
     reset: [1, !!at('farewell'), at('farewell') + W.reset, null],
@@ -1646,11 +1659,15 @@ function stepInfo(ch) {
   });
 }
 const dueState = (due, n) => due == null ? ['At their pace', ''] : due - n > 2 * MIN ? ['On pace', 'sage'] : due >= n ? ['Due', 'amber'] : [`Behind ${fmtDur((n - due) / MIN)}`, 'coral'];
-/* The one thing this table needs next: a promise owed, a quiet to protect, or the next step. */
+/* The one thing this table needs next: a promise owed, a quiet to protect, or the next step.
+   Anything a guest had to ask for twice goes first, whatever else is due sooner, and is never read as on pace. */
 function nextUp(ch) {
   const n = now(), open = ch.status === 'open';
-  const owed = open ? (ch.promises || []).filter(p => !p.done).sort((a, b) => a.due - b.due)[0] : null;
-  if (owed) { const [state, tone] = dueState(owed.due, n); return { kind: 'promise', pid: owed.id, label: `Owed: ${PROMISES[owed.kind][0].toLowerCase()}`, due: owed.due, state, tone, act: ['promiseKept', 'Kept'] }; }
+  const stateOf = (due, twice) => { const s = dueState(due, n); return twice && s[1] === 'sage' ? ['Due', 'amber'] : s; };
+  const owed = open ? (ch.promises || []).filter(p => !p.done).sort((a, b) => !!b.twice - !!a.twice || a.due - b.due)[0] : null;
+  const again = open && ch.askedTwice && !(owed && owed.twice) ? stepInfo(ch).find(x => x.id === 'check' && x.state === 'pending') : null;
+  if (again) { const [state, tone] = stateOf(again.due, true); return { kind: 'step', id: 'check', twice: true, label: 'Asked twice: the check', due: again.due, state, tone, act: ['tCheck', 'Check'] }; }
+  if (owed) { const [state, tone] = stateOf(owed.due, owed.twice); return { kind: 'promise', pid: owed.id, twice: !!owed.twice, label: `${owed.twice ? 'Asked twice' : 'Owed'}: ${PROMISES[owed.kind][0].toLowerCase()}`, due: owed.due, state, tone, act: ['promiseKept', 'Kept'] }; }
   if (open && ch.hold) {
     if (ch.hold.until == null || n < ch.hold.until) return { kind: 'hold', label: ch.hold.until ? `Give space until ${fmtTime(ch.hold.until)}` : 'Give space until they signal', due: ch.hold.until, state: 'Quiet', tone: 'signal', act: ['holdEnd', 'End'] };
     const [state, tone] = dueState(ch.hold.until + 90000, n);
@@ -1672,9 +1689,40 @@ function paceRows(mine) {
     const c = lastClosed(t), due = S.dirty[t] + stdWin(svcOfRoom(TABLES[t].room), 'reset') * MIN, [state, tone] = dueState(due, now());
     rows.push({ t, ch: c, up: { kind: 'step', id: 'reset', label: 'Reset the table', due, state, tone, act: ['tableReady', 'Ready'] } });
   });
-  return rows.sort((a, b) => (a.up.due == null) - (b.up.due == null) || a.up.due - b.up.due);
+  return rows.sort((a, b) => !!b.up.twice - !!a.up.twice || (a.up.due == null) - (b.up.due == null) || a.up.due - b.up.due);
 }
 const stepWindow = st => st.win == null ? 'Their pace' : `${st.win} min from ${st.from}`;
+
+/* ---------- asked twice, the collision forecast, sold out ----------
+   None of this has its own store. Asked twice lives on the promise (or the check), sold out and hand-off requests
+   are the night's state on S, added when first used, and a next-time wish is a line in the guest's venue notes.   */
+/* tonight's asked-twice moments, read from the record. One that was undone does not count. */
+function askedTwiceTonight() {
+  const rev = reversedSet(), k = todayKey();
+  return S.ledger.filter(e => e.event_type === 'promise.repeated' && !rev.has(e.event_id) && dayKey(Date.parse(e.occurred_at)) === k).length;
+}
+/* Two of your tables that will each need you inside the same two minutes: the soonest such pair, or null.
+   It reads the clock the pace view reads, nextUp(ch).due, and looks ten minutes ahead. What is already due is not a forecast. */
+const COLLIDE_MS = 2 * MIN, AHEAD_MS = 10 * MIN;
+function collision() {
+  const n = now(), rows = paceRows(true).filter(r => r.up.due != null && r.up.due > n && r.up.due - n <= AHEAD_MS).sort((a, b) => a.up.due - b.up.due);
+  for (let i = 1; i < rows.length; i++) {
+    const a = rows[i - 1], b = rows[i];
+    if (a.t !== b.t && b.up.due - a.up.due <= COLLIDE_MS) return { tables: [a.t, b.t], at: a.up.due, until: b.up.due };
+  }
+  return null;
+}
+/* who a table belongs to right now: the server on its open check, or the section it sits in */
+const tableServer = t => { const c = openFor(t); return c ? c.server : TABLES[t].server; };
+/* a hand-off request stays open until one of its tables changes hands, or its moment has passed */
+const handoffs = () => { const n = now(); return (S.handoffs || []).filter(r => n <= r.until + COLLIDE_MS && r.tables.every(t => TABLES[t] && tableServer(t) === r.by)); };
+const handoffFor = c => handoffs().find(r => r.by === S.user && c.tables.every(t => r.tables.includes(t))) || null;
+/* an item the kitchen has run out of tonight: { at, by }, or null */
+const isSoldOut = iid => (S.soldOut && S.soldOut[iid]) || null;
+const soldOutItems = () => Object.keys(S.soldOut || {}).filter(k => ITEMS[k]).map(k => ITEMS[k]);
+/* who an order line is for: the guest attached to that seat, or the party's own guest for the shared line */
+const seatGuest = (ch, seat) => { const pid = seat ? ch.seatPid && ch.seatPid[seat] : ch.pid; return (pid && guestOf(pid)) || null; };
+const wantedNote = (iid, at) => `Wanted the ${ITEMS[iid].n} on ${fmtDM(at)}, sold out.`;
 
 /* slots tonight that take more covers than the kitchen's pace */
 const overPace = dayMs => pacing(dayMs).filter(p => p.covers > S.settings.pace);
@@ -2119,6 +2167,16 @@ function upNext() {
   return items.sort((a, b) => a.sort - b.sort).slice(0, 6).map(it => it.k === 'wait' ? waitRow(it.w) : resRow(it.r, true)).join('');
 }
 
+/* Two of your tables will want you at once: said calmly before it happens, with one tap to ask for a hand.
+   A lead or a seat sees who asked, and can take one of the tables. */
+function collideLine() {
+  const c = collision(), mine = c && handoffFor(c), asks = can('handoff') ? handoffs().filter(r => r.by !== S.user) : [];
+  return (c ? `<div class="callout amber" style="margin-top:13px"><b>Tables ${c.tables.join(' and ')}</b> will both need you around ${fmtTime(c.at)}. Hand one to the captain.
+      <div class="links">${mine ? `<span class="small">Asked at ${fmtTime(mine.at)}. The captain sees it on the floor.</span>` : `<button class="link plain" data-a="handoffAsk">Ask the captain</button>`}</div></div>` : '')
+    + asks.map(r => `<div class="callout quiet" style="margin-top:13px"><b>${esc(firstName(STAFF[r.by].name))}</b> asked for a hand: tables ${r.tables.join(' and ')} around ${fmtTime(r.when)}.
+      <div class="links">${r.tables.map(t => openFor(t) ? `<button class="link plain" data-a="pickup" data-id="${openFor(t).id}">Take table ${t}</button>` : '').join('')}</div></div>`).join('');
+}
+
 TABS.floor = () => {
   const st = shiftStats(), room = ROOMS[ui.room], next = upNext(), view = ui.floorView || 'plan', detail = pref('plan') !== 'open';
   const toSeat = S.res.filter(r => r.status === 'arrived').length + S.wait.filter(w => ['waiting', 'notified'].includes(w.status)).length;
@@ -2132,6 +2190,7 @@ TABS.floor = () => {
     <div class="links"><button class="link plain" data-a="planStyle">${detail ? 'Show numbers only' : 'Show states on tables'}</button></div>`;
   return page(`<div class="scroll" data-scroll="main">
     ${head(`${esc(VENUE.name)} · ${VENUE.service}`, 'Floor', { aside: toSeat ? `${numWord(toSeat)} to seat` : '', sub: `<span class="asof">${st.seatsFree} of ${st.seats} seats open</span>` })}
+    ${collideLine()}
     <div class="tabs">${[['plan', 'Plan'], ['list', 'List'], ['pace', 'Pace']].map(([k, l]) => `<button data-a="floorView" data-v="${k}" aria-pressed="${view === k}">${l}</button>`).join('')}<span class="sp"></span>
       <button data-a="mineOnly" aria-pressed="${ui.mineOnly}">${ui.mineOnly ? 'Mine only' : 'Everyone'}</button></div>
     ${body}
@@ -2227,12 +2286,12 @@ SCREENS.order = () => {
   const row = it => {
     const n = sum(ch.items.filter(l => l.iid === it.id && l.seat === ui.seat && !l.sent), l => l.qty);
     const req = it.g.filter(k => G[k].req).map(k => G[k].n.toLowerCase());
-    const hit = it.al.filter(a => onSeat.includes(a));
-    const desc = hit.length ? `<span class="hit">Contains ${hit.join(', ').toLowerCase()} · allergy on file</span>`
+    const hit = it.al.filter(a => onSeat.includes(a)), gone = isSoldOut(it.id);
+    const desc = gone ? `<span class="so">Sold out tonight</span>` : hit.length ? `<span class="hit">Contains ${hit.join(', ').toLowerCase()} · allergy on file</span>`
       : req.length ? `<span>Choose ${[...new Set(req)].join(' and ')}</span>` : it.al.length ? `<span>Contains ${it.al.join(', ').toLowerCase()}</span>` : '';
-    return `<div class="item">
-      <button class="im" data-a="add" data-i="${it.id}" ${edit ? '' : 'disabled'}><span class="nm"><b>${esc(it.n)}</b>${desc}</span>${n ? `<span class="ct">×${n}</span>` : `<span class="pr">${money(it.p).slice(1)}</span>`}</button>
-      <button class="io" data-a="custom" data-i="${it.id}" aria-label="Options for ${esc(it.n)}" ${edit ? '' : 'disabled'}>${I.tune}</button></div>`;
+    return `<div class="item${gone ? ' gone' : ''}">
+      <button class="im" data-a="add" data-i="${it.id}" ${edit ? '' : 'disabled'}><span class="nm"><b>${esc(it.n)}</b>${desc}</span>${n ? `<span class="ct">×${n}</span>` : gone ? '' : `<span class="pr">${money(it.p).slice(1)}</span>`}</button>
+      <button class="io" data-a="custom" data-i="${it.id}" aria-label="Options for ${esc(it.n)}" ${edit && !gone ? '' : 'disabled'}>${I.tune}</button></div>`;
   };
   let list;
   if (ui.searching && ui.q.trim()) {
@@ -2241,6 +2300,7 @@ SCREENS.order = () => {
   } else {
     list = (MENU.find(c => c.id === ui.cat) || MENU[0]).sections.map(s => `<p class="eyebrow lh">${esc(s.n)}</p>` + s.items.map(row).join('')).join('');
   }
+  list += `<div class="links"><button class="link plain" data-a="soldOutOpen">${soldOutItems().length ? `Sold out tonight: ${soldOutItems().length}` : 'Sold out tonight'}</button></div>`;
   const srv = esc(firstName(STAFF[ch.server].name));
   const banner = ch.status !== 'open' ? `<div class="callout quiet" style="margin:8px 0">This check is closed.</div>`
     : !isMine(ch) ? `<div class="callout quiet" style="margin:8px 0"><b>${srv}’s table.</b> Pick it up to add to the order.</div>` : '';
@@ -2371,7 +2431,7 @@ SCREENS.os = () => {
   return page(`<div class="scroll" data-scroll="main">
     ${head(`Lilli OS · ${VENUE.node} · sample`, 'The house')}
     <div class="figs">${[[st.served, 'Guests served'], [st.turn ? `${st.turn}<small>min</small>` : '—', 'Average turn'], [st.noShows, 'Missed bookings']].map(([v, l]) => `<div><b>${v}</b><span class="l">${l}</span>${tag('OBSERVED')}</div>`).join('')}</div>
-    <div class="figs" style="margin-top:21px">${[[money0(st.revenue), 'Closed sales'], [money0(st.openRevenue), 'On the floor']].map(([v, l]) => `<div><b>${v}</b><span class="l">${l}</span>${tag('OBSERVED')}</div>`).join('')}<div></div></div>
+    <div class="figs" style="margin-top:21px">${[[money0(st.revenue), 'Closed sales'], [money0(st.openRevenue), 'On the floor']].map(([v, l]) => `<div><b>${v}</b><span class="l">${l}</span>${tag('OBSERVED')}</div>`).join('')}${can('twice') ? `<div data-twice><b>${askedTwiceTonight()}</b><span class="l">Asked twice</span>${tag('OBSERVED')}</div>` : '<div></div>'}</div>
     <div class="gh"><span class="eyebrow">Service</span><b>this venue</b></div>
     <div class="setrow"><div><b>Pace</b><span>Covers the kitchen takes per 15 minutes</span></div>
       <div class="stepper">${can('standard') ? `<button class="ib" data-a="pace" data-d="-2" aria-label="Lower">${I.minus}</button>` : ''}<span>${S.settings.pace}</span>${can('standard') ? `<button class="ib" data-a="pace" data-d="2" aria-label="Raise">${I.plus}</button>` : ''}</div></div>
@@ -2424,6 +2484,7 @@ SHEETS.you = () => {
     ${plan.openings.map(o => stRow(o.role, `${o.what}<br>${o.when}`, '', asked(o.key) ? `<button class="btn sm" data-a="shiftWithdraw" data-k="${o.key}">Asked · withdraw</button>` : `<button class="btn sm" data-a="shiftAsk" data-k="${o.key}">Pick up</button>`)).join('') || `<p class="small" style="margin-top:13px">Every shift tomorrow is filled.</p>`}
     ${yours.map(x => { const w = stWhere(plan, x.key); return stRow(w.role + pill('Yours', 'sage'), `${w.what}<br>${w.when}`, '', `<button class="btn sm" data-a="shiftWithdraw" data-k="${x.key}">Give back</button>`); }).join('')}
     <p class="small" style="margin-top:8px">A manager approves a pick-up before it is yours.</p>`; })()}
+  <div class="links" style="margin-top:8px"><button class="link plain" data-a="breakageOpen">Report breakage</button></div>
   ${SCREENS.school ? `<div class="gh"><span class="eyebrow">School</span><b>${typeof schoolLine === 'function' ? schoolLine(S.user) : ''}</b></div><div class="links"><button class="link" data-a="schoolOpen">Courses and your certificate</button></div>` : ''}
   </div>
   <div class="sh-f"><button class="btn grow" data-a="settingsOpen">Your settings</button><button class="btn" data-a="signout">Sign out</button></div>`;
@@ -3757,6 +3818,10 @@ SHEETS.steps = () => {
   if (!ch) return sheetHead('Steps of service', '') + `<div class="sh-pad"></div>`;
   const info = stepInfo(ch), up = nextUp(ch), g = ch.pid && guestOf(ch.pid), n = now(), open = ch.status === 'open';
   const owed = (ch.promises || []).filter(p => !p.done && !(up.kind === 'promise' && up.pid === p.id)), tip = up.kind === 'step' ? ((info.find(x => x.id === up.id) || {}).tip || '') : '';
+  /* asked twice is written out where the promise shows, with a way back for three minutes */
+  const openP = k => (ch.promises || []).find(p => p.kind === k && !p.done), chkOpen = !!ch.asked && info.find(x => x.id === 'check').state === 'pending';
+  const t2 = !up.twice ? null : up.kind === 'promise' ? ch.promises.find(p => p.id === up.pid).twice : ch.askedTwice.at;
+  const again = Object.keys(PROMISES).some(k => openP(k) && !openP(k).twice) || (chkOpen && !ch.askedTwice);
   const row = x => {
     const r = x.state === 'done' ? `${fmtT(x.at)[0]} · ${x.late ? x.late + ' min late' : 'on time'}` : x.state === 'pending' ? (x.due ? 'by ' + fmtT(x.due)[0] : 'their pace')
       : x.state === 'blank' ? 'Not recorded' : x.state === 'skip' ? 'Not ordered' : stepWindow(x).toLowerCase();
@@ -3767,9 +3832,11 @@ SHEETS.steps = () => {
   return sheetHead(`Table ${ch.table}`, `${g ? esc(g.name) : 'Walk-in'} · ${plural(ch.guests, 'guest')} · seated ${fmtDur((n - ch.opened) / MIN)}`, 'Steps of service') + `
   <div class="sh-b" data-scroll="ssteps">
     <div class="answer" style="border-top:1px solid var(--line)"><p>${up.label}<small>${up.kind === 'hold' ? 'A quiet table can be exactly on pace.' : up.due ? 'By ' + fmtTime(up.due) : 'Never presented unasked.'}${tip ? ' ' + tip : ''}</small></p>${pill(up.state, up.tone)}</div>
-    ${owed.map(p => `<div class="st pending"><span class="sn">Owed: ${PROMISES[p.kind][0].toLowerCase()}<small>Asked ${fmtDur((n - p.at) / MIN)} ago</small></span><span class="sr">by ${fmtT(p.due)[0]}</span><button class="link plain" data-a="promiseKept" data-id="${ch.id}" data-p="${p.id}">Kept</button></div>`).join('')}
+    ${t2 ? `<div class="st pending"><span class="sn">Asked twice<small>They had to ask again at ${fmtTime(t2)}. What was left of the window was halved.</small></span>${n - t2 < 3 * MIN ? `<button class="link plain undo" data-a="askedOnce" data-id="${ch.id}" data-p="${up.pid || ''}">Undo</button>` : ''}</div>` : ''}
+    ${owed.map(p => `<div class="st pending"><span class="sn">${p.twice ? 'Asked twice' : 'Owed'}: ${PROMISES[p.kind][0].toLowerCase()}<small>Asked ${fmtDur((n - p.at) / MIN)} ago</small></span><span class="sr">by ${fmtT(p.due)[0]}</span><button class="link plain" data-a="promiseKept" data-id="${ch.id}" data-p="${p.id}">Kept</button></div>`).join('')}
     ${open ? `<div class="sec-l"><span class="eyebrow">They asked for</span><span class="small">starts a clock</span></div>
-    <div class="chips">${Object.entries(PROMISES).map(([k, [l]]) => `<button class="chip" data-a="promise" data-id="${ch.id}" data-k="${k}">${l}</button>`).join('')}<button class="chip" data-a="askCheck" data-id="${ch.id}" aria-pressed="${!!ch.asked}" ${ch.asked ? 'disabled' : ''}>The check</button></div>
+    <div class="chips">${Object.entries(PROMISES).map(([k, [l]]) => { const o = openP(k); return `<button class="chip" data-a="promise" data-id="${ch.id}" data-k="${k}" ${o && o.twice ? 'disabled' : ''}>${l}${o ? ' again' : ''}</button>`; }).join('')}<button class="chip" data-a="askCheck" data-id="${ch.id}" aria-pressed="${!!ch.asked}" ${ch.asked && (ch.askedTwice || !chkOpen) ? 'disabled' : ''}>The check${chkOpen ? ' again' : ''}</button></div>
+    ${again ? `<p class="small" style="margin-top:8px">Again means they had to ask twice. It is marked asked twice, what is left of its window is halved, and it goes first.</p>` : ''}
     <div class="sec-l"><span class="eyebrow">Give them space</span><span class="small">the whole team sees it</span></div>
     <div class="chips">${ch.hold ? `<button class="chip" data-a="holdEnd" data-id="${ch.id}" aria-pressed="true">End the quiet</button>` : [[10, '10 minutes'], [15, '15 minutes'], [0, 'Until they signal']].map(([m, l]) => `<button class="chip" data-a="hold" data-id="${ch.id}" data-m="${m}">${l}</button>`).join('')}</div>` : ''}
     <div class="sec-l"><span class="eyebrow">The standard</span><button class="link plain" style="min-height:26px" data-a="standardOpen">Windows</button></div>
@@ -3904,6 +3971,21 @@ SHEETS.mfLink = () => { const d = ui.sheet;
     <input class="field" style="margin-top:8px" data-in="mfUrl" data-focus="mfUrl" placeholder="https://" value="${esc(d.url)}" autocomplete="off" inputmode="url" maxlength="300">
     <div class="sec-l"><span class="eyebrow">Folder</span></div><div class="chips">${MF_FOLDERS.map(([k, n]) => `<button class="chip" data-a="mfLinkSet" data-v="${k}" aria-pressed="${d.folder === k}">${k} · ${n}</button>`).join('')}</div></div>
   <div class="sh-f"><button class="btn primary grow" data-a="mfLinkSave" ${d.title.trim() && mfUrlOk(d.url) ? '' : 'disabled'}>Link it</button></div>`; };
+
+/* ==========================================================================
+   Sold out tonight: the list a team lead or a seat keeps, and what a server sees when a guest asks for something that is gone.
+   ========================================================================== */
+SHEETS.soldOut = () => { const cat = MENU.find(c => c.id === ui.sheet.cat) || MENU[0], ed = can('soldout'), n = soldOutItems().length;
+  return sheetHead('Sold out tonight', ed ? 'Mark what the kitchen has run out of. Everyone sees it at once.' : 'A team lead or a manager, GM or admin seat marks an item. Everyone reads it.', n ? `${n} sold out` : 'The menu') + `
+  <div class="sh-b" data-scroll="ssold"><div class="hs cats" style="margin-top:0">${MENU.map(c => `<button data-a="soldOutCat" data-c="${c.id}" aria-pressed="${c.id === cat.id}">${esc(c.n)}</button>`).join('')}</div>
+    ${cat.sections.map(s => `<p class="eyebrow lh">${esc(s.n)}</p>` + s.items.map(it => { const so = isSoldOut(it.id);
+      return `<div class="st"><span class="sn">${esc(it.n)}<small>${so ? `Sold out since ${fmtTime(so.at)}` : 'On the menu'}</small></span>${ed ? `<button class="btn sm" data-a="soldOutSet" data-i="${it.id}" data-v="${so ? 0 : 1}">${so ? 'Bring back' : 'Sold out'}</button>` : so ? pill('Sold out', 'coral') : ''}</div>`; }).join('')).join('')}</div><div class="sh-pad"></div>`; };
+
+SHEETS.soldItem = () => { const sh = ui.sheet, it = ITEMS[sh.iid], ch = cur(), g = ch && canEdit(ch) ? seatGuest(ch, sh.seat) : null, has = !!g && (g.notes || '').includes(wantedNote(sh.iid, now()));
+  return sheetHead(esc(it.n), 'Sold out tonight. It cannot be added to an order.', 'The menu') + `
+  <div class="sh-b"><p class="body2">${g ? `${esc(firstName(g.name))} wanted it. A line on their record means the next booking shows it.` : 'Nobody identified is at this seat, so there is no record to note it on.'}</p>
+    ${can('soldout') ? `<div class="links"><button class="link plain" data-a="soldOutSet" data-i="${it.id}" data-v="0">It is back. Bring it back</button></div>` : ''}</div>
+  <div class="sh-f">${g ? `<button class="btn primary grow" data-a="wantNext" ${has ? 'disabled' : ''}>${has ? 'Already noted' : 'Note it for next time'}</button>` : `<button class="btn grow" data-a="closeSheet">Close</button>`}</div>`; };
 
 /* ==========================================================================
    Domain operations (what changes and what the ledger records) and UI actions
@@ -4050,6 +4132,18 @@ function openOrder(ch) {
   ui.checkId = ch.id; ui.seat = 1; ui.course = 'auto'; ui.searching = false; ui.q = '';
   ui.cat = ch.items.length ? 'main' : 'zero';
   go('order');
+}
+/* ---------- asked twice ----------
+   The guest had to ask again while the first ask was still open. No second promise is made: the open one is marked,
+   what is left of its window is halved, and nextUp puts it first. p is the open promise, or null for the check.    */
+function askAgain(ch, p) {
+  const n = now(), x = p ? null : stepInfo(ch).find(s => s.id === 'check');
+  if (p ? p.twice : (ch.askedTwice || x.state !== 'pending')) return;
+  const left = Math.max(0, (p ? p.due : x.due) - n);
+  const ev = emit('promise.repeated', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id,
+    payload: { kind: p ? p.kind : 'check', minutes: Math.round((n - (p ? p.at : ch.asked)) / MIN), from_sec: Math.round(left / 1000), to_sec: Math.round(left / 2000) } });
+  if (p) Object.assign(p, { twice: n, due0: p.due, due: n + left / 2, twiceEv: ev }); else ch.askedTwice = { at: n, ev };
+  save(); buzz(12); render();
 }
 const keyMs = key => new Date(key + 'T00:00:00').getTime();
 const sheetId = d => d.id || (ui.sheet && ui.sheet.id);
@@ -4357,6 +4451,8 @@ Object.assign(A, {
   stepUndo(d) { const ch = checkById(d.id); if (!ch || !ch.steps || !ch.steps[d.s]) return; reverseEvent(ch.stepEv && ch.stepEv[d.s], 'step unmarked'); delete ch.steps[d.s]; save(); hideToast(); render(); },
   promise(d) {
     const ch = checkById(d.id), n = now(), win = PROMISES[d.k][1];
+    const open = (ch.promises || []).find(p => p.kind === d.k && !p.done);
+    if (open) return askAgain(ch, open);
     ch.promises = ch.promises || []; ch.promises.push({ id: uid('p'), kind: d.k, at: n, due: n + win * MIN, by: S.user, done: null });
     emit('promise.made', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { kind: d.k, due_min: win } });
     save(); buzz(12); render();
@@ -4370,9 +4466,29 @@ Object.assign(A, {
     if (!ui.sheet) toast(`${PROMISES[p.kind][0]} is with table ${ch.table}.`);
   },
   askCheck(d) {
-    const ch = checkById(d.id); if (!ch || ch.asked) return;
+    const ch = checkById(d.id); if (!ch) return;
+    if (ch.asked) return askAgain(ch, null);
     ch.asked = now(); emit('promise.made', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id, payload: { kind: 'check', due_min: stdWin(svcOf(ch), 'check') } });
     save(); buzz(12); render();
+  },
+  /* a slip of the thumb: unmark it. The event is reversed, not erased, and the window goes back to what it was. */
+  askedOnce(d) {
+    const ch = checkById(d.id), p = ch && d.p ? (ch.promises || []).find(x => x.id === d.p) : null;
+    if (p && p.twice) { reverseEvent(p.twiceEv, 'asked twice unmarked'); p.due = p.due0; delete p.twice; delete p.due0; delete p.twiceEv; }
+    else if (ch && !d.p && ch.askedTwice) { reverseEvent(ch.askedTwice.ev, 'asked twice unmarked'); delete ch.askedTwice; }
+    else return;
+    save(); render();
+  },
+  /* the collision forecast: one tap asks the captain to take a table. The request is an event; the floor shows it to leads and seats. */
+  handoffAsk() {
+    const c = collision(), n = now();
+    if (!c) { render(); return toast('Those tables no longer need you at once.'); }
+    if (handoffFor(c)) return;
+    S.handoffs = S.handoffs || [];
+    S.handoffs.push({ id: uid('h'), by: S.user, at: n, tables: c.tables, when: c.at, until: c.until });
+    emit('handoff.requested', { actor: me().pid, place: ROOMS[TABLES[c.tables[0]].room].place,
+      payload: { tables: c.tables, checks: c.tables.map(t => openFor(t)).filter(Boolean).map(x => 'chk_' + x.id), in_min: Math.round((c.at - n) / MIN), apart_sec: Math.round((c.until - c.at) / 1000) } });
+    save(); render(); toast('Asked. The captain sees it on the floor.');
   },
   hold(d) {
     const ch = checkById(d.id), n = now(), m = +d.m;
@@ -4483,8 +4599,35 @@ Object.assign(A, {
   cat(d) { ui.cat = d.c; resetScroll.add('list'); render(); },
   searchOn() { ui.searching = true; ui.q = ''; render(); const i = document.querySelector('[data-focus=q]'); i && i.focus(); },
   searchOff() { ui.searching = false; ui.q = ''; resetScroll.add('list'); render(); },
+  /* sold out tonight: a team lead or a seat marks an item and brings it back. Everyone reads it, nobody can add it. */
+  soldOutOpen() { ui.sheet = { type: 'soldOut', cat: 'main' }; hideToast(); render(); },
+  soldOutCat(d) { ui.sheet.cat = d.c; resetScroll.add('ssold'); render(); },
+  soldOutSet(d) {
+    const it = ITEMS[d.i], on = d.v === '1', was = isSoldOut(d.i), n = now();
+    if (!can('soldout')) return toast('A team lead or a manager, GM or admin seat marks an item sold out.');
+    if (!it || on === !!was) return;
+    S.soldOut = S.soldOut || {};
+    if (on) S.soldOut[d.i] = { at: n, by: S.user }; else delete S.soldOut[d.i];
+    emit(on ? 'item.sold_out' : 'item.restored', { actor: me().pid, place: VENUE.place, thing: 'itm_' + d.i, payload: on ? { item: d.i } : { item: d.i, minutes: Math.round((n - was.at) / MIN) } });
+    const list = ui.sheet && ui.sheet.type === 'soldOut';
+    save(); if (!list) ui.sheet = null; render();
+    if (!list) toast(on ? `${esc(it.n)} is sold out tonight.` : `${esc(it.n)} is back on the menu.`);
+  },
+  soldItem(d) { ui.sheet = { type: 'soldItem', iid: d.i, seat: d.s != null ? +d.s : ui.seat, k: d.i }; hideToast(); render(); },
+  /* the guest wanted it and could not have it: one line in their notes at this venue, so the next booking shows it */
+  wantNext() {
+    const sh = ui.sheet, ch = cur(), g = sh && canEdit(ch) ? seatGuest(ch, sh.seat) : null;
+    if (!g || !isSoldOut(sh.iid)) return;
+    const line = wantedNote(sh.iid, now());
+    if (!g.notes.includes(line)) {
+      g.notes = [g.notes, line].filter(Boolean).join(' ');
+      emit('preference.captured', { actor: g.pid, payload: { kind: 'stated', source: 'server', wanted: [sh.iid], reason: 'sold_out' } });
+    }
+    save(); ui.sheet = null; render(); toast(`Noted for ${esc(firstName(g.name))}’s next visit.`);
+  },
   add(d) {
     const it = ITEMS[d.i], ch = cur();
+    if (isSoldOut(d.i)) return A.soldItem(d);
     if (it.g.some(k => G[k].req)) return A.custom(d);
     const hits = allergyHits(ch, ui.seat, d.i, []);
     if (hits.length) { ui.sheet = { type: 'alert', iid: d.i, seat: ui.seat, hits, k: d.i }; hideToast(); buzz(60); return render(); }
@@ -4493,6 +4636,7 @@ Object.assign(A, {
     toast(`${esc(it.n)}, ${seatName(r.line.seat).toLowerCase()}`, 'undo', 'Undo');
   },
   alertAdd() {
+    if (isSoldOut(ui.sheet.iid)) return A.soldItem({ i: ui.sheet.iid, s: ui.sheet.seat });
     const sh = ui.sheet, ch = cur(), r = addLine(ch, sh.iid, { seat: sh.seat, allergens: sh.hits });
     lastAdd = { lid: r.line.lid, prev: r.prev }; save(); ui.sheet = null; render();
     toast(`${esc(ITEMS[sh.iid].n)} added with an allergy alert.`, 'undo', 'Undo');
@@ -4506,6 +4650,7 @@ Object.assign(A, {
   },
   custom(d) {
     const it = ITEMS[d.i];
+    if (isSoldOut(d.i)) return A.soldItem(d);
     ui.sheet = { type: 'mod', k: d.i, iid: d.i, lid: null, sel: {}, allergens: [], reqs: [], note: '', qty: 1, seat: ui.seat, course: ui.course === 'auto' ? it.c : ui.course };
     hideToast(); render();
   },
@@ -4535,6 +4680,7 @@ Object.assign(A, {
       save(); ui.sheet = sh.back === 'tray' ? { type: 'tray' } : null; render(); toast('Item updated.');
       return;
     }
+    if (isSoldOut(sh.iid)) return A.soldItem({ i: sh.iid, s: sh.seat });
     const r = addLine(ch, sh.iid, { seat: sh.seat, course: sh.course, mods, allergens, note, qty: sh.qty });
     lastAdd = { lid: r.line.lid, prev: r.prev }; save(); ui.sheet = null; buzz(12); render();
     const pid = sh.seat && ch.seatPid && ch.seatPid[sh.seat], fresh = allergens.filter(a => !on.includes(a));
@@ -4542,10 +4688,13 @@ Object.assign(A, {
     else toast(`${esc(it.n)}, ${seatName(sh.seat).toLowerCase()}${hits.length ? '. Allergy alert on' : ''}`, 'undo', 'Undo');
   },
   tray() { ui.sheet = { type: 'tray' }; hideToast(); render(); },
-  qty(d) { const ch = cur(), l = ch.items.find(x => x.lid === d.l); l.qty += +d.d; if (l.qty <= 0) ch.items = ch.items.filter(x => x !== l); save(); if (!pending(ch).length) ui.sheet = null; render(); },
+  qty(d) { const ch = cur(), l = ch.items.find(x => x.lid === d.l); if (+d.d > 0 && isSoldOut(l.iid)) return toast(`${esc(l.name)} is sold out tonight.`); l.qty += +d.d; if (l.qty <= 0) ch.items = ch.items.filter(x => x !== l); save(); if (!pending(ch).length) ui.sheet = null; render(); },
   send() {
     const ch = cur(), pend = pending(ch);
     if (!pend.length) return;
+    /* an item that sold out while it waited in the tray does not reach the kitchen */
+    const gone = pend.find(l => isSoldOut(l.iid));
+    if (gone) { ui.sheet = { type: 'tray' }; hideToast(); render(); return toast(`${esc(gone.name)} is sold out tonight. Take it off before sending.`); }
     const ts = now();
     pend.forEach(l => l.sent = ts);
     ui.ticketTs = ts;

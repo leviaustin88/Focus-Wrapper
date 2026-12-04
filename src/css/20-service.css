@@ -1,0 +1,4 @@
+/* ---------- the floor: an item that is sold out tonight stays on the menu, quieter, and says so ---------- */
+.item.gone .nm b{color:var(--ink3);font-weight:400}
+.item .nm .so{color:var(--coral-t);font-weight:500}
+.callout .links{margin-top:3px}

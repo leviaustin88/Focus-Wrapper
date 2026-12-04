@@ -299,6 +299,10 @@ SHEETS.steps = () => {
   if (!ch) return sheetHead('Steps of service', '') + `<div class="sh-pad"></div>`;
   const info = stepInfo(ch), up = nextUp(ch), g = ch.pid && guestOf(ch.pid), n = now(), open = ch.status === 'open';
   const owed = (ch.promises || []).filter(p => !p.done && !(up.kind === 'promise' && up.pid === p.id)), tip = up.kind === 'step' ? ((info.find(x => x.id === up.id) || {}).tip || '') : '';
+  /* asked twice is written out where the promise shows, with a way back for three minutes */
+  const openP = k => (ch.promises || []).find(p => p.kind === k && !p.done), chkOpen = !!ch.asked && info.find(x => x.id === 'check').state === 'pending';
+  const t2 = !up.twice ? null : up.kind === 'promise' ? ch.promises.find(p => p.id === up.pid).twice : ch.askedTwice.at;
+  const again = Object.keys(PROMISES).some(k => openP(k) && !openP(k).twice) || (chkOpen && !ch.askedTwice);
   const row = x => {
     const r = x.state === 'done' ? `${fmtT(x.at)[0]} · ${x.late ? x.late + ' min late' : 'on time'}` : x.state === 'pending' ? (x.due ? 'by ' + fmtT(x.due)[0] : 'their pace')
       : x.state === 'blank' ? 'Not recorded' : x.state === 'skip' ? 'Not ordered' : stepWindow(x).toLowerCase();
@@ -309,9 +313,11 @@ SHEETS.steps = () => {
   return sheetHead(`Table ${ch.table}`, `${g ? esc(g.name) : 'Walk-in'} · ${plural(ch.guests, 'guest')} · seated ${fmtDur((n - ch.opened) / MIN)}`, 'Steps of service') + `
   <div class="sh-b" data-scroll="ssteps">
     <div class="answer" style="border-top:1px solid var(--line)"><p>${up.label}<small>${up.kind === 'hold' ? 'A quiet table can be exactly on pace.' : up.due ? 'By ' + fmtTime(up.due) : 'Never presented unasked.'}${tip ? ' ' + tip : ''}</small></p>${pill(up.state, up.tone)}</div>
-    ${owed.map(p => `<div class="st pending"><span class="sn">Owed: ${PROMISES[p.kind][0].toLowerCase()}<small>Asked ${fmtDur((n - p.at) / MIN)} ago</small></span><span class="sr">by ${fmtT(p.due)[0]}</span><button class="link plain" data-a="promiseKept" data-id="${ch.id}" data-p="${p.id}">Kept</button></div>`).join('')}
+    ${t2 ? `<div class="st pending"><span class="sn">Asked twice<small>They had to ask again at ${fmtTime(t2)}. What was left of the window was halved.</small></span>${n - t2 < 3 * MIN ? `<button class="link plain undo" data-a="askedOnce" data-id="${ch.id}" data-p="${up.pid || ''}">Undo</button>` : ''}</div>` : ''}
+    ${owed.map(p => `<div class="st pending"><span class="sn">${p.twice ? 'Asked twice' : 'Owed'}: ${PROMISES[p.kind][0].toLowerCase()}<small>Asked ${fmtDur((n - p.at) / MIN)} ago</small></span><span class="sr">by ${fmtT(p.due)[0]}</span><button class="link plain" data-a="promiseKept" data-id="${ch.id}" data-p="${p.id}">Kept</button></div>`).join('')}
     ${open ? `<div class="sec-l"><span class="eyebrow">They asked for</span><span class="small">starts a clock</span></div>
-    <div class="chips">${Object.entries(PROMISES).map(([k, [l]]) => `<button class="chip" data-a="promise" data-id="${ch.id}" data-k="${k}">${l}</button>`).join('')}<button class="chip" data-a="askCheck" data-id="${ch.id}" aria-pressed="${!!ch.asked}" ${ch.asked ? 'disabled' : ''}>The check</button></div>
+    <div class="chips">${Object.entries(PROMISES).map(([k, [l]]) => { const o = openP(k); return `<button class="chip" data-a="promise" data-id="${ch.id}" data-k="${k}" ${o && o.twice ? 'disabled' : ''}>${l}${o ? ' again' : ''}</button>`; }).join('')}<button class="chip" data-a="askCheck" data-id="${ch.id}" aria-pressed="${!!ch.asked}" ${ch.asked && (ch.askedTwice || !chkOpen) ? 'disabled' : ''}>The check${chkOpen ? ' again' : ''}</button></div>
+    ${again ? `<p class="small" style="margin-top:8px">Again means they had to ask twice. It is marked asked twice, what is left of its window is halved, and it goes first.</p>` : ''}
     <div class="sec-l"><span class="eyebrow">Give them space</span><span class="small">the whole team sees it</span></div>
     <div class="chips">${ch.hold ? `<button class="chip" data-a="holdEnd" data-id="${ch.id}" aria-pressed="true">End the quiet</button>` : [[10, '10 minutes'], [15, '15 minutes'], [0, 'Until they signal']].map(([m, l]) => `<button class="chip" data-a="hold" data-id="${ch.id}" data-m="${m}">${l}</button>`).join('')}</div>` : ''}
     <div class="sec-l"><span class="eyebrow">The standard</span><button class="link plain" style="min-height:26px" data-a="standardOpen">Windows</button></div>
