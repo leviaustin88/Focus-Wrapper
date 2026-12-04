@@ -8,6 +8,7 @@
 const MF_FOLDERS = [['01', 'Executive', 'Admin seat'], ['02', 'Operations', 'GM seat'], ['03', 'Catering and events', 'Manager seat'], ['04', 'Outlets', 'GM seat'], ['05', 'People and labor', 'GM seat'], ['06', 'Finance', 'Admin seat'],
   ['07', 'Culinary and menus', 'GM seat'], ['08', 'Purchasing and vendors', 'GM seat'], ['09', 'Safety and compliance', 'GM seat'], ['10', 'Client experience', 'Manager seat'], ['11', 'Marketing and communications', 'Admin seat'], ['12', 'Projects', 'Admin seat'], ['13', 'Archive', 'Admin seat']];
 const BK_TYPES = ['China', 'Glassware', 'Flatware', 'Cookware', 'Equipment', 'Other'], BK_CAUSES = ['Server or attendant', 'Guest', 'Temporary staff', 'Equipment', 'Not known'];
+const BK_PLACES = () => ROOM_LIST.map(r => r.name).concat(['Kitchen', 'Back of house']);
 const bkTonight = () => (S.pro.breakage || []).filter(b => dayKey(b.at) === todayKey());
 // Every file the house holds, by folder: [name, one line of state, action, action data]. Built from what is true now.
 function mfFiles() {
@@ -107,9 +108,9 @@ SHEETS.breakage = () => { const d = ui.sheet, chips = (k, opts) => `<div class="
   <div class="sh-b"><div class="sec-l"><span class="eyebrow">What kind</span></div>${chips('kind', BK_TYPES)}
     <div class="setrow"><div><b>How many</b><span>${plural(d.qty, 'piece')}</span></div><div class="stepper"><button class="ib" data-a="breakageSet" data-k="qty" data-d="-1" aria-label="Fewer" ${d.qty <= 1 ? 'disabled' : ''}>${I.minus}</button><span>${d.qty}</span><button class="ib" data-a="breakageSet" data-k="qty" data-d="1" aria-label="More">${I.plus}</button></div></div>
     <div class="sec-l"><span class="eyebrow">Cause</span></div>${chips('cause', BK_CAUSES)}
-    <div class="sec-l"><span class="eyebrow">Where</span></div>${chips('room', ROOM_LIST.map(r => r.name).concat(['Kitchen', 'Back of house']))}
+    <div class="sec-l"><span class="eyebrow">Where</span></div>${chips('room', BK_PLACES())}
     <input class="field" style="margin-top:13px" data-in="breakageWhat" data-focus="breakageWhat" placeholder="What exactly broke (stays on this device)" value="${esc(d.what)}" autocomplete="off" maxlength="60">
-    ${log.length ? `<div class="gh"><span class="eyebrow">Tonight</span><b>${plural(sum(log, b => b.qty), 'piece')}</b></div>${log.slice().reverse().map(b => stRow(`${b.qty} · ${b.kind}`, `${b.room} · ${b.cause.toLowerCase()}${b.what ? ' · ' + esc(b.what) : ''}`, fmtTime(b.at))).join('')}` : ''}</div>
+    ${log.length ? `<div class="gh"><span class="eyebrow">Tonight</span><b>${plural(sum(log, b => b.qty), 'piece')}</b></div>${log.slice().reverse().map(b => stRow(`${b.qty} · ${esc(b.kind)}`, `${esc(b.room)} · ${esc(b.cause.toLowerCase())}${b.what ? ' · ' + esc(b.what) : ''}`, fmtTime(b.at))).join('')}` : ''}</div>
   <div class="sh-f"><button class="btn primary grow" data-a="breakageSave" ${d.kind && d.cause && d.room ? '' : 'disabled'}>Record it</button></div>`; };
 
 /* Link a file kept somewhere else into a folder. The title and the address stay on this device. */

@@ -5,8 +5,8 @@
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money = n => '$' + (Math.round(n * 100) / 100).toFixed(2);
-const money0 = n => '$' + Math.round(n).toLocaleString('en-US');
+const money = n => { const v = Math.round(n * 100) / 100; return (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+const money0 = n => { const v = Math.round(n); return (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US'); };
 const pad2 = n => String(n).padStart(2, '0');
 const sum = (arr, fn) => arr.reduce((a, x) => a + fn(x), 0);
 const uid = (p = '') => p + Math.random().toString(36).slice(2, 10);

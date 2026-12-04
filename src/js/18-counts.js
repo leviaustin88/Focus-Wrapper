@@ -45,7 +45,7 @@ const CT_SEED = 28015;
 /* ---------- the math ---------- */
 // One item, one day, counted four ways. it = { food, labor, prime, price } in cents, d = { received, returned, ordered, sold } in units.
 const ctDay = (it, d) => { const counted = d.received - d.returned, real = d.ordered - d.sold;
-  return { counted, shrink: counted - d.sold, waste: d.returned * it.food, laborWaste: d.returned * it.labor, real, lostSales: real * it.price, lostMargin: real * (it.price - it.prime) }; };
+  return { counted, shrink: counted - d.sold, waste: d.returned * it.food, laborWaste: d.returned * it.labor, real, lostSales: Math.max(0, real) * it.price, lostMargin: Math.max(0, real) * (it.price - it.prime) }; };
 // One category of the menu. rows = [{ qty, margin }]. Popularity is set against the average quantity,
 // margin against the category's average contribution margin: total contribution over total quantity.
 function ctEngineer(rows) {
@@ -61,7 +61,7 @@ const ctMake = days => { const n = days.length, total = sum(days, d => d.sold), 
 /* ---------- 28 days of sample counts, the same every run ----------
    One seeded stream, drawn in a fixed order. The only thing that moves it is which day of the week today is. */
 function ctSeed(day0, seed = CT_SEED) {
-  const rng = mulberry32(seed), at = off => { const d = new Date(day0); d.setDate(d.getDate() + off); return d.getTime(); };
+  let rng2 = null; const rng0 = mulberry32(seed), rng = () => (rng2 || rng0)(), at = off => { const d = new Date(day0); d.setDate(d.getDate() + off); return d.getTime(); };
   const day = off => { const t = at(off), wd = new Date(t).getDay(), n = {};
     CT_ITEMS.forEach(it => {
       const r = [rng(), rng(), rng(), rng()], want = it.mean * CT_WDF[wd];
@@ -74,15 +74,19 @@ function ctSeed(day0, seed = CT_SEED) {
     });
     return { key: dayKey(t), at: t, wd, n }; };
   const days = []; for (let off = -28; off < 0; off++) days.push(day(off));
+  const dom = new Date(day0).getDate(), older = mulberry32(seed + 1), more = [];               // the 29th and later: the month's first days
+  if (dom > 29) { rng2 = older; for (let off = -(dom - 1); off < -28; off++) more.push(day(off)); rng2 = null; }
+  days.unshift(...more);
   const t = day(0), tm = at(1);                                         // tonight keeps its two morning counts. The other two are live.
   return { days, today: { ...t, n: Object.fromEntries(CT_ITEMS.map(it => [it.id, { received: t.n[it.id].received, ordered: t.n[it.id].ordered }])) }, tomorrow: { key: dayKey(tm), at: tm, wd: new Date(tm).getDay() } };
 }
 let ctMemo = null;
-const ctData = () => { const k = todayKey(); return ctMemo && ctMemo.k === k ? ctMemo.v : (ctMemo = { k, v: ctSeed(dayStart(now())) }).v; };
-const ctState = () => { const k = todayKey(); S.pro.counts = S.pro.counts || { day: k, returned: {}, adjust: {} }; if (S.pro.counts.day !== k) S.pro.counts = { day: k, returned: {}, adjust: {} }; return S.pro.counts; };
+const CT_ROLL = 5 * 60 * MIN, ctNight = ms => dayKey(ms - CT_ROLL), ctKey = () => ctNight(now());     // a count at 12:30 AM is still tonight's
+const ctData = () => { const k = ctKey(); return ctMemo && ctMemo.k === k ? ctMemo.v : (ctMemo = { k, v: ctSeed(dayStart(now() - CT_ROLL)) }).v; };
+const ctState = () => { const k = ctKey(); S.pro.counts = S.pro.counts || { day: k, returned: {}, adjust: {} }; if (S.pro.counts.day !== k) S.pro.counts = { day: k, returned: {}, adjust: {} }; return S.pro.counts; };
 
 /* ---------- the point of sale seam: sold is whatever tonight's checks on this device have sent ---------- */
-const ctChecks = () => { const k = todayKey(); return S.checks.filter(c => dayKey(c.opened) === k); };
+const ctChecks = () => { const k = ctKey(); return S.checks.filter(c => ctNight(c.opened) === k); };
 const ctSold = id => sum(ctChecks(), c => sum(c.items.filter(l => l.iid === id && l.sent), l => l.qty));
 const ctUnsent = id => sum(ctChecks().filter(c => c.status === 'open'), c => sum(c.items.filter(l => l.iid === id && !l.sent), l => l.qty));
 
@@ -94,14 +98,14 @@ function ctTonight() {
 // Every counted item-day in a period. 'weeks' is the 28 full days. 'mtd' is this month's full days, and tonight where the night count is in.
 function ctRows(period) {
   const D = ctData(), month = D.today.key.slice(0, 7), rows = [];
-  D.days.filter(d => period !== 'mtd' || d.key.slice(0, 7) === month).forEach(d => CT_ITEMS.forEach(it => rows.push({ it, key: d.key, wd: d.wd, ...d.n[it.id], ...ctDay(it, d.n[it.id]) })));
+  (period === 'mtd' ? D.days.filter(d => d.key.slice(0, 7) === month) : D.days.slice(-28)).forEach(d => CT_ITEMS.forEach(it => rows.push({ it, key: d.key, wd: d.wd, ...d.n[it.id], ...ctDay(it, d.n[it.id]) })));
   if (period === 'mtd') ctTonight().filter(r => r.done).forEach(r => rows.push(r));
   return rows;
 }
 const ctTot = rows => ({ days: new Set(rows.map(r => r.key)).size, returned: sum(rows, r => r.returned), waste: sum(rows, r => r.waste), laborWaste: sum(rows, r => r.laborWaste), shrink: sum(rows, r => r.shrink),
   real: sum(rows, r => r.real), lostSales: sum(rows, r => r.lostSales), lostMargin: sum(rows, r => r.lostMargin) });
 // The menu, engineered over the 28 days plus tonight's checks.
-const ctMenu = () => { const D = ctData(); return CT_CATS.map(c => ({ ...c, ...ctEngineer(CT_ITEMS.filter(it => it.cat === c.id).map(it => ({ it, qty: sum(D.days, d => d.n[it.id].sold) + ctSold(it.id), margin: it.price - it.food }))) })); };
+const ctMenu = () => { const D = ctData(); return CT_CATS.map(c => ({ ...c, ...ctEngineer(CT_ITEMS.filter(it => it.cat === c.id).map(it => ({ it, qty: sum(D.days.slice(-28), d => d.n[it.id].sold) + ctSold(it.id), margin: it.price - it.food }))) })); };
 function ctTomorrow() {
   const D = ctData(), st = ctState(), same = D.days.filter(d => d.wd === D.tomorrow.wd).slice(-4);
   return CT_ITEMS.map(it => { const m = ctMake(same.map(d => d.n[it.id])), final = Math.max(0, m.make + (st.adjust[it.id] || 0));
@@ -139,6 +143,7 @@ function ctTonightTab(ed) {
       <p class="small" style="margin-top:8px">Over the ${done.length} of ${rows.length} items counted so far. Waste is what came back at its food cost. Labor waste is the same units at their labor cost.</p>`
     : `<p class="small" style="margin-top:21px">${ctBlank()}</p><p class="small" style="margin-top:8px">Waste and labor waste appear as each item is counted tonight.</p>`}
     <p class="small" style="margin-top:13px">${ed ? 'Count opens an item at what the checks say is left. Step it to what is on the shelf.' : 'A manager, GM or admin seat enters the night count.'}</p>
+    ${now() < dayStart(now() - CT_ROLL) + SERVICE.close * MIN ? `<div class="callout quiet" style="margin-top:13px" data-ct-open>Service runs until ${hm(SERVICE.close)}. Counted before then, what is still being sold reads as returned.</div>` : ''}
     ${CT_CATS.map(c => { const rs = rows.filter(r => r.it.cat === c.id), dn = rs.filter(r => r.done);
       return fold('ct:' + c.id, c.n, dn.length ? ctFr(`${ctM(sum(dn, r => r.waste))} waste`, `${ctM(sum(dn, r => r.laborWaste))} labor waste`) : ctFr('Not counted', plural(rs.length, 'item')), rs.map(item).join(''), { def: 1, sub: `${dn.length} of ${rs.length} counted · ${sum(rs, r => r.sold)} sold` }); }).join('')}
     <div class="rule" data-ct-seam style="margin-top:21px"><b>The point of sale</b>Sold is read from tonight’s checks on this device, as each order is sent to the kitchen. TABLESIDE is the point of sale here. Nothing is read from another system, and nothing is sent to one.</div>
@@ -149,7 +154,7 @@ function ctWasteTab() {
   const per = ui.ctPeriod === 'weeks' ? 'weeks' : 'mtd', D = ctData(), rows = ctRows(per), t = ctTot(rows), both = t.waste + t.laborWaste, st = ctState();
   const tonight = CT_ITEMS.filter(it => st.returned[it.id] != null).length, full = new Set(rows.filter(r => r.key !== D.today.key).map(r => r.key)).size;
   const first = new Date(D.today.at); first.setDate(1);
-  const span = per === 'weeks' ? `${fmtDM(D.days[0].at)} to ${fmtDM(D.days[D.days.length - 1].at)} · ${plural(full, 'full day')}`
+  const W28 = D.days.slice(-28), span = per === 'weeks' ? `${fmtDM(W28[0].at)} to ${fmtDM(W28[W28.length - 1].at)} · ${plural(full, 'full day')}`
     : `${first.getTime() === D.today.at ? fmtDM(D.today.at) : `${fmtDM(first.getTime())} to ${fmtDM(D.today.at)}`} · ${plural(full, 'full day')} · ${tonight ? `${tonight} of ${CT_ITEMS.length} items tonight` : 'tonight still open'}`;
   const head = `<p class="body2" style="margin-top:13px">Waste is read as two costs. What came back is counted once at its food cost and once at the labor that made it.</p>
     <div class="chips" style="margin-top:13px">${[['mtd', 'Month to date'], ['weeks', 'Last four weeks']].map(([k, l]) => `<button class="chip" data-a="ctPeriod" data-v="${k}" aria-pressed="${per === k}">${l}</button>`).join('')}</div>
@@ -196,7 +201,7 @@ function ctTomorrowTab(ed) {
     r.adj ? `Adjusted by hand: ${Math.abs(r.adj)} ${r.adj > 0 ? 'more' : 'fewer'} than the forecast of ${r.make}.` : ''].filter(Boolean).join(' ');
   const item = r => `<div class="cwit" data-ct="${r.it.id}"><div class="st"><span class="sn">${esc(r.it.n)}<small>Prep labor ${ctM(r.labor)} · ${stH(r.hours)}</small></span>${ed ? ctStepper('ctAdjust', r.it.id, r.final, esc(r.it.n), r.final <= 0, r.final >= ctCap(r.make), 'to make') : `<span class="sr">${r.final} to make</span>`}</div><p class="small">${why(r)}</p></div>`;
   return `<p class="body2" style="margin-top:13px">What to make for ${fmtDay(D.tomorrow.at)}, from the last four ${wd} on the counts.</p>
-    <div class="figs money" style="margin-top:13px">${ctFig(sum(rows, r => r.final), 'To make', 'FORECAST')}${ctFig(ctBig(lab), 'Prep labor', 'FORECAST')}${ctFig(`${Math.round(lab * 10 / CT_RATE) / 10}<small>h</small>`, 'Prep hours', 'FORECAST')}</div>
+    <div class="figs money" style="margin-top:13px">${ctFig(sum(rows, r => r.final), 'To make', 'FORECAST')}${ctFig(ctBig(lab), 'Prep labor', 'FORECAST')}${ctFig(`${Math.round(lab * 10 / CT_RATE) / 10}<small> h</small>`, 'Prep hours', 'FORECAST')}</div>
     <p class="small" style="margin-top:8px">Prep labor is the make times each item’s labor cost. Hours use one sample rate of ${ctM(CT_RATE, 1)} an hour. The rate and the costs are sample numbers.</p>
     ${CT_CATS.map(c => { const rs = rows.filter(r => r.it.cat === c.id); return fold('ctt:' + c.id, c.n, ctFr(`${sum(rs, r => r.final)} to make`, `${ctM(sum(rs, r => r.labor))} prep labor`), rs.map(item).join(''), { def: 1, sub: plural(rs.length, 'item') }); }).join('')}
     ${ed ? (rows.some(r => r.adj) ? `<div class="links"><button class="link plain" data-a="ctAdjustReset">Return to the forecast</button></div>` : '') : `<p class="small" style="margin-top:13px">A manager, GM or admin seat adjusts the make.</p>`}

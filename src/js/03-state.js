@@ -317,5 +317,13 @@ function seed() {
 function loadState() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
   const stale = !S || S.v !== 5 || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.500 * 3600000;
-  if (stale) { S = seed(); save(); }
+  if (stale) {
+    const keep = S && S.v === 5 ? { pro: S.pro, school: S.school, look: S.settings && S.settings.look, prefs: S.prefs } : null;
+    S = seed();
+    if (keep) {                                                         // the house as it was set up; tomorrow's plan and tonight's counts start fresh
+      if (keep.pro) ['opType', 'rooms', 'std', 'levels', 'payroll', 'vendors', 'ratios', 'pool', 'files', 'fnSeq', 'ppSeq'].forEach(k => { if (keep.pro[k] !== undefined) S.pro[k] = keep.pro[k]; });
+      if (keep.school) S.school = keep.school; if (keep.look) S.settings.look = keep.look; if (keep.prefs) S.prefs = keep.prefs;
+    }
+    save();
+  }
 }

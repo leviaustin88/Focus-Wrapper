@@ -27,13 +27,13 @@
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--m:21px;
   --flat:#f5f6fc;
   --bg:radial-gradient(1100px 680px at 82% -8%,#e2e5fb 0,transparent 62%),radial-gradient(900px 640px at -8% 32%,#ede7f9 0,transparent 60%),radial-gradient(900px 560px at 64% 104%,#f7eee3 0,transparent 62%),#f5f6fc;
-  --ink:#0f1538;--text:#121839;--ink2:#444c70;--ink3:#6c7396;--eyebrow:#3c4470;
+  --ink:#0f1538;--text:#121839;--ink2:#444c70;--ink3:#62698c;--eyebrow:#3c4470;
   --line:rgba(80,95,160,.14);--line2:rgba(80,95,160,.3);
   --glass:rgba(255,255,255,.6);--glass-b:rgba(255,255,255,.85);
   --glass-sh:inset 0 1px 0 rgba(255,255,255,.9),0 14px 34px -20px rgba(60,80,150,.35),0 0 0 1px rgba(120,130,190,.07);
   --raised:rgba(250,251,255,.94);--solid:#fff;
   --sec:rgba(255,255,255,.8);--sec-b:rgba(120,130,190,.2);
-  --violet:#5b3fd0;--violet-anon:#8b7ad9;
+  --violet:#5b3fd0;--violet-anon:#7362b5;
   --action:linear-gradient(100deg,#4d67dc,#6a7ae4 52%,#8f86e2);--action-ink:#fff;--action-b:rgba(255,255,255,.55);
   --action-sh:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -10px 18px rgba(60,60,190,.22),0 12px 26px -12px rgba(80,100,220,.7);
   --link:#3e5bc9;--blue-ink:#3557c4;
@@ -181,6 +181,7 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .tabs{display:flex;gap:21px;border-bottom:1px solid var(--line)}
 .tabs button{position:relative;min-height:44px;padding:0;font:500 15px/1 var(--sans);color:var(--ink3);white-space:nowrap;flex:none}
 .tabs button[aria-pressed=true]{color:var(--ink)}
+.tabs button::before,.cats button::before{content:'';position:absolute;inset:0 -8px}
 .tabs button[aria-pressed=true]::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--ink)}
 .tabs .n{font:400 11px/1 var(--mono);margin-left:5px;color:var(--ink3)}
 .tabs .sp{flex:1}
@@ -188,6 +189,7 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .kv .f>.eyebrow{flex:none;width:104px;padding-top:5px;letter-spacing:.3em}
 .kv .f>.v{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:15px;color:var(--text)}
 .kv .f>.v.col{flex-direction:column;align-items:flex-start;gap:3px}
+.kv .f>.v .pill{max-width:100%;height:auto;min-height:26px;padding:5px 10px;line-height:1.35;white-space:normal}
 .daynav{display:flex;justify-content:space-between;align-items:center;margin:-13px 0 8px}
 .daynav button{min-height:44px;white-space:nowrap;font:500 10px/1 var(--mono);letter-spacing:.3em;text-transform:uppercase;color:var(--ink2)}
 .daynav button:disabled{visibility:hidden}
@@ -263,7 +265,7 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .opt[aria-pressed=true] small{color:inherit;opacity:.7}
 .opt.hit{border-color:var(--coral)}.opt.hit small{color:var(--coral-t)}
 .readout{font:500 21px/1 var(--mono);letter-spacing:.08em;color:var(--violet);text-align:center;padding:21px 0;border-bottom:1px solid var(--line);margin-bottom:13px;white-space:nowrap}
-.readout .ph{color:var(--dash)}
+.readout .ph{color:var(--ink3)}
 .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;justify-items:center}
 .keypad button{width:100%;height:50px;border-radius:25px;border:1px solid var(--line);background:var(--sec);text-align:center;font:400 20px/1 var(--mono);color:var(--ink);display:grid;place-items:center}
 .keypad button.go{background:var(--action);color:var(--action-ink);border-color:var(--action-b)}
@@ -275,7 +277,8 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 #toast{position:absolute;left:var(--m);right:var(--m);bottom:calc(var(--sb) + 97px);z-index:30;display:flex;align-items:center;gap:13px;min-height:50px;padding:8px 8px 8px 21px;border-radius:25px;background:var(--toast);color:var(--toast-ink);font-size:14.5px;line-height:1.3;opacity:0;transform:translateY(8px);transition:opacity .28s ease,transform .28s ease;pointer-events:none;box-shadow:0 21px 34px -21px rgba(15,21,56,.6)}
 #toast.show{opacity:1;transform:none}
 #toast span{flex:1;padding:5px 13px 5px 0}
-#toast button{flex:none;min-height:34px;padding:0 13px;border-radius:17px;border:1px solid currentColor;font:500 13px/1 var(--sans);pointer-events:auto;opacity:.92}
+#toast button{position:relative;flex:none;min-height:34px;padding:0 13px;border-radius:17px;border:1px solid currentColor;font:500 13px/1 var(--sans);pointer-events:auto;opacity:.92}
+#toast button::after{content:'';position:absolute;inset:-5px -4px}
 #toast.up{bottom:calc(var(--sb) + 131px)}
 
 /* ---------- the door (sign-in standard) ---------- */
@@ -312,6 +315,7 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .tb{cursor:pointer}
 .tb .sh{fill:var(--solid);stroke:var(--line2);stroke-width:.35}
 .tb .ring{fill:none;stroke:none}
+.tb .hit{fill:transparent}
 .tb .ring.q{stroke:var(--violet);stroke-width:.4}
 .tb .ch{fill:var(--solid);stroke:var(--dash);stroke-width:.25}
 .tb .ch.on{fill:var(--ink2);stroke:var(--ink2)}
@@ -396,12 +400,14 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .tl-wrap::-webkit-scrollbar{display:none}
 .tl{position:relative;width:max-content}
 .tl-head,.tl-row{display:flex}
-.tl-lab{position:sticky;left:0;z-index:2;width:44px;flex:none;background:color-mix(in srgb,var(--flat) 80%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:500 13px/34px var(--mono);color:var(--ink)}
+.tl-lab{position:sticky;left:0;z-index:2;width:44px;flex:none;background:color-mix(in srgb,var(--flat) 80%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:500 13px/44px var(--mono);color:var(--ink)}
 .tl-lab small{font:400 9px/1 var(--mono);color:var(--ink3);margin-left:3px}
 .tl-h{font:400 10px/26px var(--mono);letter-spacing:.06em;color:var(--ink3);flex:none}
 .tl-room{position:sticky;left:0;width:max-content;margin-top:21px;padding-bottom:5px}
-.tl-track{position:relative;height:34px;border-bottom:1px solid var(--line);background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px)}
-.tl-blk{position:absolute;top:4px;height:26px;border-radius:6px;padding:0 6px;background:var(--neutral-bg);color:var(--neutral-t);font:500 11px/26px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-track{position:relative;height:44px;border-bottom:1px solid var(--line);background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px)}
+.tl-blk{position:absolute;top:5px;height:34px;border-radius:7px;padding:0 6px;background:var(--neutral-bg);color:var(--neutral-t);font:500 11px/34px var(--sans);white-space:nowrap}
+.tl-blk>span{display:block;overflow:hidden;text-overflow:ellipsis}
+.tl-blk::after{content:'';position:absolute;inset:-5px 0}
 .tl-blk.seated{background:var(--ink);color:var(--flat)}
 .tl-blk.arrived{background:var(--signal-bg);color:var(--signal-t)}
 .tl-blk.late{background:var(--amber-bg);color:var(--amber-t)}
@@ -466,6 +472,8 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .st.blank .sr{color:var(--amber-t)}
 .st.pending .sr{color:var(--ink);font-weight:500}
 .st .link{min-height:34px}
+.st .link.plain{position:relative}.st .link.plain::after{content:'';position:absolute;inset:-5px 0}
+.kv .f .link{position:relative}.kv .f .link::before{content:'';position:absolute;inset:-9px 0}
 /* ---------- pace chart: one series, a labeled limit, counts only where over ---------- */
 .pacechart{margin-top:21px}
 .pc-plot{position:relative;display:flex;align-items:flex-end;gap:2px;height:89px;border-bottom:1px solid var(--line2)}
@@ -493,9 +501,9 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
    Papyrus: built on the AETHER Paper tokens. Chromium: a first reading, with no source yet. ---------- */
 :root[data-look=beyond]{--flat:#04030b;--bg:radial-gradient(900px 620px at 50% 112%,rgba(59,47,217,.4) 0,transparent 62%),radial-gradient(800px 560px at 84% -8%,rgba(122,92,255,.16) 0,transparent 60%),#04030b;--ink:#f4f1ff;--text:#f4f1ff;--ink2:#d6cef0;--ink3:rgba(214,206,240,.72);--eyebrow:#b9a6ff;--line:rgba(185,166,255,.18);--line2:rgba(185,166,255,.36);--glass:rgba(11,8,34,.72);--glass-b:rgba(185,166,255,.18);--glass-sh:inset 0 1px 0 rgba(244,241,255,.05),0 14px 34px -20px rgba(0,0,0,.8);--raised:rgba(11,8,34,.97);--solid:#0b0822;--sec:rgba(11,8,34,.82);--sec-b:rgba(185,166,255,.26);--violet:#b9a6ff;--violet-anon:#8f82c9;--action:linear-gradient(135deg,#ebe4ff,#b9a6ff 52%,#7a5cff);--action-ink:#04030b;--action-b:rgba(244,241,255,.35);--action-sh:0 12px 26px -12px rgba(122,92,255,.75);--link:#b9a6ff;--blue-ink:#7fe0c8;--neutral-bg:#141033;--neutral-t:rgba(214,206,240,.78);--dash:rgba(185,166,255,.32);--pearl:radial-gradient(circle at 34% 30%,#fff 0 9%,#f4efff 18%,#d8cff7 46%,#a99ee0 74%,#6f63b8 100%);--pearl-sh:0 0 21px rgba(127,224,200,.35),inset 0 0 0 1px rgba(255,255,255,.4);--scrim:rgba(4,3,11,.68);--toast:#f4f1ff;--toast-ink:#04030b;--paper:rgba(11,8,34,.72);--sage:#7fbf98;--sage-bg:rgba(79,154,110,.16);--sage-t:#9fd4b4;--amber:#d9a94e;--amber-bg:rgba(196,138,42,.16);--amber-t:#e3bd74;--coral:#e08a7a;--coral-bg:rgba(196,96,79,.18);--coral-t:#efa797;--signal:#8ea4ee;--signal-bg:rgba(79,111,216,.18);--signal-t:#a9baf3;--chart:#7f96ea;--chart-over:#d47362;--leaf-sh:drop-shadow(0 2px 3px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(204,240,238,.45));color-scheme:dark}
 :root[data-look=mariana]{--flat:#020a12;--bg:radial-gradient(900px 620px at 82% -8%,rgba(30,110,150,.32) 0,transparent 62%),radial-gradient(800px 560px at -8% 62%,rgba(4,40,70,.6) 0,transparent 60%),#020a12;--ink:#e6f4f7;--text:#e6f4f7;--ink2:#c8e6ec;--ink3:rgba(200,230,236,.62);--eyebrow:rgba(200,230,236,.72);--line:rgba(95,212,224,.16);--line2:rgba(95,212,224,.34);--glass:rgba(6,30,46,.72);--glass-b:rgba(95,212,224,.16);--glass-sh:inset 0 1px 0 rgba(230,244,247,.05),0 14px 34px -20px rgba(0,0,0,.8);--raised:rgba(4,20,29,.97);--solid:#04141d;--sec:rgba(7,31,46,.85);--sec-b:rgba(95,212,224,.26);--violet:#ae8cf2;--violet-anon:#8f7dc4;--action:linear-gradient(100deg,#5fd4e0,#8fe8d6);--action-ink:#020a12;--action-b:rgba(230,244,247,.3);--action-sh:0 12px 26px -12px rgba(95,212,224,.6);--link:#5fd4e0;--blue-ink:#8fe8d6;--neutral-bg:#071f2e;--neutral-t:rgba(200,230,236,.78);--dash:rgba(95,212,224,.32);--pearl:radial-gradient(circle at 34% 30%,#fff 0 8%,#d9f6f8 18%,#8fe8d6 46%,#2d9bb0 74%,#0a2c40 100%);--pearl-sh:0 0 21px rgba(95,212,224,.4),inset 0 0 0 1px rgba(255,255,255,.3);--scrim:rgba(2,10,18,.68);--toast:#e6f4f7;--toast-ink:#020a12;--paper:rgba(4,20,29,.72);--sage:#7fbf98;--sage-bg:rgba(79,154,110,.16);--sage-t:#9fd4b4;--amber:#d9a94e;--amber-bg:rgba(196,138,42,.16);--amber-t:#e3bd74;--coral:#e08a7a;--coral-bg:rgba(196,96,79,.18);--coral-t:#efa797;--signal:#8ea4ee;--signal-bg:rgba(79,111,216,.18);--signal-t:#a9baf3;--chart:#7f96ea;--chart-over:#d47362;--leaf-sh:drop-shadow(0 2px 3px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(204,240,238,.45));color-scheme:dark}
-:root[data-look=nacre]{--flat:#f7f7fb;--bg:radial-gradient(1000px 640px at 84% -8%,rgba(244,201,226,.6) 0,transparent 60%),radial-gradient(900px 620px at -10% 36%,rgba(191,235,214,.55) 0,transparent 60%),radial-gradient(900px 560px at 60% 106%,rgba(188,208,250,.65) 0,transparent 62%),#f7f7fb;--ink:#171a2b;--text:#171a2b;--ink2:#454a63;--ink3:#6d7289;--eyebrow:#3a3f58;--line:rgba(75,31,166,.14);--line2:rgba(75,31,166,.3);--violet:#4b1fa6;--violet-anon:#8a6fd0;--action:linear-gradient(100deg,#2a0e66,#4b1fa6 52%,#7a4fd0);--action-sh:inset 0 1px 0 rgba(255,255,255,.4),0 12px 26px -12px rgba(75,31,166,.7);--link:#4b1fa6;--blue-ink:#2f6b5e;--neutral-bg:#ecebf4;--neutral-t:#454a63;--pearl:radial-gradient(circle at 34% 30%,#fff 0 10%,#f4c9e2 34%,#bfebd6 58%,#bcd0fa 82%,#8e9fd6 100%);--pearl-sh:0 5px 13px -5px rgba(75,31,166,.45),inset 0 0 0 1px rgba(255,255,255,.6);--scrim:rgba(23,26,43,.3);--toast:#171a2b}
-:root[data-look=papyrus]{--flat:#f0e9d6;--bg:radial-gradient(1000px 640px at 84% -8%,rgba(246,226,192,.8) 0,transparent 60%),radial-gradient(900px 600px at -10% 40%,rgba(160,127,44,.12) 0,transparent 60%),#f0e9d6;--ink:#241c14;--text:#241c14;--ink2:#4d4132;--ink3:#756853;--eyebrow:#5a4c3a;--line:rgba(36,28,20,.14);--line2:rgba(36,28,20,.32);--glass:rgba(255,250,238,.55);--glass-b:rgba(255,250,238,.8);--glass-sh:inset 0 1px 0 rgba(255,252,244,.9),0 14px 34px -20px rgba(90,66,30,.35);--raised:rgba(247,241,226,.97);--solid:#f8f2e2;--sec:rgba(255,250,238,.78);--sec-b:rgba(36,28,20,.18);--violet:#4b1fa6;--action:linear-gradient(100deg,#8a3c1a,#a8572c 52%,#a07f2c);--action-ink:#fff8ea;--action-b:rgba(255,248,234,.45);--action-sh:inset 0 1px 0 rgba(255,255,255,.35),0 12px 26px -12px rgba(138,60,26,.6);--link:#8a3c1a;--blue-ink:#4a5530;--sage:#4a5530;--sage-bg:rgba(74,85,48,.14);--sage-t:#3c4627;--amber:#a07f2c;--amber-bg:rgba(160,127,44,.18);--amber-t:#6f5516;--coral:#9a3a2a;--coral-bg:rgba(154,58,42,.13);--coral-t:#8a3122;--signal:#3f5f9a;--signal-bg:rgba(63,95,154,.13);--signal-t:#2f4a7d;--neutral-bg:rgba(36,28,20,.07);--neutral-t:#5a4c3a;--dash:#b3a688;--nacre:linear-gradient(120deg,#e6d3a8,#c2a468,#e6d3a8);--pearl:radial-gradient(circle at 34% 30%,#fff 0 9%,#fbf3df 20%,#e6d3a8 48%,#c2a468 76%,#8a6a2c 100%);--pearl-sh:0 5px 13px -5px rgba(90,66,30,.55),inset 0 0 0 1px rgba(255,255,255,.5);--leaf-sh:drop-shadow(0 0 .5px rgba(36,28,20,.8)) drop-shadow(0 3px 5px rgba(90,66,30,.3));--scrim:rgba(36,28,20,.32);--toast:#241c14;--toast-ink:#f0e9d6;--paper:rgba(255,250,238,.55)}
-:root[data-look=chromium]{--flat:#eef0f3;--bg:radial-gradient(1000px 600px at 80% -10%,#fff 0,transparent 60%),linear-gradient(165deg,#eceef2,#dfe3e9 45%,#f2f3f6 70%,#e3e6eb);--ink:#14171c;--text:#171a20;--ink2:#434a55;--ink3:#6a727e;--eyebrow:#3a4049;--line:rgba(20,23,28,.13);--line2:rgba(20,23,28,.3);--glass:rgba(255,255,255,.55);--raised:rgba(245,246,248,.97);--sec:rgba(255,255,255,.78);--sec-b:rgba(20,23,28,.16);--violet:#4b1fa6;--action:linear-gradient(100deg,#23272e,#4e5661 52%,#8a93a0);--action-b:rgba(255,255,255,.5);--action-sh:inset 0 1px 0 rgba(255,255,255,.4),0 12px 26px -12px rgba(20,23,28,.6);--link:#2f3742;--blue-ink:#4e5661;--neutral-bg:#e3e6eb;--neutral-t:#434a55;--dash:#a5acb7;--nacre:linear-gradient(120deg,#fff,#b9c0ca,#fff,#8a93a0);--pearl:radial-gradient(circle at 34% 30%,#fff 0 10%,#eef1f4 22%,#b9c0ca 50%,#6f7884 76%,#2b3038 100%);--pearl-sh:0 5px 13px -5px rgba(20,23,28,.55),inset 0 0 0 1px rgba(255,255,255,.6);--leaf-sh:drop-shadow(0 0 .5px rgba(20,23,28,.8)) drop-shadow(0 3px 5px rgba(20,23,28,.25));--scrim:rgba(20,23,28,.32);--toast:#14171c}
+:root[data-look=nacre]{--flat:#f7f7fb;--bg:radial-gradient(1000px 640px at 84% -8%,rgba(244,201,226,.6) 0,transparent 60%),radial-gradient(900px 620px at -10% 36%,rgba(191,235,214,.55) 0,transparent 60%),radial-gradient(900px 560px at 60% 106%,rgba(188,208,250,.65) 0,transparent 62%),#f7f7fb;--ink:#171a2b;--text:#171a2b;--ink2:#454a63;--ink3:#656a81;--eyebrow:#3a3f58;--line:rgba(75,31,166,.14);--line2:rgba(75,31,166,.3);--violet:#4b1fa6;--violet-anon:#7564b8;--action:linear-gradient(100deg,#2a0e66,#4b1fa6 52%,#7a4fd0);--action-sh:inset 0 1px 0 rgba(255,255,255,.4),0 12px 26px -12px rgba(75,31,166,.7);--link:#4b1fa6;--blue-ink:#2f6b5e;--neutral-bg:#ecebf4;--neutral-t:#454a63;--pearl:radial-gradient(circle at 34% 30%,#fff 0 10%,#f4c9e2 34%,#bfebd6 58%,#bcd0fa 82%,#8e9fd6 100%);--pearl-sh:0 5px 13px -5px rgba(75,31,166,.45),inset 0 0 0 1px rgba(255,255,255,.6);--scrim:rgba(23,26,43,.3);--toast:#171a2b}
+:root[data-look=papyrus]{--violet-anon:#695da6;--flat:#f0e9d6;--bg:radial-gradient(1000px 640px at 84% -8%,rgba(246,226,192,.8) 0,transparent 60%),radial-gradient(900px 600px at -10% 40%,rgba(160,127,44,.12) 0,transparent 60%),#f0e9d6;--ink:#241c14;--text:#241c14;--ink2:#4d4132;--ink3:#6b604e;--eyebrow:#5a4c3a;--line:rgba(36,28,20,.14);--line2:rgba(36,28,20,.32);--glass:rgba(255,250,238,.55);--glass-b:rgba(255,250,238,.8);--glass-sh:inset 0 1px 0 rgba(255,252,244,.9),0 14px 34px -20px rgba(90,66,30,.35);--raised:rgba(247,241,226,.97);--solid:#f8f2e2;--sec:rgba(255,250,238,.78);--sec-b:rgba(36,28,20,.18);--violet:#4b1fa6;--action:linear-gradient(100deg,#8a3c1a,#a8572c 52%,#a07f2c);--action-ink:#fff8ea;--action-b:rgba(255,248,234,.45);--action-sh:inset 0 1px 0 rgba(255,255,255,.35),0 12px 26px -12px rgba(138,60,26,.6);--link:#8a3c1a;--blue-ink:#4a5530;--sage:#4a5530;--sage-bg:rgba(74,85,48,.14);--sage-t:#3c4627;--amber:#a07f2c;--amber-bg:rgba(160,127,44,.18);--amber-t:#6f5516;--coral:#9a3a2a;--coral-bg:rgba(154,58,42,.13);--coral-t:#8a3122;--signal:#3f5f9a;--signal-bg:rgba(63,95,154,.13);--signal-t:#2f4a7d;--neutral-bg:rgba(36,28,20,.07);--neutral-t:#5a4c3a;--dash:#b3a688;--nacre:linear-gradient(120deg,#e6d3a8,#c2a468,#e6d3a8);--pearl:radial-gradient(circle at 34% 30%,#fff 0 9%,#fbf3df 20%,#e6d3a8 48%,#c2a468 76%,#8a6a2c 100%);--pearl-sh:0 5px 13px -5px rgba(90,66,30,.55),inset 0 0 0 1px rgba(255,255,255,.5);--leaf-sh:drop-shadow(0 0 .5px rgba(36,28,20,.8)) drop-shadow(0 3px 5px rgba(90,66,30,.3));--scrim:rgba(36,28,20,.32);--toast:#241c14;--toast-ink:#f0e9d6;--paper:rgba(255,250,238,.55)}
+:root[data-look=chromium]{--violet-anon:#6f60af;--flat:#eef0f3;--bg:radial-gradient(1000px 600px at 80% -10%,#fff 0,transparent 60%),linear-gradient(165deg,#eceef2,#dfe3e9 45%,#f2f3f6 70%,#e3e6eb);--ink:#14171c;--text:#171a20;--ink2:#434a55;--ink3:#616874;--eyebrow:#3a4049;--line:rgba(20,23,28,.13);--line2:rgba(20,23,28,.3);--glass:rgba(255,255,255,.55);--raised:rgba(245,246,248,.97);--sec:rgba(255,255,255,.78);--sec-b:rgba(20,23,28,.16);--violet:#4b1fa6;--action:linear-gradient(100deg,#23272e,#4e5661 52%,#8a93a0);--action-b:rgba(255,255,255,.5);--action-sh:inset 0 1px 0 rgba(255,255,255,.4),0 12px 26px -12px rgba(20,23,28,.6);--link:#2f3742;--blue-ink:#4e5661;--neutral-bg:#e3e6eb;--neutral-t:#434a55;--dash:#a5acb7;--nacre:linear-gradient(120deg,#fff,#b9c0ca,#fff,#8a93a0);--pearl:radial-gradient(circle at 34% 30%,#fff 0 10%,#eef1f4 22%,#b9c0ca 50%,#6f7884 76%,#2b3038 100%);--pearl-sh:0 5px 13px -5px rgba(20,23,28,.55),inset 0 0 0 1px rgba(255,255,255,.6);--leaf-sh:drop-shadow(0 0 .5px rgba(20,23,28,.8)) drop-shadow(0 3px 5px rgba(20,23,28,.25));--scrim:rgba(20,23,28,.32);--toast:#14171c}
 :root[data-look=beyond] .pw-day,:root[data-look=mariana] .pw-day{display:none}
 :root[data-look=beyond] .pw-pearl,:root[data-look=mariana] .pw-pearl{display:block}
 
@@ -547,8 +555,8 @@ const BRAND = {"leaf":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFwAAACQCAY
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money = n => '$' + (Math.round(n * 100) / 100).toFixed(2);
-const money0 = n => '$' + Math.round(n).toLocaleString('en-US');
+const money = n => { const v = Math.round(n * 100) / 100; return (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+const money0 = n => { const v = Math.round(n); return (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US'); };
 const pad2 = n => String(n).padStart(2, '0');
 const sum = (arr, fn) => arr.reduce((a, x) => a + fn(x), 0);
 const uid = (p = '') => p + Math.random().toString(36).slice(2, 10);
@@ -1379,7 +1387,15 @@ function seed() {
 function loadState() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
   const stale = !S || S.v !== 5 || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.500 * 3600000;
-  if (stale) { S = seed(); save(); }
+  if (stale) {
+    const keep = S && S.v === 5 ? { pro: S.pro, school: S.school, look: S.settings && S.settings.look, prefs: S.prefs } : null;
+    S = seed();
+    if (keep) {                                                         // the house as it was set up; tomorrow's plan and tonight's counts start fresh
+      if (keep.pro) ['opType', 'rooms', 'std', 'levels', 'payroll', 'vendors', 'ratios', 'pool', 'files', 'fnSeq', 'ppSeq'].forEach(k => { if (keep.pro[k] !== undefined) S.pro[k] = keep.pro[k]; });
+      if (keep.school) S.school = keep.school; if (keep.look) S.settings.look = keep.look; if (keep.prefs) S.prefs = keep.prefs;
+    }
+    save();
+  }
 }
 
 /* ==========================================================================
@@ -1955,19 +1971,19 @@ function bookTimeline(dayMs, isToday) {
     const st = resStatus(r), g = guestOf(r.pid);
     const a = r.status === 'seated' || r.status === 'finished' ? (r.seatedAt || r.at) : r.at;
     const b = r.status === 'finished' ? (r.doneAt || a + r.dur * MIN) : r.status === 'seated' ? Math.max(a + r.dur * MIN, n + 10 * MIN) : a + r.dur * MIN;
-    return `<button class="tl-blk ${st}" style="left:${Math.max(0, x(a)) + 1}px;width:${Math.max(21, x(b) - Math.max(0, x(a)) - 3)}px" data-a="resOpen" data-id="${r.id}" aria-label="${esc(g ? g.name : 'Guest')}, ${STATUS_LABEL[st]}, ${fmtTime(r.at)}">${esc(lastName(g ? g.name : 'Guest'))} · ${r.party}</button>`;
+    return `<button class="tl-blk ${st}" style="left:${Math.max(0, x(a)) + 1}px;width:${Math.max(21, x(b) - Math.max(0, x(a)) - 3)}px" data-a="resOpen" data-id="${r.id}" aria-label="${esc(g ? g.name : 'Guest')}, ${STATUS_LABEL[st]}, ${fmtTime(r.at)}"><span>${esc(lastName(g ? g.name : 'Guest'))} · ${r.party}</span></button>`;
   };
   const row = (lab, sub, blocks) => `<div class="tl-row"><div class="tl-lab">${lab}<small>${sub}</small></div><div class="tl-track" style="width:${W}px;background-size:${TLW * 4}px 100%">${blocks}</div></div>`;
   let h = `<div class="tl-head"><div class="tl-lab"></div><div style="display:flex;width:${W}px">${Array.from({ length: slots / 4 }, (_, i) => `<span class="tl-h" style="width:${TLW * 4}px">${fmtT(base + i * 60 * MIN).join(' ')}</span>`).join('')}</div></div>`;
   const un = list.filter(r => !r.table);
-  if (un.length) h += `<div class="tl-room eyebrow">No table yet</div>` + un.map(r => row('—', r.party, blk(r))).join('');
+  if (un.length) h += `<div class="tl-room eyebrow">No table yet</div>` + un.map(r => row('', r.party, blk(r))).join('');
   ROOM_LIST.forEach(room => {
     h += `<div class="tl-room eyebrow">${room.name}</div>`;
     TABLE_LIST.filter(t => t.room === room.id).forEach(t => {
       let blocks = list.filter(r => r.table === t.id).map(blk).join('');
       if (isToday) S.checks.filter(c => c.table === t.id && !c.resId && dayKey(c.opened) === key).forEach(c => {
         const b = c.status === 'closed' ? c.closed : Math.max(c.opened + turnFor(c.guests) * MIN, n + 10 * MIN);
-        blocks += `<button class="tl-blk walkin ${c.status === 'closed' ? 'finished' : ''}" style="left:${Math.max(0, x(c.opened)) + 1}px;width:${Math.max(21, x(b) - Math.max(0, x(c.opened)) - 3)}px" data-a="tableOpen" data-t="${t.id}">Walk-in · ${c.guests}</button>`;
+        blocks += `<button class="tl-blk walkin ${c.status === 'closed' ? 'finished' : ''}" style="left:${Math.max(0, x(c.opened)) + 1}px;width:${Math.max(21, x(b) - Math.max(0, x(c.opened)) - 3)}px" data-a="tableOpen" data-t="${t.id}"><span>Walk-in · ${c.guests}</span></button>`;
       });
       h += row(t.id, t.cap, blocks);
     });
@@ -2012,7 +2028,7 @@ TABS.book = () => {
   const tight = isToday ? overPace(n).filter(p => p.at + 15 * MIN > n).slice(0, 2) : overPace(dayMs).slice(0, 2);
   return page(`<div class="scroll" data-scroll="main">
     ${head(`${esc(VENUE.name)} · ${VENUE.service}`, isToday ? 'Tonight' : fmtDay(dayMs), { aside: bookAside(isToday), sub: idx < 2 ? (([l, t]) => pill(l.replace(/ by .*/, ''), t))(preState(key)) : '' })}
-    <div class="daynav"><button data-a="day" data-k="${dayKey(days[Math.max(0, idx - 1)])}" ${idx === 0 ? 'disabled' : ''}>‹ ${dl(idx - 1)}</button>
+    <div class="daynav"><button data-a="day" data-k="${dayKey(days[Math.max(0, idx - 1)])}" ${idx === 0 ? 'disabled aria-hidden="true"' : ''}>${idx === 0 ? '' : '‹ ' + dl(idx - 1)}</button>
       <button data-a="day" data-k="${dayKey(days[Math.min(9, idx + 1)])}" ${idx === 9 ? 'disabled' : ''}>${dl(idx + 1)} ›</button></div>
     <div class="figs">${figs.map(([v, l, t]) => `<div><b>${v}</b><span class="l">${l}</span>${tag(t)}</div>`).join('')}</div>
     ${pref('pace') === 'chart' ? paceChart(dayMs, isToday) : tight.map(p => `<div class="callout amber" style="margin-top:21px"><b>${fmtTime(p.at)} is over pace.</b> ${p.covers} covers booked. The kitchen takes ${S.settings.pace} per 15 minutes.</div>`).join('')}
@@ -2107,7 +2123,8 @@ function tableSvg(t, detail) {
     ? `<circle class="ring ${q ? 'q' : ''}" cx="${cx}" cy="${cy}" r="${t.r + 1.1}"/><circle class="sh" cx="${cx}" cy="${cy}" r="${t.r}"/>`
     : `<rect class="ring ${q ? 'q' : ''}" x="${t.x - 1.1}" y="${t.y - 1.1}" width="${t.w + 2.2}" height="${t.h + 2.2}" rx="3"/><rect class="sh" x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" rx="2.2"/>`;
   const fx = round ? cx + t.r * .72 : t.x + t.w - .6, fy = round ? cy - t.r * .72 : t.y + .6;
-  return `<g class="tb ${cls}" data-a="tableOpen" data-t="${t.id}" role="button" tabindex="0" aria-label="Table ${t.id}, ${sub}${flag ? ', needs you' : ''}${q ? ', guest with a QUID' : ''}">${chairs(t, occ)}${shape}
+  const hit = round ? `<circle class="hit" cx="${cx}" cy="${cy}" r="${t.r + 4.5}"/>` : `<rect class="hit" x="${t.x - 4}" y="${t.y - 4}" width="${t.w + 8}" height="${t.h + 8}"/>`;   // a larger place to tap than the table drawn
+  return `<g class="tb ${cls}" data-a="tableOpen" data-t="${t.id}" role="button" tabindex="0" aria-label="Table ${t.id}, ${sub}${flag ? ', needs you' : ''}${q ? ', guest with a QUID' : ''}">${hit}${chairs(t, occ)}${shape}
     ${detail ? `<text class="tn" x="${cx}" y="${cy - 1.3}">${t.id}</text><text class="ts" x="${cx}" y="${cy + 3.5}">${sub.toUpperCase()}</text>` : `<text class="tn" x="${cx}" y="${cy + .3}">${t.id}</text>`}
     ${flag ? `<circle class="flag" cx="${fx}" cy="${fy}" r="1.5"/>` : ''}</g>`;
 }
@@ -2794,13 +2811,13 @@ const stKitchen = e => { if (!e.action) return ''; const n = Math.ceil(e.g / rat
 const stRev = e => e.g * (ST_PRICE[e.style] + (e.bar ? ST_BAR_PRICE : 0));
 const stKey = k => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; };
 
-function staffPlan(extra) {
+function staffPlan(extra, evx) {
   const off = (S.pro.staffOff || {}), pins = (S.pro.pins || []).concat(extra || []), A = [], shifts = {}, kept = new Set(), outs = new Set((S.pro.outs || []).map(x => x.key + '|' + x.pid));
   const pool = stPool().filter(p => !off[p.id]).concat([...new Set(pins.map(x => x.pid).filter(id => id.startsWith('u:')))].map(stP).filter(Boolean));
   const natural = p => p.avail === 'AM' ? 420 : p.avail === 'PM' ? 840 : 660;
   const starts = p => p.avail === 'AM' ? [360, 420] : p.avail === 'PM' ? [660, 840] : ST_SHIFTS;
   const adj = (x, y) => x === y || ST_ADJ.some(([m, n]) => (m === x && n === y) || (m === y && n === x));
-  const evs = stEvents().slice().sort((x, y) => x.s - y.s || x.floor - y.floor).map(e => ({ ...e, need: stNeed(e), crew: Object.fromEntries(ST_EVENT_ROLES.map(r => [r, []])), open: {} }));
+  const evs = stEvents().concat(evx || []).slice().sort((x, y) => x.s - y.s || x.floor - y.floor).map(e => ({ ...e, need: stNeed(e), crew: Object.fromEntries(ST_EVENT_ROLES.map(r => [r, []])), open: {} }));
   // Can this person take this role at this event, and how good a choice is it. A pin skips the preferences, never the physics.
   const consider = (p, role, e, pinned) => {
     const [lead, trail] = ST_LEAD[role], mine = A.filter(x => x.pid === p.id);
@@ -2865,20 +2882,22 @@ function staffPlan(extra) {
   const guests = sum(evs, e => e.g) || 1, shared = role => sum(fl.filter(f => f.role === role), f => f.ids.length) * ST_PAID * ST_WAGE[role] * cost;
   evs.forEach(e => { const food = e.g * ST_PRICE[e.style], bev = e.bar ? e.g * ST_BAR_PRICE : 0, cooks = (ST_COOK.per[e.style] ? Math.ceil(e.g / ST_COOK.per[e.style]) : 0) + (e.action ? Math.ceil(e.g / ratioOf('action')) : 0);
     const kitchen = cooks * ((e.e - e.s) / 60 + ST_COOK.prep) * ST_COOK.wage * cost, runners = shared('Runner') * e.g / guests, steward = shared('Steward') * e.g / guests, cogs = food * ST_COGS.food + bev * ST_COGS.bev;
-    const laborAll = e.labor + runners + kitchen + steward, profit = e.rev - cogs - laborAll;
-    Object.assign(e, { cooks, kitchen, runners, steward, cogs, laborAll, profit, rental: Math.max(0, ST_GOAL * e.rev - profit) }); });
+    const openLabor = sum(Object.entries(e.open), ([r, n]) => n * (e.e - e.s + ST_LEAD[r][0] + ST_LEAD[r][1]) / 60 * ST_WAGE[r]) * cost;
+    const laborAll = e.labor + openLabor + runners + kitchen + steward, profit = e.rev - cogs - laborAll;
+    Object.assign(e, { cooks, kitchen, runners, steward, cogs, openLabor, laborAll, profit, rental: Math.max(0, ST_GOAL * e.rev - profit) }); });
   const tot = { events: evs.length, guests: sum(evs, e => e.g), planned: sum(evs, e => e.planned) + sum(fl, f => f.ids.length), needed: sum(evs, e => Math.max(e.needed, e.planned)) + sum(fl, f => Math.max(f.need, f.ids.length)), open: sum(openings, o => o.n),
     people: Object.keys(shifts).length, hours: sum(Object.keys(shifts), paid), labor: sum(Object.keys(shifts), id => paid(id) * ST_WAGE[shifts[id].role]) * cost, rev: sum(evs, e => e.rev),
     hand: [...kept].filter(k => !k.includes('|u:')).length, picked: [...kept].filter(k => k.includes('|u:')).length, outs: outs.size,
     atGoal: evs.filter(e => !e.rental).length, rental: sum(evs, e => e.rental) };
   return { evs, shifts, floats, openings, A, kept, tot };
 }
-const stCanPlace = (key, pid) => staffPlan([{ key, pid, via: 'hand' }]).kept.has(key + '|' + pid);
+const stKeepsAll = (before, after, key, pid) => after.kept.has(key + '|' + pid) && [...before.kept].every(k => after.kept.has(k));
+const stCanPlace = (key, pid) => stKeepsAll(staffPlan(), staffPlan([{ key, pid, via: 'hand' }]), key, pid);
 // A placement by hand is offered only when it closes a gap without opening another. Returns the day as it would stand.
-const stPlaceable = (plan, key, pid) => { const p = stP(pid); if (!p || !p.roles.includes(stKey(key)[1])) return null; const after = staffPlan([{ key, pid, via: 'hand' }]); return after.kept.has(key + '|' + pid) && after.tot.open < plan.tot.open ? after : null; };
+const stPlaceable = (plan, key, pid) => { const p = stP(pid); if (!p || !p.roles.includes(stKey(key)[1]) || (S.pro.outs || []).some(o => o.key === key && o.pid === pid)) return null; const after = staffPlan([{ key, pid, via: 'hand' }]); return stKeepsAll(plan, after, key, pid) && after.tot.open < plan.tot.open ? after : null; };
 const stOver = m => m < 60 ? `${m} min` : stH(m / 60);
 // Where a pinned person stands in the plan: the words for one line.
-const stWhere = (plan, key) => { const [id, role] = stKey(key), e = plan.evs.find(x => x.id === id); return e ? { role, what: `${esc(e.n)}, ${e.room}`, when: `${hm(e.s - ST_LEAD[role][0])} to ${hm(e.e + ST_LEAD[role][1])}` } : { role, what: `${id} shift, every floor`, when: `${hm(ST_HALF[id][0])} to ${hm(ST_HALF[id][1])}` }; };
+const stWhere = (plan, key) => { const [id, role] = stKey(key), e = plan.evs.find(x => x.id === id); if (!e && !ST_HALF[id]) return { role, what: 'No longer on the schedule', when: '' }; return e ? { role, what: `${esc(e.n)}, ${e.room}`, when: `${hm(e.s - ST_LEAD[role][0])} to ${hm(e.e + ST_LEAD[role][1])}` } : { role, what: `${id} shift, every floor`, when: `${hm(ST_HALF[id][0])} to ${hm(ST_HALF[id][1])}` }; };
 
 const stName = (id, extra = '') => { const p = stP(id); return `<span>${esc(p.n)}${p.prof === 'Training' ? ' ' + pill('Training', 'dashed') : ''}${extra}</span>`; };
 const stH = h => `${Math.round(h * 10) / 10} h`;
@@ -2900,8 +2919,8 @@ PRO_BODY.staffing = () => {
       <p class="small mono" style="margin-top:13px">${stH(e.hours)} on this event</p>
       ${pay ? `<div class="gh" style="margin-top:21px"><span class="eyebrow">Function profit</span><b>sample prices and rates</b></div>
       <div class="kv">${[['Sales', `<span class="mono">${money0(e.rev)}</span>`], ['Cost of sales', `<span class="mono">${money0(e.cogs)}</span>`],
-        ['Labor', `<span class="mono">${money0(e.laborAll)}</span><span class="small">Floor ${money0(e.labor)} · runners ${money0(e.runners)} · kitchen ${money0(e.kitchen)}${e.cooks ? ` for ${plural(e.cooks, 'cook')}` : ''} · stewarding ${money0(e.steward)}</span>`],
-        ['Profit', `<span class="mono">${money0(e.profit)}</span><span class="small">${Math.round(e.profit / e.rev * 100)}¢ of each sales dollar. The goal is ${Math.round(ST_GOAL * 100)}¢.</span>`],
+        ['Labor', `<span class="mono">${money0(e.laborAll)}</span><span class="small">Floor ${money0(e.labor)}${e.openLabor ? ` · ${money0(e.openLabor)} for ${plural(e.short, 'open position')}, at its rate` : ''} · runners ${money0(e.runners)} · kitchen ${money0(e.kitchen)}${e.cooks ? ` for ${plural(e.cooks, 'cook')}` : ''} · stewarding ${money0(e.steward)}</span>`],
+        ['Profit', e.profit >= 0 ? `<span class="mono">${money0(e.profit)}</span><span class="small">${Math.round(e.profit / e.rev * 100)}¢ of each sales dollar. The goal is ${Math.round(ST_GOAL * 100)}¢.</span>` : `<span class="mono">A loss of ${money0(-e.profit)}</span><span class="small">The goal is ${Math.round(ST_GOAL * 100)}¢ of each sales dollar.</span>`],
         ['Goal', e.rental ? pill(`Room rental needed ${money0(e.rental)}`, 'amber') : pill('At goal', 'sage')]].map(([l, v]) => `<div class="f"><span class="eyebrow">${l}</span><span class="v col">${v}</span></div>`).join('')}</div>` : ''}
       ${ed ? `<div class="links"><button class="link plain" data-a="stEdit" data-id="${e.id}">${ui.stEdit === e.id ? 'Done changing the crew' : 'Change the crew'}</button>${(S.pro.events || []).includes(ST_EVENTS.concat(S.pro.events || []).find(x => x.id === e.id)) ? `<button class="link plain warn" data-a="fnRemove" data-id="${e.id}">Remove this event</button>` : ''}</div>` : ''}`;
     const flBody = (role, k, of) => `<p class="small">One per ${ratioOf(k)} ${of}, counted at the busiest moment of the shift.</p>
@@ -2964,8 +2983,12 @@ SHEETS.staffPlace = () => { const key = ui.sheet.key, plan = staffPlan(), w = st
     <p class="small" style="margin-top:13px">A placement by hand stands. The ratios fill around it.</p></div><div class="sh-pad"></div>`; };
 
 /* Add an event to tomorrow. The ratios staff it the moment it is saved. */
+const fnNeedText = d => { if (!(d.g >= 1)) return 'Enter the guest count to see the crew.'; const need = stNeed(fnDraft(d)), c = fnCover(d);
+  return 'The ratios ask for ' + ST_EVENT_ROLES.filter(r => need[r]).map(r => `${need[r]} ${r.toLowerCase()}${need[r] > 1 ? 's' : ''}`).join(', ') + `. The pool covers ${c.have} of ${c.need}${c.have < c.need ? '. The rest open for the team to pick up' : ''}.`; };
 const fnDraft = d => ({ id: 'draft', n: d.n, group: d.group, room: d.room, floor: ST_ROOMS[d.room], s: d.s, e: d.s + d.len, g: d.g, style: d.style, bar: d.bar ? 1 : 0, action: d.action ? 1 : 0 });
-const fnOk = d => !!d.n.trim() && d.g >= 1 && d.g <= 600 && d.s + d.len <= 1440;
+const FN_FIRST = 480, FN_LAST = 1290, FN_MAX = 360;                                        // starts from 8:00 AM, ends by 9:30 PM, runs at most six hours: setup and breakdown still fit a shift
+const fnOk = d => !!d.n.trim() && d.g >= 1 && d.g <= 600 && d.s >= FN_FIRST && d.s + d.len <= FN_LAST && d.len <= FN_MAX;
+const fnCover = d => { if (!(d.g >= 1)) return null; const e = staffPlan(null, [fnDraft(d)]).evs.find(x => x.id === 'draft'); return { have: e.planned, need: Math.max(e.needed, e.planned) }; };
 SHEETS.staffEvent = () => { const d = ui.sheet, need = stNeed(fnDraft(d)), chips = (k, opts) => `<div class="chips">${opts.map(([v, l]) => `<button class="chip" data-a="fnSet" data-k="${k}" data-v="${v}" aria-pressed="${String(d[k]) === String(v)}">${l}</button>`).join('')}</div>`;
   const step = (k, label, val, lo, hi) => `<div class="setrow"><div><b>${label}</b><span>${val}</span></div><div class="stepper"><button class="ib" data-a="fnSet" data-k="${k}" data-d="-1" aria-label="${label}: less" ${lo ? 'disabled' : ''}>${I.minus}</button><button class="ib" data-a="fnSet" data-k="${k}" data-d="1" aria-label="${label}: more" ${hi ? 'disabled' : ''}>${I.plus}</button></div></div>`;
   return sheetHead('Add an event', 'For tomorrow. The ratios staff it as soon as it is saved.', 'Event order') + `
@@ -2974,9 +2997,10 @@ SHEETS.staffEvent = () => { const d = ui.sheet, need = stNeed(fnDraft(d)), chips
     <div class="sec-l"><span class="eyebrow">Service</span></div>${chips('style', Object.entries(ST_STYLE))}
     <div class="chips" style="margin-top:8px"><button class="chip" data-a="fnSet" data-k="bar" data-v="t" aria-pressed="${!!d.bar}">With a bar</button><button class="chip" data-a="fnSet" data-k="action" data-v="t" aria-pressed="${!!d.action}">Action stations</button></div>
     <div class="sec-l"><span class="eyebrow">Room</span></div>${chips('room', Object.keys(ST_ROOMS).map(r => [r, `${r} · Level ${ST_ROOMS[r]}`]))}
-    ${step('s', 'Starts', hm(d.s), d.s <= 360, d.s + d.len >= 1440)}${step('len', 'Runs', `${stH(d.len / 60)}, to ${hm(d.s + d.len)}`, d.len <= 30, d.len >= 480 || d.s + d.len >= 1440)}
+    ${step('s', 'Starts', hm(d.s), d.s <= FN_FIRST, d.s + d.len >= FN_LAST)}${step('len', 'Runs', `${stH(d.len / 60)}, to ${hm(d.s + d.len)}`, d.len <= 30, d.len >= FN_MAX || d.s + d.len >= FN_LAST)}
     <div class="setrow"><div><b>Guests</b><span>The guarantee</span></div><input class="field" style="width:89px;text-align:right" data-in="fnGuests" data-focus="fnGuests" inputmode="numeric" value="${d.g || ''}" maxlength="3" aria-label="Guests"></div>
-    <p class="small" id="fn-need" style="margin-top:13px">${d.g >= 1 ? 'The ratios ask for ' + ST_EVENT_ROLES.filter(r => need[r]).map(r => `${need[r]} ${r.toLowerCase()}${need[r] > 1 ? 's' : ''}`).join(', ') + '.' : 'Enter the guest count to see the crew.'}</p></div>
+    <p class="small" id="fn-need" style="margin-top:13px">${fnNeedText(d)}</p>
+    <p class="small" style="margin-top:5px">Events start from ${hm(FN_FIRST)} and end by ${hm(FN_LAST)}, so setup and breakdown fit a shift.</p></div>
   <div class="sh-f"><button class="btn primary grow" data-a="fnSave" ${fnOk(d) ? '' : 'disabled'}>Add to tomorrow</button></div>`; };
 
 /* Add a person to the pool. The form has the safe fields and no others. */
@@ -3038,7 +3062,7 @@ const CT_SEED = 28015;
 /* ---------- the math ---------- */
 // One item, one day, counted four ways. it = { food, labor, prime, price } in cents, d = { received, returned, ordered, sold } in units.
 const ctDay = (it, d) => { const counted = d.received - d.returned, real = d.ordered - d.sold;
-  return { counted, shrink: counted - d.sold, waste: d.returned * it.food, laborWaste: d.returned * it.labor, real, lostSales: real * it.price, lostMargin: real * (it.price - it.prime) }; };
+  return { counted, shrink: counted - d.sold, waste: d.returned * it.food, laborWaste: d.returned * it.labor, real, lostSales: Math.max(0, real) * it.price, lostMargin: Math.max(0, real) * (it.price - it.prime) }; };
 // One category of the menu. rows = [{ qty, margin }]. Popularity is set against the average quantity,
 // margin against the category's average contribution margin: total contribution over total quantity.
 function ctEngineer(rows) {
@@ -3054,7 +3078,7 @@ const ctMake = days => { const n = days.length, total = sum(days, d => d.sold), 
 /* ---------- 28 days of sample counts, the same every run ----------
    One seeded stream, drawn in a fixed order. The only thing that moves it is which day of the week today is. */
 function ctSeed(day0, seed = CT_SEED) {
-  const rng = mulberry32(seed), at = off => { const d = new Date(day0); d.setDate(d.getDate() + off); return d.getTime(); };
+  let rng2 = null; const rng0 = mulberry32(seed), rng = () => (rng2 || rng0)(), at = off => { const d = new Date(day0); d.setDate(d.getDate() + off); return d.getTime(); };
   const day = off => { const t = at(off), wd = new Date(t).getDay(), n = {};
     CT_ITEMS.forEach(it => {
       const r = [rng(), rng(), rng(), rng()], want = it.mean * CT_WDF[wd];
@@ -3067,15 +3091,19 @@ function ctSeed(day0, seed = CT_SEED) {
     });
     return { key: dayKey(t), at: t, wd, n }; };
   const days = []; for (let off = -28; off < 0; off++) days.push(day(off));
+  const dom = new Date(day0).getDate(), older = mulberry32(seed + 1), more = [];               // the 29th and later: the month's first days
+  if (dom > 29) { rng2 = older; for (let off = -(dom - 1); off < -28; off++) more.push(day(off)); rng2 = null; }
+  days.unshift(...more);
   const t = day(0), tm = at(1);                                         // tonight keeps its two morning counts. The other two are live.
   return { days, today: { ...t, n: Object.fromEntries(CT_ITEMS.map(it => [it.id, { received: t.n[it.id].received, ordered: t.n[it.id].ordered }])) }, tomorrow: { key: dayKey(tm), at: tm, wd: new Date(tm).getDay() } };
 }
 let ctMemo = null;
-const ctData = () => { const k = todayKey(); return ctMemo && ctMemo.k === k ? ctMemo.v : (ctMemo = { k, v: ctSeed(dayStart(now())) }).v; };
-const ctState = () => { const k = todayKey(); S.pro.counts = S.pro.counts || { day: k, returned: {}, adjust: {} }; if (S.pro.counts.day !== k) S.pro.counts = { day: k, returned: {}, adjust: {} }; return S.pro.counts; };
+const CT_ROLL = 5 * 60 * MIN, ctNight = ms => dayKey(ms - CT_ROLL), ctKey = () => ctNight(now());     // a count at 12:30 AM is still tonight's
+const ctData = () => { const k = ctKey(); return ctMemo && ctMemo.k === k ? ctMemo.v : (ctMemo = { k, v: ctSeed(dayStart(now() - CT_ROLL)) }).v; };
+const ctState = () => { const k = ctKey(); S.pro.counts = S.pro.counts || { day: k, returned: {}, adjust: {} }; if (S.pro.counts.day !== k) S.pro.counts = { day: k, returned: {}, adjust: {} }; return S.pro.counts; };
 
 /* ---------- the point of sale seam: sold is whatever tonight's checks on this device have sent ---------- */
-const ctChecks = () => { const k = todayKey(); return S.checks.filter(c => dayKey(c.opened) === k); };
+const ctChecks = () => { const k = ctKey(); return S.checks.filter(c => ctNight(c.opened) === k); };
 const ctSold = id => sum(ctChecks(), c => sum(c.items.filter(l => l.iid === id && l.sent), l => l.qty));
 const ctUnsent = id => sum(ctChecks().filter(c => c.status === 'open'), c => sum(c.items.filter(l => l.iid === id && !l.sent), l => l.qty));
 
@@ -3087,14 +3115,14 @@ function ctTonight() {
 // Every counted item-day in a period. 'weeks' is the 28 full days. 'mtd' is this month's full days, and tonight where the night count is in.
 function ctRows(period) {
   const D = ctData(), month = D.today.key.slice(0, 7), rows = [];
-  D.days.filter(d => period !== 'mtd' || d.key.slice(0, 7) === month).forEach(d => CT_ITEMS.forEach(it => rows.push({ it, key: d.key, wd: d.wd, ...d.n[it.id], ...ctDay(it, d.n[it.id]) })));
+  (period === 'mtd' ? D.days.filter(d => d.key.slice(0, 7) === month) : D.days.slice(-28)).forEach(d => CT_ITEMS.forEach(it => rows.push({ it, key: d.key, wd: d.wd, ...d.n[it.id], ...ctDay(it, d.n[it.id]) })));
   if (period === 'mtd') ctTonight().filter(r => r.done).forEach(r => rows.push(r));
   return rows;
 }
 const ctTot = rows => ({ days: new Set(rows.map(r => r.key)).size, returned: sum(rows, r => r.returned), waste: sum(rows, r => r.waste), laborWaste: sum(rows, r => r.laborWaste), shrink: sum(rows, r => r.shrink),
   real: sum(rows, r => r.real), lostSales: sum(rows, r => r.lostSales), lostMargin: sum(rows, r => r.lostMargin) });
 // The menu, engineered over the 28 days plus tonight's checks.
-const ctMenu = () => { const D = ctData(); return CT_CATS.map(c => ({ ...c, ...ctEngineer(CT_ITEMS.filter(it => it.cat === c.id).map(it => ({ it, qty: sum(D.days, d => d.n[it.id].sold) + ctSold(it.id), margin: it.price - it.food }))) })); };
+const ctMenu = () => { const D = ctData(); return CT_CATS.map(c => ({ ...c, ...ctEngineer(CT_ITEMS.filter(it => it.cat === c.id).map(it => ({ it, qty: sum(D.days.slice(-28), d => d.n[it.id].sold) + ctSold(it.id), margin: it.price - it.food }))) })); };
 function ctTomorrow() {
   const D = ctData(), st = ctState(), same = D.days.filter(d => d.wd === D.tomorrow.wd).slice(-4);
   return CT_ITEMS.map(it => { const m = ctMake(same.map(d => d.n[it.id])), final = Math.max(0, m.make + (st.adjust[it.id] || 0));
@@ -3132,6 +3160,7 @@ function ctTonightTab(ed) {
       <p class="small" style="margin-top:8px">Over the ${done.length} of ${rows.length} items counted so far. Waste is what came back at its food cost. Labor waste is the same units at their labor cost.</p>`
     : `<p class="small" style="margin-top:21px">${ctBlank()}</p><p class="small" style="margin-top:8px">Waste and labor waste appear as each item is counted tonight.</p>`}
     <p class="small" style="margin-top:13px">${ed ? 'Count opens an item at what the checks say is left. Step it to what is on the shelf.' : 'A manager, GM or admin seat enters the night count.'}</p>
+    ${now() < dayStart(now() - CT_ROLL) + SERVICE.close * MIN ? `<div class="callout quiet" style="margin-top:13px" data-ct-open>Service runs until ${hm(SERVICE.close)}. Counted before then, what is still being sold reads as returned.</div>` : ''}
     ${CT_CATS.map(c => { const rs = rows.filter(r => r.it.cat === c.id), dn = rs.filter(r => r.done);
       return fold('ct:' + c.id, c.n, dn.length ? ctFr(`${ctM(sum(dn, r => r.waste))} waste`, `${ctM(sum(dn, r => r.laborWaste))} labor waste`) : ctFr('Not counted', plural(rs.length, 'item')), rs.map(item).join(''), { def: 1, sub: `${dn.length} of ${rs.length} counted · ${sum(rs, r => r.sold)} sold` }); }).join('')}
     <div class="rule" data-ct-seam style="margin-top:21px"><b>The point of sale</b>Sold is read from tonight’s checks on this device, as each order is sent to the kitchen. TABLESIDE is the point of sale here. Nothing is read from another system, and nothing is sent to one.</div>
@@ -3142,7 +3171,7 @@ function ctWasteTab() {
   const per = ui.ctPeriod === 'weeks' ? 'weeks' : 'mtd', D = ctData(), rows = ctRows(per), t = ctTot(rows), both = t.waste + t.laborWaste, st = ctState();
   const tonight = CT_ITEMS.filter(it => st.returned[it.id] != null).length, full = new Set(rows.filter(r => r.key !== D.today.key).map(r => r.key)).size;
   const first = new Date(D.today.at); first.setDate(1);
-  const span = per === 'weeks' ? `${fmtDM(D.days[0].at)} to ${fmtDM(D.days[D.days.length - 1].at)} · ${plural(full, 'full day')}`
+  const W28 = D.days.slice(-28), span = per === 'weeks' ? `${fmtDM(W28[0].at)} to ${fmtDM(W28[W28.length - 1].at)} · ${plural(full, 'full day')}`
     : `${first.getTime() === D.today.at ? fmtDM(D.today.at) : `${fmtDM(first.getTime())} to ${fmtDM(D.today.at)}`} · ${plural(full, 'full day')} · ${tonight ? `${tonight} of ${CT_ITEMS.length} items tonight` : 'tonight still open'}`;
   const head = `<p class="body2" style="margin-top:13px">Waste is read as two costs. What came back is counted once at its food cost and once at the labor that made it.</p>
     <div class="chips" style="margin-top:13px">${[['mtd', 'Month to date'], ['weeks', 'Last four weeks']].map(([k, l]) => `<button class="chip" data-a="ctPeriod" data-v="${k}" aria-pressed="${per === k}">${l}</button>`).join('')}</div>
@@ -3189,7 +3218,7 @@ function ctTomorrowTab(ed) {
     r.adj ? `Adjusted by hand: ${Math.abs(r.adj)} ${r.adj > 0 ? 'more' : 'fewer'} than the forecast of ${r.make}.` : ''].filter(Boolean).join(' ');
   const item = r => `<div class="cwit" data-ct="${r.it.id}"><div class="st"><span class="sn">${esc(r.it.n)}<small>Prep labor ${ctM(r.labor)} · ${stH(r.hours)}</small></span>${ed ? ctStepper('ctAdjust', r.it.id, r.final, esc(r.it.n), r.final <= 0, r.final >= ctCap(r.make), 'to make') : `<span class="sr">${r.final} to make</span>`}</div><p class="small">${why(r)}</p></div>`;
   return `<p class="body2" style="margin-top:13px">What to make for ${fmtDay(D.tomorrow.at)}, from the last four ${wd} on the counts.</p>
-    <div class="figs money" style="margin-top:13px">${ctFig(sum(rows, r => r.final), 'To make', 'FORECAST')}${ctFig(ctBig(lab), 'Prep labor', 'FORECAST')}${ctFig(`${Math.round(lab * 10 / CT_RATE) / 10}<small>h</small>`, 'Prep hours', 'FORECAST')}</div>
+    <div class="figs money" style="margin-top:13px">${ctFig(sum(rows, r => r.final), 'To make', 'FORECAST')}${ctFig(ctBig(lab), 'Prep labor', 'FORECAST')}${ctFig(`${Math.round(lab * 10 / CT_RATE) / 10}<small> h</small>`, 'Prep hours', 'FORECAST')}</div>
     <p class="small" style="margin-top:8px">Prep labor is the make times each item’s labor cost. Hours use one sample rate of ${ctM(CT_RATE, 1)} an hour. The rate and the costs are sample numbers.</p>
     ${CT_CATS.map(c => { const rs = rows.filter(r => r.it.cat === c.id); return fold('ctt:' + c.id, c.n, ctFr(`${sum(rs, r => r.final)} to make`, `${ctM(sum(rs, r => r.labor))} prep labor`), rs.map(item).join(''), { def: 1, sub: plural(rs.length, 'item') }); }).join('')}
     ${ed ? (rows.some(r => r.adj) ? `<div class="links"><button class="link plain" data-a="ctAdjustReset">Return to the forecast</button></div>` : '') : `<p class="small" style="margin-top:13px">A manager, GM or admin seat adjusts the make.</p>`}
@@ -3371,7 +3400,7 @@ SCREENS.school = () => {
   const why = r.why.at
     ? `<p class="body2 school-text" style="margin-top:8px">${esc(r.why.text)}</p>
       <div class="kv">${f('Submitted', `${fmtTime(r.why.at)} · ${schoolDate(r.why.at)}`)}${f('Read by', r.why.reads.length ? r.why.reads.map(x => `<span>${esc(schoolName(x.by))} · ${schoolDate(x.at)}</span>`).join('') : `<span class="blank">Not read yet</span>`)}</div>
-      <div class="links"><button class="link plain" data-a="schoolReopen">Write it again</button></div>`
+      ${c.prof ? `<p class="small" style="margin-top:8px">It stands with your certificate.</p>` : `<div class="links"><button class="link plain" data-a="schoolReopen">Write it again</button></div>`}`
     : `<div class="rule"><b>Watch</b>Bittersweet. The Bear. The Menu.</div>
       <div class="rule"><b>Then write</b>Why you do this work. Introspective, in your own words, what it means to you.</div>
       <div class="rule"><b>Who reads it</b>A person: a GM or admin seat. It is never scored by length, and it never goes into the ledger.</div>
@@ -3381,7 +3410,7 @@ SCREENS.school = () => {
 
   /* the quiz: one question at a time, then the result */
   let quiz, quizHead;
-  if (qz.cur) { const qs = schoolQuiz(id, qz.cur.n), q = qs[qz.cur.a.length];
+  if (qz.cur) { const qs = qz.cur.qs || schoolQuiz(id, qz.cur.n), q = qs[qz.cur.a.length];
     quizHead = fr(`${qz.cur.a.length} of ${qs.length}`, 'answered');
     quiz = `<p class="eyebrow" style="letter-spacing:.3em;margin-top:8px">Question ${qz.cur.a.length + 1} of ${qs.length} · step ${q.step}</p>
       <p class="title" style="margin-top:8px">${q.n}</p><p class="body2" style="margin-top:5px">${q.ask}</p>
@@ -3435,12 +3464,12 @@ SHEETS.schoolPerson = () => { const id = ui.sheet.id;
     ${f('Reflection', r.why.at ? `Submitted ${schoolDate(r.why.at)}` : `<span class="blank">Not submitted</span>`)}</div>
     ${r.why.at ? `<div class="sec-l"><span class="eyebrow">Why they serve</span><span class="small">in their own words</span></div><p class="body2 school-text">${esc(r.why.text)}</p>
     <p class="small" style="margin-top:13px">Read it as a person would. It is not scored, and it is not in the ledger.</p>` : ''}
-    ${st === 'Proficient' && !own ? `<p class="small" style="margin-top:13px">Signing says you observed a full service by ${esc(firstName(STAFF[id].name))}, and it met the standard.</p>` : ''}
+    ${st === 'Proficient' && !own ? `<p class="small" style="margin-top:13px">Signing says you observed a full service by ${esc(schoolName(id))}, and it met the standard.</p>` : ''}
   </div>
   ${st === 'Proficient' && !own ? `<div class="sh-f"><button class="btn primary grow" data-a="schoolSign" data-id="${id}">Sign off as Lead</button></div>` : `<div class="sh-pad"></div>`}`; };
 
 Object.assign(A, {
-  schoolOpen() { if (!S.user) return; if (ui.screen !== 'school') ui.schoolFrom = ui.screen; go('school'); },
+  schoolOpen() { if (!S.user) return; if (ui.screen !== 'school') ui.schoolFrom = ui.screen; if (schoolCheck(S.user)) { schoolSave(); toast('Proficient. Your certificate is issued.'); } go('school'); },
   schoolBack() { const from = ui.schoolFrom; go(from === 'os' || (['order', 'check'].includes(from) && cur()) ? from : 'main'); },
   /* a lesson is marked read by the person. Reading is not an event. Finishing a course is. */
   schoolRead(d) {
@@ -3456,18 +3485,19 @@ Object.assign(A, {
   },
   schoolQuizStart() {
     if (!S.user) return; const q = schoolRec(S.user).quiz; if (q.passed || q.cur) return;
-    q.n++; q.cur = { n: q.n, a: [] }; ui.fold['school:quiz'] = true;
+    q.n++; q.cur = { n: q.n, a: [], qs: schoolQuiz(S.user, q.n), svc: svcOfRoom('dining') }; ui.fold['school:quiz'] = true;
     schoolSave(); render();
   },
   schoolAnswer(d) {
     if (!S.user) return; const r = schoolRec(S.user), q = r.quiz, cur = q.cur; if (!cur) return;
-    const qs = schoolQuiz(S.user, cur.n), x = qs[cur.a.length]; if (!x || !x.choices.some(ch => ch.v === d.v)) return;
+    const qs = cur.qs || schoolQuiz(S.user, cur.n), x = qs[cur.a.length]; if (!x || !x.choices.some(ch => ch.v === d.v)) return;
     cur.a.push(d.v); buzz();
     if (cur.a.length < qs.length) { schoolSave(); render(); return toast(d.v === x.right ? `Right. ${x.said}.` : `The standard says: ${x.said.toLowerCase()}.`); }
-    const miss = qs.map((y, i) => ({ y, a: cur.a[i] })).filter(o => o.a !== o.y.right).map(o => ({ n: o.y.n, step: o.y.step, said: o.y.choices.find(ch => ch.v === o.a).l, right: o.y.choices.find(ch => ch.v === o.y.right).l }));
+    const lab = (y, v) => (y.choices.find(ch => ch.v === v) || { l: String(v) }).l;
+    const miss = qs.map((y, i) => ({ y, a: cur.a[i] })).filter(o => o.a !== o.y.right).map(o => ({ n: o.y.n, step: o.y.step, said: lab(o.y, o.a), right: lab(o.y, o.y.right) }));
     const score = qs.length - miss.length, pass = score >= SCHOOL_PASS;
     q.last = { n: cur.n, score, at: now(), miss }; q.cur = null;
-    if (pass) { q.passed = { n: cur.n, score, at: now() }; emit('quiz.passed', { actor: me().pid, place: VENUE.place, payload: { score, of: qs.length, attempt: cur.n, service: svcOfRoom('dining') } }); }
+    if (pass) { q.passed = { n: cur.n, score, at: now() }; emit('quiz.passed', { actor: me().pid, place: VENUE.place, payload: { score, of: qs.length, attempt: cur.n, service: cur.svc || svcOfRoom('dining') } }); }
     const cert = schoolCheck(S.user);
     schoolSave(); render();
     toast(cert ? 'Proficient. Your certificate is issued.' : pass ? `${score} of ${qs.length}. Passed.` : `${score} of ${qs.length}. The pass mark is ${SCHOOL_PASS}. Try again when you are ready.`);
@@ -3480,7 +3510,8 @@ Object.assign(A, {
     schoolSave(); render(); toast(cert ? 'Proficient. Your certificate is issued.' : 'Submitted. A person reads it.');
   },
   schoolReopen() {
-    if (!S.user) return; const w = schoolRec(S.user).why; if (!w.at) return;
+    if (!S.user) return; const r = schoolRec(S.user), w = r.why; if (!w.at) return;
+    if (r.cert.prof) return;                                            // it stands with the certificate it earned
     reverseEvent(w.ev, 'reflection reopened'); w.at = null; w.ev = null; w.reads = [];
     schoolSave(); render(); toast('Open again. It counts once you submit it.');
   },
@@ -3820,7 +3851,8 @@ SHEETS.steps = () => {
   const owed = (ch.promises || []).filter(p => !p.done && !(up.kind === 'promise' && up.pid === p.id)), tip = up.kind === 'step' ? ((info.find(x => x.id === up.id) || {}).tip || '') : '';
   /* asked twice is written out where the promise shows, with a way back for three minutes */
   const openP = k => (ch.promises || []).find(p => p.kind === k && !p.done), chkOpen = !!ch.asked && info.find(x => x.id === 'check').state === 'pending';
-  const t2 = !up.twice ? null : up.kind === 'promise' ? ch.promises.find(p => p.id === up.pid).twice : ch.askedTwice.at;
+  const twice = (ch.promises || []).filter(p => !p.done && p.twice).map(p => ({ what: PROMISES[p.kind][0].toLowerCase(), at: p.twice, p: p.id }))
+    .concat(chkOpen && ch.askedTwice ? [{ what: 'the check', at: ch.askedTwice.at, p: '' }] : []), mayUndo = canEdit(ch) || can('twice');
   const again = Object.keys(PROMISES).some(k => openP(k) && !openP(k).twice) || (chkOpen && !ch.askedTwice);
   const row = x => {
     const r = x.state === 'done' ? `${fmtT(x.at)[0]} · ${x.late ? x.late + ' min late' : 'on time'}` : x.state === 'pending' ? (x.due ? 'by ' + fmtT(x.due)[0] : 'their pace')
@@ -3832,8 +3864,8 @@ SHEETS.steps = () => {
   return sheetHead(`Table ${ch.table}`, `${g ? esc(g.name) : 'Walk-in'} · ${plural(ch.guests, 'guest')} · seated ${fmtDur((n - ch.opened) / MIN)}`, 'Steps of service') + `
   <div class="sh-b" data-scroll="ssteps">
     <div class="answer" style="border-top:1px solid var(--line)"><p>${up.label}<small>${up.kind === 'hold' ? 'A quiet table can be exactly on pace.' : up.due ? 'By ' + fmtTime(up.due) : 'Never presented unasked.'}${tip ? ' ' + tip : ''}</small></p>${pill(up.state, up.tone)}</div>
-    ${t2 ? `<div class="st pending"><span class="sn">Asked twice<small>They had to ask again at ${fmtTime(t2)}. What was left of the window was halved.</small></span>${n - t2 < 3 * MIN ? `<button class="link plain undo" data-a="askedOnce" data-id="${ch.id}" data-p="${up.pid || ''}">Undo</button>` : ''}</div>` : ''}
-    ${owed.map(p => `<div class="st pending"><span class="sn">${p.twice ? 'Asked twice' : 'Owed'}: ${PROMISES[p.kind][0].toLowerCase()}<small>Asked ${fmtDur((n - p.at) / MIN)} ago</small></span><span class="sr">by ${fmtT(p.due)[0]}</span><button class="link plain" data-a="promiseKept" data-id="${ch.id}" data-p="${p.id}">Kept</button></div>`).join('')}
+    ${twice.map(t => `<div class="st pending"><span class="sn">Asked twice: ${t.what}<small>They had to ask again at ${fmtTime(t.at)}. What was left of the window was halved.</small></span>${mayUndo && n - t.at < 3 * MIN ? `<button class="link plain undo" data-a="askedOnce" data-id="${ch.id}" data-p="${t.p}">Undo</button>` : ''}</div>`).join('')}
+    ${owed.map(p => `<div class="st pending"><span class="sn">Owed: ${PROMISES[p.kind][0].toLowerCase()}<small>Asked ${fmtDur((n - p.at) / MIN)} ago</small></span><span class="sr">by ${fmtT(p.due)[0]}</span><button class="link plain" data-a="promiseKept" data-id="${ch.id}" data-p="${p.id}">Kept</button></div>`).join('')}
     ${open ? `<div class="sec-l"><span class="eyebrow">They asked for</span><span class="small">starts a clock</span></div>
     <div class="chips">${Object.entries(PROMISES).map(([k, [l]]) => { const o = openP(k); return `<button class="chip" data-a="promise" data-id="${ch.id}" data-k="${k}" ${o && o.twice ? 'disabled' : ''}>${l}${o ? ' again' : ''}</button>`; }).join('')}<button class="chip" data-a="askCheck" data-id="${ch.id}" aria-pressed="${!!ch.asked}" ${ch.asked && (ch.askedTwice || !chkOpen) ? 'disabled' : ''}>The check${chkOpen ? ' again' : ''}</button></div>
     ${again ? `<p class="small" style="margin-top:8px">Again means they had to ask twice. It is marked asked twice, what is left of its window is halved, and it goes first.</p>` : ''}
@@ -3859,6 +3891,7 @@ SHEETS.note = () => sheetHead('Shift note', 'For everyone on tonight. Keep guest
 const MF_FOLDERS = [['01', 'Executive', 'Admin seat'], ['02', 'Operations', 'GM seat'], ['03', 'Catering and events', 'Manager seat'], ['04', 'Outlets', 'GM seat'], ['05', 'People and labor', 'GM seat'], ['06', 'Finance', 'Admin seat'],
   ['07', 'Culinary and menus', 'GM seat'], ['08', 'Purchasing and vendors', 'GM seat'], ['09', 'Safety and compliance', 'GM seat'], ['10', 'Client experience', 'Manager seat'], ['11', 'Marketing and communications', 'Admin seat'], ['12', 'Projects', 'Admin seat'], ['13', 'Archive', 'Admin seat']];
 const BK_TYPES = ['China', 'Glassware', 'Flatware', 'Cookware', 'Equipment', 'Other'], BK_CAUSES = ['Server or attendant', 'Guest', 'Temporary staff', 'Equipment', 'Not known'];
+const BK_PLACES = () => ROOM_LIST.map(r => r.name).concat(['Kitchen', 'Back of house']);
 const bkTonight = () => (S.pro.breakage || []).filter(b => dayKey(b.at) === todayKey());
 // Every file the house holds, by folder: [name, one line of state, action, action data]. Built from what is true now.
 function mfFiles() {
@@ -3958,9 +3991,9 @@ SHEETS.breakage = () => { const d = ui.sheet, chips = (k, opts) => `<div class="
   <div class="sh-b"><div class="sec-l"><span class="eyebrow">What kind</span></div>${chips('kind', BK_TYPES)}
     <div class="setrow"><div><b>How many</b><span>${plural(d.qty, 'piece')}</span></div><div class="stepper"><button class="ib" data-a="breakageSet" data-k="qty" data-d="-1" aria-label="Fewer" ${d.qty <= 1 ? 'disabled' : ''}>${I.minus}</button><span>${d.qty}</span><button class="ib" data-a="breakageSet" data-k="qty" data-d="1" aria-label="More">${I.plus}</button></div></div>
     <div class="sec-l"><span class="eyebrow">Cause</span></div>${chips('cause', BK_CAUSES)}
-    <div class="sec-l"><span class="eyebrow">Where</span></div>${chips('room', ROOM_LIST.map(r => r.name).concat(['Kitchen', 'Back of house']))}
+    <div class="sec-l"><span class="eyebrow">Where</span></div>${chips('room', BK_PLACES())}
     <input class="field" style="margin-top:13px" data-in="breakageWhat" data-focus="breakageWhat" placeholder="What exactly broke (stays on this device)" value="${esc(d.what)}" autocomplete="off" maxlength="60">
-    ${log.length ? `<div class="gh"><span class="eyebrow">Tonight</span><b>${plural(sum(log, b => b.qty), 'piece')}</b></div>${log.slice().reverse().map(b => stRow(`${b.qty} · ${b.kind}`, `${b.room} · ${b.cause.toLowerCase()}${b.what ? ' · ' + esc(b.what) : ''}`, fmtTime(b.at))).join('')}` : ''}</div>
+    ${log.length ? `<div class="gh"><span class="eyebrow">Tonight</span><b>${plural(sum(log, b => b.qty), 'piece')}</b></div>${log.slice().reverse().map(b => stRow(`${b.qty} · ${esc(b.kind)}`, `${esc(b.room)} · ${esc(b.cause.toLowerCase())}${b.what ? ' · ' + esc(b.what) : ''}`, fmtTime(b.at))).join('')}` : ''}</div>
   <div class="sh-f"><button class="btn primary grow" data-a="breakageSave" ${d.kind && d.cause && d.room ? '' : 'disabled'}>Record it</button></div>`; };
 
 /* Link a file kept somewhere else into a folder. The title and the address stay on this device. */
@@ -4142,7 +4175,8 @@ function askAgain(ch, p) {
   const left = Math.max(0, (p ? p.due : x.due) - n);
   const ev = emit('promise.repeated', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id,
     payload: { kind: p ? p.kind : 'check', minutes: Math.round((n - (p ? p.at : ch.asked)) / MIN), from_sec: Math.round(left / 1000), to_sec: Math.round(left / 2000) } });
-  if (p) Object.assign(p, { twice: n, due0: p.due, due: n + left / 2, twiceEv: ev }); else ch.askedTwice = { at: n, ev };
+  // a promise already past its time stays past it: halving what is left only ever brings the time closer
+  if (p) Object.assign(p, { twice: n, due0: p.due, due: left > 0 ? n + left / 2 : p.due, twiceEv: ev }); else ch.askedTwice = { at: n, ev };
   save(); buzz(12); render();
 }
 const keyMs = key => new Date(key + 'T00:00:00').getTime();
@@ -4162,7 +4196,7 @@ Object.assign(A, {
   },
   signout() { if (S.user) emit('session.ended', { actor: me().pid, payload: { kind: 'staff' } }); S.user = null; save(); go('door'); },
   resetDemo() { ui.sheet = { type: 'confirmReset' }; render(); },
-  resetDemoGo() { const u = S.user, look = S.settings.look, prefs = S.prefs; S = seed(); S.user = u; S.settings.look = look; S.prefs = prefs || {}; save(); ui.day = null; ui.checkId = null; ui.verify = null; ui.tab = pref('home'); go('main'); toast('A fresh night. It is 7:07 PM.'); },
+  resetDemoGo() { const u = S.user, school = S.school, look = S.settings.look, prefs = S.prefs; S = seed(); S.user = u; S.settings.look = look; S.prefs = prefs || {}; if (school) S.school = school; save(); ui.day = null; ui.checkId = null; ui.verify = null; ui.tab = pref('home'); go('main'); toast('A fresh night. It is 7:07 PM.'); },
 
   /* ----- the corner keys ----- */
   os() { if (ui.screen === 'os') return A.osBack(); ui.osFrom = ui.screen; go('os'); },
@@ -4319,8 +4353,8 @@ Object.assign(A, {
 
   /* ----- TABLESIDE PRO: set by the seats, read by the floor ----- */
   proOpen() { if (!can('pro')) return toast('TABLESIDE PRO is managed by the admin, GM and manager seats.'); ui.proSvc = null; go('pro'); },
-  proHome() { ui.proSvc = null; go('pro'); },
-  proCh(d) { ui.proCh = d.c; ui.proSvc = null; go('proch'); },
+  proHome() { if (!can('pro')) return; ui.proSvc = null; go('pro'); },
+  proCh(d) { if (!can('pro')) return; ui.proCh = d.c; ui.proSvc = null; go('proch'); },
   proSvc(d) { ui.proCh = 'service'; ui.proSvc = d.s; go('proch'); },
   proSvcBack() { ui.proSvc = null; go('proch'); },
   stdWin(d) {
@@ -4407,7 +4441,7 @@ Object.assign(A, {
     save(); render();
   },
   ratioReset() { if (!can('staff') || !Object.keys(S.pro.ratios || {}).length) return; S.pro.ratios = {}; emit('ratio.changed', { actor: me().pid, place: VENUE.place, payload: { returned_to: 'house ratios' } }); save(); render(); toast('The matrix is back on the house ratios.'); },
-  staffOff(d) { if (!can('staff') || !stP(d.id)) return; S.pro.staffOff = S.pro.staffOff || {}; if (S.pro.staffOff[d.id]) delete S.pro.staffOff[d.id]; else S.pro.staffOff[d.id] = 1; save(); render(); },
+  staffOff(d) { if (!can('staff') || !stP(d.id)) return; S.pro.staffOff = S.pro.staffOff || {}; if (S.pro.staffOff[d.id]) delete S.pro.staffOff[d.id]; else { S.pro.staffOff[d.id] = 1; S.pro.pins = (S.pro.pins || []).filter(x => x.pid !== d.id); S.pro.outs = (S.pro.outs || []).filter(x => x.pid !== d.id); } save(); render(); },
   vendorOpen() { if (!can('vendors')) return; ui.sheet = { type: 'vendor', name: '', cat: VENDOR_CATS[0] }; render(); },
   vendorCat(d) { ui.sheet.cat = d.v; render(); },
   vendorSave() { const n = ui.sheet.name.trim(); if (!n || !can('vendors')) return; S.pro.vendors.push({ id: uid('v'), name: n, cat: ui.sheet.cat, days: '', cutoff: '' }); save(); ui.sheet = null; render(); },
@@ -4473,7 +4507,10 @@ Object.assign(A, {
   },
   /* a slip of the thumb: unmark it. The event is reversed, not erased, and the window goes back to what it was. */
   askedOnce(d) {
-    const ch = checkById(d.id), p = ch && d.p ? (ch.promises || []).find(x => x.id === d.p) : null;
+    const ch = checkById(d.id), p = ch && d.p ? (ch.promises || []).find(x => x.id === d.p) : null, n = now();
+    if (!ch || ch.status !== 'open' || !(canEdit(ch) || can('twice'))) return;                       // the server, or a seat
+    if (p && (p.done || !p.twice || n - p.twice >= 3 * MIN)) return;                                   // open, and within three minutes
+    if (!d.p && (!ch.askedTwice || n - ch.askedTwice.at >= 3 * MIN)) return;
     if (p && p.twice) { reverseEvent(p.twiceEv, 'asked twice unmarked'); p.due = p.due0; delete p.twice; delete p.due0; delete p.twiceEv; }
     else if (ch && !d.p && ch.askedTwice) { reverseEvent(ch.askedTwice.ev, 'asked twice unmarked'); delete ch.askedTwice; }
     else return;
@@ -4669,14 +4706,15 @@ Object.assign(A, {
   },
   mAlg(d) { ui.sheet.allergens = tgl(ui.sheet.allergens, d.v); buzz(); render(); },
   mReq(d) { ui.sheet.reqs = tgl(ui.sheet.reqs, d.v); render(); },
-  mQty(d) { ui.sheet.qty = Math.max(1, ui.sheet.qty + +d.d); render(); },
+  mQty(d) { if (+d.d > 0 && isSoldOut(ui.sheet.iid)) return toast(`${esc(ITEMS[ui.sheet.iid].n)} is sold out tonight.`); ui.sheet.qty = Math.max(1, ui.sheet.qty + +d.d); render(); },
   mSave() {
     const sh = ui.sheet, it = ITEMS[sh.iid], ch = cur(), mods = [];
     it.g.forEach(k => { const g = G[k]; (sh.sel[g.n] || []).forEach(n => { const o = g.o.find(x => x[0] === n); mods.push(o[1] ? { g: g.n, n, p: o[1] } : { g: g.n, n }); }); });
     const on = seatAllergies(ch, sh.seat), hits = lineAllergens(sh.iid, mods).filter(a => on.includes(a));
     const allergens = [...new Set([...sh.allergens, ...hits])], note = [...sh.reqs, sh.note.trim()].filter(Boolean).join(', ');
     if (sh.lid) {
-      Object.assign(ch.items.find(x => x.lid === sh.lid), { mods, allergens, note, qty: sh.qty, seat: sh.seat, course: sh.course });
+      const was = ch.items.find(x => x.lid === sh.lid); if (isSoldOut(sh.iid) && sh.qty > was.qty) return toast(`${esc(it.n)} is sold out tonight.`);
+      Object.assign(was, { mods, allergens, note, qty: sh.qty, seat: sh.seat, course: sh.course });
       save(); ui.sheet = sh.back === 'tray' ? { type: 'tray' } : null; render(); toast('Item updated.');
       return;
     }
@@ -4812,8 +4850,8 @@ Object.assign(A, {
   fnOpen() { if (!can('staff')) return; ui.sheet = { type: 'staffEvent', k: 'staffEvent', n: '', group: '', room: '2A', s: 720, len: 60, g: 24, style: 'buffet', bar: false, action: false }; render(); },
   fnSet(d) {
     const x = ui.sheet; if (!x || x.type !== 'staffEvent') return;
-    if (d.k === 's') x.s = Math.max(360, Math.min(1440 - x.len, x.s + 30 * Math.sign(+d.d)));
-    else if (d.k === 'len') x.len = Math.max(30, Math.min(480, 1440 - x.s, x.len + 30 * Math.sign(+d.d)));
+    if (d.k === 's') x.s = Math.max(FN_FIRST, Math.min(FN_LAST - x.len, x.s + 30 * Math.sign(+d.d)));
+    else if (d.k === 'len') x.len = Math.max(30, Math.min(FN_MAX, FN_LAST - x.s, x.len + 30 * Math.sign(+d.d)));
     else if (d.k === 'bar' || d.k === 'action') x[d.k] = !x[d.k];
     else if (d.k === 'style' && ST_STYLE[d.v]) x.style = d.v;
     else if (d.k === 'room' && ST_ROOMS[d.v]) x.room = d.v;
@@ -4861,7 +4899,7 @@ Object.assign(IN, {
   fnName(v) { ui.sheet.n = v; const b = document.querySelector('[data-a=fnSave]'); if (b) b.disabled = !fnOk(ui.sheet); },
   fnGroup(v) { ui.sheet.group = v; },
   fnGuests(v) { ui.sheet.g = Math.max(0, Math.min(600, parseInt(String(v).replace(/\D/g, ''), 10) || 0)); const b = document.querySelector('[data-a=fnSave]'), n = document.querySelector('#fn-need'); if (b) b.disabled = !fnOk(ui.sheet);
-    if (n) { const need = stNeed(fnDraft(ui.sheet)); n.textContent = ui.sheet.g >= 1 ? 'The ratios ask for ' + ST_EVENT_ROLES.filter(r => need[r]).map(r => `${need[r]} ${r.toLowerCase()}${need[r] > 1 ? 's' : ''}`).join(', ') + '.' : 'Enter the guest count to see the crew.'; } },
+    if (n) n.textContent = fnNeedText(ui.sheet); },
   ppFirst(v) { ui.sheet.first = v; const b = document.querySelector('[data-a=ppSave]'); if (b) b.disabled = !ppOk(ui.sheet); },
   ppLast(v) { ui.sheet.last = v; const b = document.querySelector('[data-a=ppSave]'); if (b) b.disabled = !ppOk(ui.sheet); },
 });
@@ -4890,11 +4928,11 @@ Object.assign(A, {
   breakageOpen() { if (!S.user) return; ui.sheet = { type: 'breakage', k: 'breakage', kind: '', qty: 1, cause: '', room: '', what: '' }; render(); },
   breakageSet(d) {
     const x = ui.sheet; if (!x || x.type !== 'breakage') return;
-    if (d.k === 'qty') x.qty = Math.max(1, Math.min(99, x.qty + Math.sign(+d.d))); else if (['kind', 'cause', 'room'].includes(d.k)) x[d.k] = d.v;
+    if (d.k === 'qty') x.qty = Math.max(1, Math.min(99, x.qty + Math.sign(+d.d))); else if ((d.k === 'kind' && BK_TYPES.includes(d.v)) || (d.k === 'cause' && BK_CAUSES.includes(d.v)) || (d.k === 'room' && BK_PLACES().includes(d.v))) x[d.k] = d.v;
     render();
   },
   breakageSave() {
-    const x = ui.sheet; if (!S.user || !x || x.type !== 'breakage' || !BK_TYPES.includes(x.kind) || !BK_CAUSES.includes(x.cause) || !x.room) return;
+    const x = ui.sheet; if (!S.user || !x || x.type !== 'breakage' || !BK_TYPES.includes(x.kind) || !BK_CAUSES.includes(x.cause) || !BK_PLACES().includes(x.room)) return;
     S.pro.breakage = S.pro.breakage || []; S.pro.breakage.push({ id: uid('b'), at: now(), kind: x.kind, qty: x.qty, cause: x.cause, room: x.room, what: x.what.trim().slice(0, 60) });
     emit('breakage.reported', { actor: me().pid, place: VENUE.place, payload: { kind: x.kind, pieces: x.qty, cause: x.cause, where: x.room } });
     save(); ui.sheet = null; render(); toast('Recorded. Thank you for saying so.');

@@ -61,19 +61,19 @@ function bookTimeline(dayMs, isToday) {
     const st = resStatus(r), g = guestOf(r.pid);
     const a = r.status === 'seated' || r.status === 'finished' ? (r.seatedAt || r.at) : r.at;
     const b = r.status === 'finished' ? (r.doneAt || a + r.dur * MIN) : r.status === 'seated' ? Math.max(a + r.dur * MIN, n + 10 * MIN) : a + r.dur * MIN;
-    return `<button class="tl-blk ${st}" style="left:${Math.max(0, x(a)) + 1}px;width:${Math.max(21, x(b) - Math.max(0, x(a)) - 3)}px" data-a="resOpen" data-id="${r.id}" aria-label="${esc(g ? g.name : 'Guest')}, ${STATUS_LABEL[st]}, ${fmtTime(r.at)}">${esc(lastName(g ? g.name : 'Guest'))} · ${r.party}</button>`;
+    return `<button class="tl-blk ${st}" style="left:${Math.max(0, x(a)) + 1}px;width:${Math.max(21, x(b) - Math.max(0, x(a)) - 3)}px" data-a="resOpen" data-id="${r.id}" aria-label="${esc(g ? g.name : 'Guest')}, ${STATUS_LABEL[st]}, ${fmtTime(r.at)}"><span>${esc(lastName(g ? g.name : 'Guest'))} · ${r.party}</span></button>`;
   };
   const row = (lab, sub, blocks) => `<div class="tl-row"><div class="tl-lab">${lab}<small>${sub}</small></div><div class="tl-track" style="width:${W}px;background-size:${TLW * 4}px 100%">${blocks}</div></div>`;
   let h = `<div class="tl-head"><div class="tl-lab"></div><div style="display:flex;width:${W}px">${Array.from({ length: slots / 4 }, (_, i) => `<span class="tl-h" style="width:${TLW * 4}px">${fmtT(base + i * 60 * MIN).join(' ')}</span>`).join('')}</div></div>`;
   const un = list.filter(r => !r.table);
-  if (un.length) h += `<div class="tl-room eyebrow">No table yet</div>` + un.map(r => row('—', r.party, blk(r))).join('');
+  if (un.length) h += `<div class="tl-room eyebrow">No table yet</div>` + un.map(r => row('', r.party, blk(r))).join('');
   ROOM_LIST.forEach(room => {
     h += `<div class="tl-room eyebrow">${room.name}</div>`;
     TABLE_LIST.filter(t => t.room === room.id).forEach(t => {
       let blocks = list.filter(r => r.table === t.id).map(blk).join('');
       if (isToday) S.checks.filter(c => c.table === t.id && !c.resId && dayKey(c.opened) === key).forEach(c => {
         const b = c.status === 'closed' ? c.closed : Math.max(c.opened + turnFor(c.guests) * MIN, n + 10 * MIN);
-        blocks += `<button class="tl-blk walkin ${c.status === 'closed' ? 'finished' : ''}" style="left:${Math.max(0, x(c.opened)) + 1}px;width:${Math.max(21, x(b) - Math.max(0, x(c.opened)) - 3)}px" data-a="tableOpen" data-t="${t.id}">Walk-in · ${c.guests}</button>`;
+        blocks += `<button class="tl-blk walkin ${c.status === 'closed' ? 'finished' : ''}" style="left:${Math.max(0, x(c.opened)) + 1}px;width:${Math.max(21, x(b) - Math.max(0, x(c.opened)) - 3)}px" data-a="tableOpen" data-t="${t.id}"><span>Walk-in · ${c.guests}</span></button>`;
       });
       h += row(t.id, t.cap, blocks);
     });
@@ -118,7 +118,7 @@ TABS.book = () => {
   const tight = isToday ? overPace(n).filter(p => p.at + 15 * MIN > n).slice(0, 2) : overPace(dayMs).slice(0, 2);
   return page(`<div class="scroll" data-scroll="main">
     ${head(`${esc(VENUE.name)} · ${VENUE.service}`, isToday ? 'Tonight' : fmtDay(dayMs), { aside: bookAside(isToday), sub: idx < 2 ? (([l, t]) => pill(l.replace(/ by .*/, ''), t))(preState(key)) : '' })}
-    <div class="daynav"><button data-a="day" data-k="${dayKey(days[Math.max(0, idx - 1)])}" ${idx === 0 ? 'disabled' : ''}>‹ ${dl(idx - 1)}</button>
+    <div class="daynav"><button data-a="day" data-k="${dayKey(days[Math.max(0, idx - 1)])}" ${idx === 0 ? 'disabled aria-hidden="true"' : ''}>${idx === 0 ? '' : '‹ ' + dl(idx - 1)}</button>
       <button data-a="day" data-k="${dayKey(days[Math.min(9, idx + 1)])}" ${idx === 9 ? 'disabled' : ''}>${dl(idx + 1)} ›</button></div>
     <div class="figs">${figs.map(([v, l, t]) => `<div><b>${v}</b><span class="l">${l}</span>${tag(t)}</div>`).join('')}</div>
     ${pref('pace') === 'chart' ? paceChart(dayMs, isToday) : tight.map(p => `<div class="callout amber" style="margin-top:21px"><b>${fmtTime(p.at)} is over pace.</b> ${p.covers} covers booked. The kitchen takes ${S.settings.pace} per 15 minutes.</div>`).join('')}

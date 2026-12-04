@@ -26,8 +26,8 @@ Object.assign(A, {
   fnOpen() { if (!can('staff')) return; ui.sheet = { type: 'staffEvent', k: 'staffEvent', n: '', group: '', room: '2A', s: 720, len: 60, g: 24, style: 'buffet', bar: false, action: false }; render(); },
   fnSet(d) {
     const x = ui.sheet; if (!x || x.type !== 'staffEvent') return;
-    if (d.k === 's') x.s = Math.max(360, Math.min(1440 - x.len, x.s + 30 * Math.sign(+d.d)));
-    else if (d.k === 'len') x.len = Math.max(30, Math.min(480, 1440 - x.s, x.len + 30 * Math.sign(+d.d)));
+    if (d.k === 's') x.s = Math.max(FN_FIRST, Math.min(FN_LAST - x.len, x.s + 30 * Math.sign(+d.d)));
+    else if (d.k === 'len') x.len = Math.max(30, Math.min(FN_MAX, FN_LAST - x.s, x.len + 30 * Math.sign(+d.d)));
     else if (d.k === 'bar' || d.k === 'action') x[d.k] = !x[d.k];
     else if (d.k === 'style' && ST_STYLE[d.v]) x.style = d.v;
     else if (d.k === 'room' && ST_ROOMS[d.v]) x.room = d.v;
@@ -75,7 +75,7 @@ Object.assign(IN, {
   fnName(v) { ui.sheet.n = v; const b = document.querySelector('[data-a=fnSave]'); if (b) b.disabled = !fnOk(ui.sheet); },
   fnGroup(v) { ui.sheet.group = v; },
   fnGuests(v) { ui.sheet.g = Math.max(0, Math.min(600, parseInt(String(v).replace(/\D/g, ''), 10) || 0)); const b = document.querySelector('[data-a=fnSave]'), n = document.querySelector('#fn-need'); if (b) b.disabled = !fnOk(ui.sheet);
-    if (n) { const need = stNeed(fnDraft(ui.sheet)); n.textContent = ui.sheet.g >= 1 ? 'The ratios ask for ' + ST_EVENT_ROLES.filter(r => need[r]).map(r => `${need[r]} ${r.toLowerCase()}${need[r] > 1 ? 's' : ''}`).join(', ') + '.' : 'Enter the guest count to see the crew.'; } },
+    if (n) n.textContent = fnNeedText(ui.sheet); },
   ppFirst(v) { ui.sheet.first = v; const b = document.querySelector('[data-a=ppSave]'); if (b) b.disabled = !ppOk(ui.sheet); },
   ppLast(v) { ui.sheet.last = v; const b = document.querySelector('[data-a=ppSave]'); if (b) b.disabled = !ppOk(ui.sheet); },
 });
@@ -104,11 +104,11 @@ Object.assign(A, {
   breakageOpen() { if (!S.user) return; ui.sheet = { type: 'breakage', k: 'breakage', kind: '', qty: 1, cause: '', room: '', what: '' }; render(); },
   breakageSet(d) {
     const x = ui.sheet; if (!x || x.type !== 'breakage') return;
-    if (d.k === 'qty') x.qty = Math.max(1, Math.min(99, x.qty + Math.sign(+d.d))); else if (['kind', 'cause', 'room'].includes(d.k)) x[d.k] = d.v;
+    if (d.k === 'qty') x.qty = Math.max(1, Math.min(99, x.qty + Math.sign(+d.d))); else if ((d.k === 'kind' && BK_TYPES.includes(d.v)) || (d.k === 'cause' && BK_CAUSES.includes(d.v)) || (d.k === 'room' && BK_PLACES().includes(d.v))) x[d.k] = d.v;
     render();
   },
   breakageSave() {
-    const x = ui.sheet; if (!S.user || !x || x.type !== 'breakage' || !BK_TYPES.includes(x.kind) || !BK_CAUSES.includes(x.cause) || !x.room) return;
+    const x = ui.sheet; if (!S.user || !x || x.type !== 'breakage' || !BK_TYPES.includes(x.kind) || !BK_CAUSES.includes(x.cause) || !BK_PLACES().includes(x.room)) return;
     S.pro.breakage = S.pro.breakage || []; S.pro.breakage.push({ id: uid('b'), at: now(), kind: x.kind, qty: x.qty, cause: x.cause, room: x.room, what: x.what.trim().slice(0, 60) });
     emit('breakage.reported', { actor: me().pid, place: VENUE.place, payload: { kind: x.kind, pieces: x.qty, cause: x.cause, where: x.room } });
     save(); ui.sheet = null; render(); toast('Recorded. Thank you for saying so.');

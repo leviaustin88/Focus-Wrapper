@@ -42,7 +42,8 @@ function tableSvg(t, detail) {
     ? `<circle class="ring ${q ? 'q' : ''}" cx="${cx}" cy="${cy}" r="${t.r + 1.1}"/><circle class="sh" cx="${cx}" cy="${cy}" r="${t.r}"/>`
     : `<rect class="ring ${q ? 'q' : ''}" x="${t.x - 1.1}" y="${t.y - 1.1}" width="${t.w + 2.2}" height="${t.h + 2.2}" rx="3"/><rect class="sh" x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" rx="2.2"/>`;
   const fx = round ? cx + t.r * .72 : t.x + t.w - .6, fy = round ? cy - t.r * .72 : t.y + .6;
-  return `<g class="tb ${cls}" data-a="tableOpen" data-t="${t.id}" role="button" tabindex="0" aria-label="Table ${t.id}, ${sub}${flag ? ', needs you' : ''}${q ? ', guest with a QUID' : ''}">${chairs(t, occ)}${shape}
+  const hit = round ? `<circle class="hit" cx="${cx}" cy="${cy}" r="${t.r + 4.5}"/>` : `<rect class="hit" x="${t.x - 4}" y="${t.y - 4}" width="${t.w + 8}" height="${t.h + 8}"/>`;   // a larger place to tap than the table drawn
+  return `<g class="tb ${cls}" data-a="tableOpen" data-t="${t.id}" role="button" tabindex="0" aria-label="Table ${t.id}, ${sub}${flag ? ', needs you' : ''}${q ? ', guest with a QUID' : ''}">${hit}${chairs(t, occ)}${shape}
     ${detail ? `<text class="tn" x="${cx}" y="${cy - 1.3}">${t.id}</text><text class="ts" x="${cx}" y="${cy + 3.5}">${sub.toUpperCase()}</text>` : `<text class="tn" x="${cx}" y="${cy + .3}">${t.id}</text>`}
     ${flag ? `<circle class="flag" cx="${fx}" cy="${fy}" r="1.5"/>` : ''}</g>`;
 }

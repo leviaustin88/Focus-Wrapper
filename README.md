@@ -79,6 +79,8 @@ Chapter 8, from the operator's 2015 end-of-day workbooks. Eight counted items fr
 - Counted sales = received − returned. Waste = returned × food cost. Labor waste = returned × labor cost.
 - Shrinkage or error = counted sales − point-of-sale sales. Real waste = ordered − point-of-sale sales.
 - Tomorrow's make = the average sold over the last four same weekdays, plus a tenth, plus another tenth if it sold out on two of the four.
+- A night's counts belong to its service day, which closes at 5:00 AM. A count entered at 12:30 AM is still tonight's. The rest of the app turns over at midnight.
+- Month to date reaches back to the 1st on any day of the month. The last four weeks are always 28 full days.
 - Costs, the history and the hourly rate are made up. Nothing is read from or sent to another system.
 
 ## The School
@@ -88,7 +90,10 @@ For every team member, from the pearl key. Lessons and the quiz are generated fr
 - **Courses:** steps of service, pre-shift, the numbers, and a written reflection (watch three titles the operator named, then write why you do this work).
 - **Quiz:** ten questions, eight to pass, retakes allowed.
 - **Certificate:** Training, then Proficient (lessons read, quiz passed, reflection submitted), then Lead (an observed service signed off by a GM or admin seat). It is a private certificate of the house and never says accredited.
-- The reflection is never written to the ledger. Progress survives Restart the night.
+- The reflection is never written to the ledger. Once the certificate is issued, the reflection stands with it.
+- A quiz keeps the questions it started with: a window changed mid-attempt applies to the next attempt.
+- Someone who has met all three is made Proficient the next time the school opens, even if the standard moved in between.
+- Progress survives Restart the night.
 
 ## Staffing
 
@@ -127,13 +132,20 @@ Each step is an event: `shift.requested`, `shift.assigned`, `shift.declined`, `s
 ### Event orders, the pool, and changing the crew
 
 - **Add an event.** A seat adds an event for tomorrow: name, group, service, room, start, length, guests, a bar, action stations. The sheet shows the crew the ratios ask for before it is saved. Saved events can be removed. The ledger carries the service, room, times and guest count, never the name.
+- **Events run from 8:00 AM to 9:30 PM, at most six hours,** so a catering attendant's setup and breakdown still fit a shift. The sheet says how much of the crew the pool can cover before it is saved.
 - **Add a person.** First name, last initial, roles, proficiency, availability. Nothing else can be entered.
 - **Change the crew.** Inside an event a seat can take someone off. The ratios look for someone else, or the slot opens.
 - **Each event has a timed run line:** setup from, room set by, service, clear by.
 
 ### Function profit
 
-For payroll seats, inside each event: sales, cost of sales, labor in three departments (floor and runners, kitchen, stewarding), profit, and the room rental needed to reach the goal. The goal (32.2 cents of each sales dollar) and the shape of the solver come from the 2015 banquet model. Every price, cost and rate is made up, and the service charge split is not modeled.
+For payroll seats, inside each event: sales, cost of sales, labor in three departments (floor and runners, kitchen, stewarding), profit, and the room rental needed to reach the goal. The goal (32.2 cents of each sales dollar) and the shape of the solver come from the 2015 banquet model. Every price, cost and rate is made up, and the service charge split is not modeled. Labor includes the open positions at their rate, so a function that is short of people is not shown as reaching its goal. A loss is written as a loss.
+
+### Pins that hold
+
+- A placement by hand, or an approved pick-up, is refused if it would push out a placement already made, including the same person's own.
+- Marking someone off clears their placements. The ratios refill.
+- Someone just taken off an event is not offered for it again.
 
 ### Folding and totals
 
@@ -282,6 +294,7 @@ Types are `object.verb`, past tense.
 - **Passkeys, text messages, card payments, printing, scanning.** The controls work. Nothing leaves the device.
 - **LILLI.** The five answers are computed from state on the device. No model is called.
 - **Storage.** State lives in the browser. Two devices do not see each other.
+- **The nightly reset.** The demo starts a fresh night after three and a half hours or at midnight. The house as it was set up (operation type, rooms' services, the standard, seats, vendors, payroll, ratios, the pool, linked files) is kept. Tomorrow's plan, tonight's counts and the night's activity start fresh. Restart the night clears everything except your settings and the school.
 
 ## Judgment calls worth a look
 
@@ -301,7 +314,7 @@ Types are `object.verb`, past tense.
 
 Both need Playwright and a built `index.html`.
 
-- `node tests/walkthrough.js` is a scripted click-through of both roles with 847 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, the staffing rules, all eight styles, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
+- `node tests/walkthrough.js` is a scripted click-through of both roles with 892 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, the staffing rules, all eight styles, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
 - `node tests/stress.js` is a random-tap run of 4,800 actions across four roles, auditing the chain, the ledger for personal data, the step and table states, and the frame for overflow.
 
 ## Working on it

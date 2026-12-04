@@ -6,7 +6,7 @@ module.exports = async ({ p, ok, tap, ev, voice, as }) => {
   const readAll = async () => { while (await p.locator('[data-a=schoolRead]').count()) await p.locator('[data-a=schoolRead]').first().click(); };
   /* answer the question on screen, rightly or wrongly, by tapping one of its three choices */
   const answer = async right => {
-    const v = await ev(() => { const c = S.school[S.user].quiz.cur, q = schoolQuiz(S.user, c.n)[c.a.length]; return { right: q.right, wrong: q.choices.find(x => x.v !== q.right).v }; });
+    const v = await ev(() => { const c = S.school[S.user].quiz.cur, q = (c.qs || schoolQuiz(S.user, c.n))[c.a.length]; return { right: q.right, wrong: q.choices.find(x => x.v !== q.right).v }; });
     await tap(`[data-a=schoolAnswer][data-v="${right ? v.right : v.wrong}"]`);
   };
   /* tap targets under 44 high, and anything wider than the frame, on whatever is showing */

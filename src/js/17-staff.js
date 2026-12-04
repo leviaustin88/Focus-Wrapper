@@ -111,13 +111,13 @@ const stKitchen = e => { if (!e.action) return ''; const n = Math.ceil(e.g / rat
 const stRev = e => e.g * (ST_PRICE[e.style] + (e.bar ? ST_BAR_PRICE : 0));
 const stKey = k => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; };
 
-function staffPlan(extra) {
+function staffPlan(extra, evx) {
   const off = (S.pro.staffOff || {}), pins = (S.pro.pins || []).concat(extra || []), A = [], shifts = {}, kept = new Set(), outs = new Set((S.pro.outs || []).map(x => x.key + '|' + x.pid));
   const pool = stPool().filter(p => !off[p.id]).concat([...new Set(pins.map(x => x.pid).filter(id => id.startsWith('u:')))].map(stP).filter(Boolean));
   const natural = p => p.avail === 'AM' ? 420 : p.avail === 'PM' ? 840 : 660;
   const starts = p => p.avail === 'AM' ? [360, 420] : p.avail === 'PM' ? [660, 840] : ST_SHIFTS;
   const adj = (x, y) => x === y || ST_ADJ.some(([m, n]) => (m === x && n === y) || (m === y && n === x));
-  const evs = stEvents().slice().sort((x, y) => x.s - y.s || x.floor - y.floor).map(e => ({ ...e, need: stNeed(e), crew: Object.fromEntries(ST_EVENT_ROLES.map(r => [r, []])), open: {} }));
+  const evs = stEvents().concat(evx || []).slice().sort((x, y) => x.s - y.s || x.floor - y.floor).map(e => ({ ...e, need: stNeed(e), crew: Object.fromEntries(ST_EVENT_ROLES.map(r => [r, []])), open: {} }));
   // Can this person take this role at this event, and how good a choice is it. A pin skips the preferences, never the physics.
   const consider = (p, role, e, pinned) => {
     const [lead, trail] = ST_LEAD[role], mine = A.filter(x => x.pid === p.id);
@@ -182,20 +182,22 @@ function staffPlan(extra) {
   const guests = sum(evs, e => e.g) || 1, shared = role => sum(fl.filter(f => f.role === role), f => f.ids.length) * ST_PAID * ST_WAGE[role] * cost;
   evs.forEach(e => { const food = e.g * ST_PRICE[e.style], bev = e.bar ? e.g * ST_BAR_PRICE : 0, cooks = (ST_COOK.per[e.style] ? Math.ceil(e.g / ST_COOK.per[e.style]) : 0) + (e.action ? Math.ceil(e.g / ratioOf('action')) : 0);
     const kitchen = cooks * ((e.e - e.s) / 60 + ST_COOK.prep) * ST_COOK.wage * cost, runners = shared('Runner') * e.g / guests, steward = shared('Steward') * e.g / guests, cogs = food * ST_COGS.food + bev * ST_COGS.bev;
-    const laborAll = e.labor + runners + kitchen + steward, profit = e.rev - cogs - laborAll;
-    Object.assign(e, { cooks, kitchen, runners, steward, cogs, laborAll, profit, rental: Math.max(0, ST_GOAL * e.rev - profit) }); });
+    const openLabor = sum(Object.entries(e.open), ([r, n]) => n * (e.e - e.s + ST_LEAD[r][0] + ST_LEAD[r][1]) / 60 * ST_WAGE[r]) * cost;
+    const laborAll = e.labor + openLabor + runners + kitchen + steward, profit = e.rev - cogs - laborAll;
+    Object.assign(e, { cooks, kitchen, runners, steward, cogs, openLabor, laborAll, profit, rental: Math.max(0, ST_GOAL * e.rev - profit) }); });
   const tot = { events: evs.length, guests: sum(evs, e => e.g), planned: sum(evs, e => e.planned) + sum(fl, f => f.ids.length), needed: sum(evs, e => Math.max(e.needed, e.planned)) + sum(fl, f => Math.max(f.need, f.ids.length)), open: sum(openings, o => o.n),
     people: Object.keys(shifts).length, hours: sum(Object.keys(shifts), paid), labor: sum(Object.keys(shifts), id => paid(id) * ST_WAGE[shifts[id].role]) * cost, rev: sum(evs, e => e.rev),
     hand: [...kept].filter(k => !k.includes('|u:')).length, picked: [...kept].filter(k => k.includes('|u:')).length, outs: outs.size,
     atGoal: evs.filter(e => !e.rental).length, rental: sum(evs, e => e.rental) };
   return { evs, shifts, floats, openings, A, kept, tot };
 }
-const stCanPlace = (key, pid) => staffPlan([{ key, pid, via: 'hand' }]).kept.has(key + '|' + pid);
+const stKeepsAll = (before, after, key, pid) => after.kept.has(key + '|' + pid) && [...before.kept].every(k => after.kept.has(k));
+const stCanPlace = (key, pid) => stKeepsAll(staffPlan(), staffPlan([{ key, pid, via: 'hand' }]), key, pid);
 // A placement by hand is offered only when it closes a gap without opening another. Returns the day as it would stand.
-const stPlaceable = (plan, key, pid) => { const p = stP(pid); if (!p || !p.roles.includes(stKey(key)[1])) return null; const after = staffPlan([{ key, pid, via: 'hand' }]); return after.kept.has(key + '|' + pid) && after.tot.open < plan.tot.open ? after : null; };
+const stPlaceable = (plan, key, pid) => { const p = stP(pid); if (!p || !p.roles.includes(stKey(key)[1]) || (S.pro.outs || []).some(o => o.key === key && o.pid === pid)) return null; const after = staffPlan([{ key, pid, via: 'hand' }]); return stKeepsAll(plan, after, key, pid) && after.tot.open < plan.tot.open ? after : null; };
 const stOver = m => m < 60 ? `${m} min` : stH(m / 60);
 // Where a pinned person stands in the plan: the words for one line.
-const stWhere = (plan, key) => { const [id, role] = stKey(key), e = plan.evs.find(x => x.id === id); return e ? { role, what: `${esc(e.n)}, ${e.room}`, when: `${hm(e.s - ST_LEAD[role][0])} to ${hm(e.e + ST_LEAD[role][1])}` } : { role, what: `${id} shift, every floor`, when: `${hm(ST_HALF[id][0])} to ${hm(ST_HALF[id][1])}` }; };
+const stWhere = (plan, key) => { const [id, role] = stKey(key), e = plan.evs.find(x => x.id === id); if (!e && !ST_HALF[id]) return { role, what: 'No longer on the schedule', when: '' }; return e ? { role, what: `${esc(e.n)}, ${e.room}`, when: `${hm(e.s - ST_LEAD[role][0])} to ${hm(e.e + ST_LEAD[role][1])}` } : { role, what: `${id} shift, every floor`, when: `${hm(ST_HALF[id][0])} to ${hm(ST_HALF[id][1])}` }; };
 
 const stName = (id, extra = '') => { const p = stP(id); return `<span>${esc(p.n)}${p.prof === 'Training' ? ' ' + pill('Training', 'dashed') : ''}${extra}</span>`; };
 const stH = h => `${Math.round(h * 10) / 10} h`;
@@ -217,8 +219,8 @@ PRO_BODY.staffing = () => {
       <p class="small mono" style="margin-top:13px">${stH(e.hours)} on this event</p>
       ${pay ? `<div class="gh" style="margin-top:21px"><span class="eyebrow">Function profit</span><b>sample prices and rates</b></div>
       <div class="kv">${[['Sales', `<span class="mono">${money0(e.rev)}</span>`], ['Cost of sales', `<span class="mono">${money0(e.cogs)}</span>`],
-        ['Labor', `<span class="mono">${money0(e.laborAll)}</span><span class="small">Floor ${money0(e.labor)} · runners ${money0(e.runners)} · kitchen ${money0(e.kitchen)}${e.cooks ? ` for ${plural(e.cooks, 'cook')}` : ''} · stewarding ${money0(e.steward)}</span>`],
-        ['Profit', `<span class="mono">${money0(e.profit)}</span><span class="small">${Math.round(e.profit / e.rev * 100)}¢ of each sales dollar. The goal is ${Math.round(ST_GOAL * 100)}¢.</span>`],
+        ['Labor', `<span class="mono">${money0(e.laborAll)}</span><span class="small">Floor ${money0(e.labor)}${e.openLabor ? ` · ${money0(e.openLabor)} for ${plural(e.short, 'open position')}, at its rate` : ''} · runners ${money0(e.runners)} · kitchen ${money0(e.kitchen)}${e.cooks ? ` for ${plural(e.cooks, 'cook')}` : ''} · stewarding ${money0(e.steward)}</span>`],
+        ['Profit', e.profit >= 0 ? `<span class="mono">${money0(e.profit)}</span><span class="small">${Math.round(e.profit / e.rev * 100)}¢ of each sales dollar. The goal is ${Math.round(ST_GOAL * 100)}¢.</span>` : `<span class="mono">A loss of ${money0(-e.profit)}</span><span class="small">The goal is ${Math.round(ST_GOAL * 100)}¢ of each sales dollar.</span>`],
         ['Goal', e.rental ? pill(`Room rental needed ${money0(e.rental)}`, 'amber') : pill('At goal', 'sage')]].map(([l, v]) => `<div class="f"><span class="eyebrow">${l}</span><span class="v col">${v}</span></div>`).join('')}</div>` : ''}
       ${ed ? `<div class="links"><button class="link plain" data-a="stEdit" data-id="${e.id}">${ui.stEdit === e.id ? 'Done changing the crew' : 'Change the crew'}</button>${(S.pro.events || []).includes(ST_EVENTS.concat(S.pro.events || []).find(x => x.id === e.id)) ? `<button class="link plain warn" data-a="fnRemove" data-id="${e.id}">Remove this event</button>` : ''}</div>` : ''}`;
     const flBody = (role, k, of) => `<p class="small">One per ${ratioOf(k)} ${of}, counted at the busiest moment of the shift.</p>
@@ -281,8 +283,12 @@ SHEETS.staffPlace = () => { const key = ui.sheet.key, plan = staffPlan(), w = st
     <p class="small" style="margin-top:13px">A placement by hand stands. The ratios fill around it.</p></div><div class="sh-pad"></div>`; };
 
 /* Add an event to tomorrow. The ratios staff it the moment it is saved. */
+const fnNeedText = d => { if (!(d.g >= 1)) return 'Enter the guest count to see the crew.'; const need = stNeed(fnDraft(d)), c = fnCover(d);
+  return 'The ratios ask for ' + ST_EVENT_ROLES.filter(r => need[r]).map(r => `${need[r]} ${r.toLowerCase()}${need[r] > 1 ? 's' : ''}`).join(', ') + `. The pool covers ${c.have} of ${c.need}${c.have < c.need ? '. The rest open for the team to pick up' : ''}.`; };
 const fnDraft = d => ({ id: 'draft', n: d.n, group: d.group, room: d.room, floor: ST_ROOMS[d.room], s: d.s, e: d.s + d.len, g: d.g, style: d.style, bar: d.bar ? 1 : 0, action: d.action ? 1 : 0 });
-const fnOk = d => !!d.n.trim() && d.g >= 1 && d.g <= 600 && d.s + d.len <= 1440;
+const FN_FIRST = 480, FN_LAST = 1290, FN_MAX = 360;                                        // starts from 8:00 AM, ends by 9:30 PM, runs at most six hours: setup and breakdown still fit a shift
+const fnOk = d => !!d.n.trim() && d.g >= 1 && d.g <= 600 && d.s >= FN_FIRST && d.s + d.len <= FN_LAST && d.len <= FN_MAX;
+const fnCover = d => { if (!(d.g >= 1)) return null; const e = staffPlan(null, [fnDraft(d)]).evs.find(x => x.id === 'draft'); return { have: e.planned, need: Math.max(e.needed, e.planned) }; };
 SHEETS.staffEvent = () => { const d = ui.sheet, need = stNeed(fnDraft(d)), chips = (k, opts) => `<div class="chips">${opts.map(([v, l]) => `<button class="chip" data-a="fnSet" data-k="${k}" data-v="${v}" aria-pressed="${String(d[k]) === String(v)}">${l}</button>`).join('')}</div>`;
   const step = (k, label, val, lo, hi) => `<div class="setrow"><div><b>${label}</b><span>${val}</span></div><div class="stepper"><button class="ib" data-a="fnSet" data-k="${k}" data-d="-1" aria-label="${label}: less" ${lo ? 'disabled' : ''}>${I.minus}</button><button class="ib" data-a="fnSet" data-k="${k}" data-d="1" aria-label="${label}: more" ${hi ? 'disabled' : ''}>${I.plus}</button></div></div>`;
   return sheetHead('Add an event', 'For tomorrow. The ratios staff it as soon as it is saved.', 'Event order') + `
@@ -291,9 +297,10 @@ SHEETS.staffEvent = () => { const d = ui.sheet, need = stNeed(fnDraft(d)), chips
     <div class="sec-l"><span class="eyebrow">Service</span></div>${chips('style', Object.entries(ST_STYLE))}
     <div class="chips" style="margin-top:8px"><button class="chip" data-a="fnSet" data-k="bar" data-v="t" aria-pressed="${!!d.bar}">With a bar</button><button class="chip" data-a="fnSet" data-k="action" data-v="t" aria-pressed="${!!d.action}">Action stations</button></div>
     <div class="sec-l"><span class="eyebrow">Room</span></div>${chips('room', Object.keys(ST_ROOMS).map(r => [r, `${r} · Level ${ST_ROOMS[r]}`]))}
-    ${step('s', 'Starts', hm(d.s), d.s <= 360, d.s + d.len >= 1440)}${step('len', 'Runs', `${stH(d.len / 60)}, to ${hm(d.s + d.len)}`, d.len <= 30, d.len >= 480 || d.s + d.len >= 1440)}
+    ${step('s', 'Starts', hm(d.s), d.s <= FN_FIRST, d.s + d.len >= FN_LAST)}${step('len', 'Runs', `${stH(d.len / 60)}, to ${hm(d.s + d.len)}`, d.len <= 30, d.len >= FN_MAX || d.s + d.len >= FN_LAST)}
     <div class="setrow"><div><b>Guests</b><span>The guarantee</span></div><input class="field" style="width:89px;text-align:right" data-in="fnGuests" data-focus="fnGuests" inputmode="numeric" value="${d.g || ''}" maxlength="3" aria-label="Guests"></div>
-    <p class="small" id="fn-need" style="margin-top:13px">${d.g >= 1 ? 'The ratios ask for ' + ST_EVENT_ROLES.filter(r => need[r]).map(r => `${need[r]} ${r.toLowerCase()}${need[r] > 1 ? 's' : ''}`).join(', ') + '.' : 'Enter the guest count to see the crew.'}</p></div>
+    <p class="small" id="fn-need" style="margin-top:13px">${fnNeedText(d)}</p>
+    <p class="small" style="margin-top:5px">Events start from ${hm(FN_FIRST)} and end by ${hm(FN_LAST)}, so setup and breakdown fit a shift.</p></div>
   <div class="sh-f"><button class="btn primary grow" data-a="fnSave" ${fnOk(d) ? '' : 'disabled'}>Add to tomorrow</button></div>`; };
 
 /* Add a person to the pool. The form has the safe fields and no others. */

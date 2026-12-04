@@ -153,7 +153,8 @@ function askAgain(ch, p) {
   const left = Math.max(0, (p ? p.due : x.due) - n);
   const ev = emit('promise.repeated', { actor: me().pid, place: tablePlace(ch.table), thing: 'chk_' + ch.id,
     payload: { kind: p ? p.kind : 'check', minutes: Math.round((n - (p ? p.at : ch.asked)) / MIN), from_sec: Math.round(left / 1000), to_sec: Math.round(left / 2000) } });
-  if (p) Object.assign(p, { twice: n, due0: p.due, due: n + left / 2, twiceEv: ev }); else ch.askedTwice = { at: n, ev };
+  // a promise already past its time stays past it: halving what is left only ever brings the time closer
+  if (p) Object.assign(p, { twice: n, due0: p.due, due: left > 0 ? n + left / 2 : p.due, twiceEv: ev }); else ch.askedTwice = { at: n, ev };
   save(); buzz(12); render();
 }
 const keyMs = key => new Date(key + 'T00:00:00').getTime();
@@ -173,7 +174,7 @@ Object.assign(A, {
   },
   signout() { if (S.user) emit('session.ended', { actor: me().pid, payload: { kind: 'staff' } }); S.user = null; save(); go('door'); },
   resetDemo() { ui.sheet = { type: 'confirmReset' }; render(); },
-  resetDemoGo() { const u = S.user, look = S.settings.look, prefs = S.prefs; S = seed(); S.user = u; S.settings.look = look; S.prefs = prefs || {}; save(); ui.day = null; ui.checkId = null; ui.verify = null; ui.tab = pref('home'); go('main'); toast('A fresh night. It is 7:07 PM.'); },
+  resetDemoGo() { const u = S.user, school = S.school, look = S.settings.look, prefs = S.prefs; S = seed(); S.user = u; S.settings.look = look; S.prefs = prefs || {}; if (school) S.school = school; save(); ui.day = null; ui.checkId = null; ui.verify = null; ui.tab = pref('home'); go('main'); toast('A fresh night. It is 7:07 PM.'); },
 
   /* ----- the corner keys ----- */
   os() { if (ui.screen === 'os') return A.osBack(); ui.osFrom = ui.screen; go('os'); },
@@ -330,8 +331,8 @@ Object.assign(A, {
 
   /* ----- TABLESIDE PRO: set by the seats, read by the floor ----- */
   proOpen() { if (!can('pro')) return toast('TABLESIDE PRO is managed by the admin, GM and manager seats.'); ui.proSvc = null; go('pro'); },
-  proHome() { ui.proSvc = null; go('pro'); },
-  proCh(d) { ui.proCh = d.c; ui.proSvc = null; go('proch'); },
+  proHome() { if (!can('pro')) return; ui.proSvc = null; go('pro'); },
+  proCh(d) { if (!can('pro')) return; ui.proCh = d.c; ui.proSvc = null; go('proch'); },
   proSvc(d) { ui.proCh = 'service'; ui.proSvc = d.s; go('proch'); },
   proSvcBack() { ui.proSvc = null; go('proch'); },
   stdWin(d) {
@@ -418,7 +419,7 @@ Object.assign(A, {
     save(); render();
   },
   ratioReset() { if (!can('staff') || !Object.keys(S.pro.ratios || {}).length) return; S.pro.ratios = {}; emit('ratio.changed', { actor: me().pid, place: VENUE.place, payload: { returned_to: 'house ratios' } }); save(); render(); toast('The matrix is back on the house ratios.'); },
-  staffOff(d) { if (!can('staff') || !stP(d.id)) return; S.pro.staffOff = S.pro.staffOff || {}; if (S.pro.staffOff[d.id]) delete S.pro.staffOff[d.id]; else S.pro.staffOff[d.id] = 1; save(); render(); },
+  staffOff(d) { if (!can('staff') || !stP(d.id)) return; S.pro.staffOff = S.pro.staffOff || {}; if (S.pro.staffOff[d.id]) delete S.pro.staffOff[d.id]; else { S.pro.staffOff[d.id] = 1; S.pro.pins = (S.pro.pins || []).filter(x => x.pid !== d.id); S.pro.outs = (S.pro.outs || []).filter(x => x.pid !== d.id); } save(); render(); },
   vendorOpen() { if (!can('vendors')) return; ui.sheet = { type: 'vendor', name: '', cat: VENDOR_CATS[0] }; render(); },
   vendorCat(d) { ui.sheet.cat = d.v; render(); },
   vendorSave() { const n = ui.sheet.name.trim(); if (!n || !can('vendors')) return; S.pro.vendors.push({ id: uid('v'), name: n, cat: ui.sheet.cat, days: '', cutoff: '' }); save(); ui.sheet = null; render(); },
@@ -484,7 +485,10 @@ Object.assign(A, {
   },
   /* a slip of the thumb: unmark it. The event is reversed, not erased, and the window goes back to what it was. */
   askedOnce(d) {
-    const ch = checkById(d.id), p = ch && d.p ? (ch.promises || []).find(x => x.id === d.p) : null;
+    const ch = checkById(d.id), p = ch && d.p ? (ch.promises || []).find(x => x.id === d.p) : null, n = now();
+    if (!ch || ch.status !== 'open' || !(canEdit(ch) || can('twice'))) return;                       // the server, or a seat
+    if (p && (p.done || !p.twice || n - p.twice >= 3 * MIN)) return;                                   // open, and within three minutes
+    if (!d.p && (!ch.askedTwice || n - ch.askedTwice.at >= 3 * MIN)) return;
     if (p && p.twice) { reverseEvent(p.twiceEv, 'asked twice unmarked'); p.due = p.due0; delete p.twice; delete p.due0; delete p.twiceEv; }
     else if (ch && !d.p && ch.askedTwice) { reverseEvent(ch.askedTwice.ev, 'asked twice unmarked'); delete ch.askedTwice; }
     else return;
@@ -680,14 +684,15 @@ Object.assign(A, {
   },
   mAlg(d) { ui.sheet.allergens = tgl(ui.sheet.allergens, d.v); buzz(); render(); },
   mReq(d) { ui.sheet.reqs = tgl(ui.sheet.reqs, d.v); render(); },
-  mQty(d) { ui.sheet.qty = Math.max(1, ui.sheet.qty + +d.d); render(); },
+  mQty(d) { if (+d.d > 0 && isSoldOut(ui.sheet.iid)) return toast(`${esc(ITEMS[ui.sheet.iid].n)} is sold out tonight.`); ui.sheet.qty = Math.max(1, ui.sheet.qty + +d.d); render(); },
   mSave() {
     const sh = ui.sheet, it = ITEMS[sh.iid], ch = cur(), mods = [];
     it.g.forEach(k => { const g = G[k]; (sh.sel[g.n] || []).forEach(n => { const o = g.o.find(x => x[0] === n); mods.push(o[1] ? { g: g.n, n, p: o[1] } : { g: g.n, n }); }); });
     const on = seatAllergies(ch, sh.seat), hits = lineAllergens(sh.iid, mods).filter(a => on.includes(a));
     const allergens = [...new Set([...sh.allergens, ...hits])], note = [...sh.reqs, sh.note.trim()].filter(Boolean).join(', ');
     if (sh.lid) {
-      Object.assign(ch.items.find(x => x.lid === sh.lid), { mods, allergens, note, qty: sh.qty, seat: sh.seat, course: sh.course });
+      const was = ch.items.find(x => x.lid === sh.lid); if (isSoldOut(sh.iid) && sh.qty > was.qty) return toast(`${esc(it.n)} is sold out tonight.`);
+      Object.assign(was, { mods, allergens, note, qty: sh.qty, seat: sh.seat, course: sh.course });
       save(); ui.sheet = sh.back === 'tray' ? { type: 'tray' } : null; render(); toast('Item updated.');
       return;
     }

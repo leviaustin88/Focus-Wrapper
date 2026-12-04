@@ -109,7 +109,7 @@ SCREENS.school = () => {
   const why = r.why.at
     ? `<p class="body2 school-text" style="margin-top:8px">${esc(r.why.text)}</p>
       <div class="kv">${f('Submitted', `${fmtTime(r.why.at)} · ${schoolDate(r.why.at)}`)}${f('Read by', r.why.reads.length ? r.why.reads.map(x => `<span>${esc(schoolName(x.by))} · ${schoolDate(x.at)}</span>`).join('') : `<span class="blank">Not read yet</span>`)}</div>
-      <div class="links"><button class="link plain" data-a="schoolReopen">Write it again</button></div>`
+      ${c.prof ? `<p class="small" style="margin-top:8px">It stands with your certificate.</p>` : `<div class="links"><button class="link plain" data-a="schoolReopen">Write it again</button></div>`}`
     : `<div class="rule"><b>Watch</b>Bittersweet. The Bear. The Menu.</div>
       <div class="rule"><b>Then write</b>Why you do this work. Introspective, in your own words, what it means to you.</div>
       <div class="rule"><b>Who reads it</b>A person: a GM or admin seat. It is never scored by length, and it never goes into the ledger.</div>
@@ -119,7 +119,7 @@ SCREENS.school = () => {
 
   /* the quiz: one question at a time, then the result */
   let quiz, quizHead;
-  if (qz.cur) { const qs = schoolQuiz(id, qz.cur.n), q = qs[qz.cur.a.length];
+  if (qz.cur) { const qs = qz.cur.qs || schoolQuiz(id, qz.cur.n), q = qs[qz.cur.a.length];
     quizHead = fr(`${qz.cur.a.length} of ${qs.length}`, 'answered');
     quiz = `<p class="eyebrow" style="letter-spacing:.3em;margin-top:8px">Question ${qz.cur.a.length + 1} of ${qs.length} · step ${q.step}</p>
       <p class="title" style="margin-top:8px">${q.n}</p><p class="body2" style="margin-top:5px">${q.ask}</p>
@@ -173,12 +173,12 @@ SHEETS.schoolPerson = () => { const id = ui.sheet.id;
     ${f('Reflection', r.why.at ? `Submitted ${schoolDate(r.why.at)}` : `<span class="blank">Not submitted</span>`)}</div>
     ${r.why.at ? `<div class="sec-l"><span class="eyebrow">Why they serve</span><span class="small">in their own words</span></div><p class="body2 school-text">${esc(r.why.text)}</p>
     <p class="small" style="margin-top:13px">Read it as a person would. It is not scored, and it is not in the ledger.</p>` : ''}
-    ${st === 'Proficient' && !own ? `<p class="small" style="margin-top:13px">Signing says you observed a full service by ${esc(firstName(STAFF[id].name))}, and it met the standard.</p>` : ''}
+    ${st === 'Proficient' && !own ? `<p class="small" style="margin-top:13px">Signing says you observed a full service by ${esc(schoolName(id))}, and it met the standard.</p>` : ''}
   </div>
   ${st === 'Proficient' && !own ? `<div class="sh-f"><button class="btn primary grow" data-a="schoolSign" data-id="${id}">Sign off as Lead</button></div>` : `<div class="sh-pad"></div>`}`; };
 
 Object.assign(A, {
-  schoolOpen() { if (!S.user) return; if (ui.screen !== 'school') ui.schoolFrom = ui.screen; go('school'); },
+  schoolOpen() { if (!S.user) return; if (ui.screen !== 'school') ui.schoolFrom = ui.screen; if (schoolCheck(S.user)) { schoolSave(); toast('Proficient. Your certificate is issued.'); } go('school'); },
   schoolBack() { const from = ui.schoolFrom; go(from === 'os' || (['order', 'check'].includes(from) && cur()) ? from : 'main'); },
   /* a lesson is marked read by the person. Reading is not an event. Finishing a course is. */
   schoolRead(d) {
@@ -194,18 +194,19 @@ Object.assign(A, {
   },
   schoolQuizStart() {
     if (!S.user) return; const q = schoolRec(S.user).quiz; if (q.passed || q.cur) return;
-    q.n++; q.cur = { n: q.n, a: [] }; ui.fold['school:quiz'] = true;
+    q.n++; q.cur = { n: q.n, a: [], qs: schoolQuiz(S.user, q.n), svc: svcOfRoom('dining') }; ui.fold['school:quiz'] = true;
     schoolSave(); render();
   },
   schoolAnswer(d) {
     if (!S.user) return; const r = schoolRec(S.user), q = r.quiz, cur = q.cur; if (!cur) return;
-    const qs = schoolQuiz(S.user, cur.n), x = qs[cur.a.length]; if (!x || !x.choices.some(ch => ch.v === d.v)) return;
+    const qs = cur.qs || schoolQuiz(S.user, cur.n), x = qs[cur.a.length]; if (!x || !x.choices.some(ch => ch.v === d.v)) return;
     cur.a.push(d.v); buzz();
     if (cur.a.length < qs.length) { schoolSave(); render(); return toast(d.v === x.right ? `Right. ${x.said}.` : `The standard says: ${x.said.toLowerCase()}.`); }
-    const miss = qs.map((y, i) => ({ y, a: cur.a[i] })).filter(o => o.a !== o.y.right).map(o => ({ n: o.y.n, step: o.y.step, said: o.y.choices.find(ch => ch.v === o.a).l, right: o.y.choices.find(ch => ch.v === o.y.right).l }));
+    const lab = (y, v) => (y.choices.find(ch => ch.v === v) || { l: String(v) }).l;
+    const miss = qs.map((y, i) => ({ y, a: cur.a[i] })).filter(o => o.a !== o.y.right).map(o => ({ n: o.y.n, step: o.y.step, said: lab(o.y, o.a), right: lab(o.y, o.y.right) }));
     const score = qs.length - miss.length, pass = score >= SCHOOL_PASS;
     q.last = { n: cur.n, score, at: now(), miss }; q.cur = null;
-    if (pass) { q.passed = { n: cur.n, score, at: now() }; emit('quiz.passed', { actor: me().pid, place: VENUE.place, payload: { score, of: qs.length, attempt: cur.n, service: svcOfRoom('dining') } }); }
+    if (pass) { q.passed = { n: cur.n, score, at: now() }; emit('quiz.passed', { actor: me().pid, place: VENUE.place, payload: { score, of: qs.length, attempt: cur.n, service: cur.svc || svcOfRoom('dining') } }); }
     const cert = schoolCheck(S.user);
     schoolSave(); render();
     toast(cert ? 'Proficient. Your certificate is issued.' : pass ? `${score} of ${qs.length}. Passed.` : `${score} of ${qs.length}. The pass mark is ${SCHOOL_PASS}. Try again when you are ready.`);
@@ -218,7 +219,8 @@ Object.assign(A, {
     schoolSave(); render(); toast(cert ? 'Proficient. Your certificate is issued.' : 'Submitted. A person reads it.');
   },
   schoolReopen() {
-    if (!S.user) return; const w = schoolRec(S.user).why; if (!w.at) return;
+    if (!S.user) return; const r = schoolRec(S.user), w = r.why; if (!w.at) return;
+    if (r.cert.prof) return;                                            // it stands with the certificate it earned
     reverseEvent(w.ev, 'reflection reopened'); w.at = null; w.ev = null; w.reads = [];
     schoolSave(); render(); toast('Open again. It counts once you submit it.');
   },
