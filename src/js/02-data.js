@@ -97,17 +97,30 @@ const CAN = {
 };
 const CAN_LABEL = [['approve', 'Approve the room before opening'], ['staff', 'Mark someone off, and see the schedule refill'], ['standard', 'Change a step window or the kitchen pace'], ['rooms', 'Choose the service a room runs'], ['vendors', 'Add a vendor'], ['payroll', 'See payroll figures'], ['seats', 'Assign seats']];
 const OP_TYPES = [
-  ['single', 'Single unit', ['alacarte', 'counter', 'lounge']],
-  ['multi', 'Multi-unit', ['alacarte', 'counter', 'lounge', 'event']],
-  ['campus', 'Campus or corporate dining', ['alacarte', 'edr', 'meeting', 'event', 'onfloor', 'counter', 'coffee', 'market', 'lounge']],
-  ['hotel', 'Hotel or resort', ['alacarte', 'edr', 'meeting', 'event', 'lounge', 'coffee', 'market']],
-  ['club', 'Private club', ['alacarte', 'edr', 'event', 'lounge']],
-  ['health', 'Healthcare', ['counter', 'coffee', 'market', 'onfloor']],
-  ['edu', 'Education', ['counter', 'coffee', 'market', 'event']],
-  ['venue', 'Stadium or venue', ['counter', 'lounge', 'event', 'market']],
+  ['single', 'Single unit', ['alacarte', 'counter', 'lounge'], ['lunch', 'dinner']],
+  ['multi', 'Multi-unit', ['alacarte', 'counter', 'lounge', 'event'], ['lunch', 'dinner']],
+  ['campus', 'Campus or corporate dining', ['alacarte', 'edr', 'meeting', 'event', 'onfloor', 'counter', 'coffee', 'market', 'lounge'], ['breakfast', 'lunch', 'afternoon', 'dinner']],
+  ['hotel', 'Hotel or resort', ['alacarte', 'edr', 'meeting', 'event', 'lounge', 'coffee', 'market'], ['breakfast', 'lunch', 'afternoon', 'dinner', 'late']],
+  ['club', 'Private club', ['alacarte', 'edr', 'event', 'lounge'], ['lunch', 'dinner', 'late']],
+  ['pub', 'Pub or late-night bar', ['lounge', 'alacarte', 'counter'], ['lunch', 'afternoon', 'dinner', 'late']],
+  ['allday', 'Around the clock', ['counter', 'coffee', 'market'], ['breakfast', 'lunch', 'afternoon', 'dinner', 'late']],
+  ['health', 'Healthcare', ['counter', 'coffee', 'market', 'onfloor'], ['breakfast', 'lunch', 'afternoon', 'dinner', 'late']],
+  ['edu', 'Education', ['counter', 'coffee', 'market', 'event'], ['breakfast', 'lunch', 'dinner']],
+  ['venue', 'Stadium or venue', ['counter', 'lounge', 'event', 'market'], ['afternoon', 'dinner', 'late']],
 ];
+/* The meal periods, universal: together they cover the whole service day, 5:00 AM to 5:00 AM. Each runs until the next begins.
+   A house opens the ones it serves. Minutes are counted from the midnight that opens the service day, so late night ends at 1740, 5:00 AM. */
+const PERIODS = [['breakfast', 'Breakfast', 300], ['lunch', 'Lunch', 660], ['afternoon', 'Afternoon', 900], ['dinner', 'Dinner', 1020], ['late', 'Late night', 1380]];
+const PERIOD_END = 1740;
+/* A program runs over chosen hours with its own specials, and its own look: a theme change, not only a menu change. */
+const PROGRAMS = [{ id: 'noshnom', n: 'Noshnom LATENIGHT', line: 'Late night and happy hour, with their own menu and their own look.', look: 'beyond',
+  hours: [['Happy hour', 960, 1080], ['Late night', 1380, 1740]], specials: { sspritz: 7, spetnat: 9, saioli: 6, olives: 5, oysters: 18, lnburger: 13 } }];
 const CUES = [['Timing', 'Anticipate needs. Act before being asked. Protect the flow of the guest experience.'], ['Awareness', 'Stay aware of the room at all times. See it. Own it. Solve it.'], ['Presence', 'Be calm, confident and approachable. Your energy sets the tone.'], ['Discretion', 'Conversations stay at the table. Respect privacy and confidentiality.'], ['Excellence', 'Execute the details with pride. Consistency builds trust.']];
 const PRE_GENERIC = ['Space walked from the guest’s side', 'Stations stocked and tested', 'Menus, labels and allergen notes current', 'Team briefed on the day and its guests', 'Manager approval before opening'];
+/* Every guest journey has at least three points: the door, the arrival and experience, and the exit.
+   The door is a checkpoint: the QUID scanned on arrival, with a human greeting. The host then greets properly. */
+const JOURNEY = [['door', 'Door', 'A checkpoint on arrival: the QUID scanned, with a human greeting'], ['exp', 'Arrival and experience', 'The host’s proper welcome, and every touchpoint after it'], ['exit', 'Exit', 'The farewell, and the way out']];
+const CHECKPOINT = ['Checkpoint', 'On arrival', 'Door', 'Scan the QUID, or confirm the reservation, with a human greeting. A checkpoint, not the welcome.'];
 const SERVICE_TYPES = [
   { id: 'alacarte', n: 'À la carte dining', where: 'Dining rooms, conference center dining', card: 1, line: 'Seamless. Intentional. Memorable.',
     door: ['Welcome', '30 seconds from the door', 'Host', 'A warm welcome. Confirm the reservation. Escort to the table, never point.'], beats: {},
@@ -139,18 +152,22 @@ const SERVICE_TYPES = [
       ['Close', 'At the agreed time', 'Captain', 'Last call offered quietly. The host is thanked.'], ['Breakdown and recap', 'Within 45 minutes', 'Team', 'The room returned. Notes logged.']] },
   { id: 'onfloor', n: 'On-floor catering', where: 'Offices and floors', line: 'On time, labeled, and gone without a trace.',
     run: [['Order confirmed', 'By 2 PM the day before', 'Coordinator', 'Count, location, contact, dietary needs.'], ['Packed and checked', 'Before leaving the kitchen', 'Attendant', 'Checked against the order, line by line.'], ['Delivered and set', '15 minutes before start', 'Attendant', 'Set as pictured. Every item labeled with allergens.'],
-      ['Contact acknowledged', 'At setup', 'Attendant', 'One sentence: what is here, and when it will be collected.'], ['Pickup', 'At the agreed time', 'Attendant', 'The space left cleaner than it was found.']] },
+      ['Contact acknowledged', 'At setup', 'Attendant', 'One sentence: what is here, and when it will be collected.'], ['Check in once', 'Midway through', 'Attendant', 'A quiet look: replenish, tidy, one word with the contact.'], ['Pickup', 'At the agreed time', 'Attendant', 'The space left cleaner than it was found.']] },
   { id: 'counter', n: 'Café and counter', where: 'Cafés, bistros, delis', line: 'Seen at once. Served by name.',
     run: [['Acknowledge', 'Within 30 seconds', 'Counter', 'Eye contact, even mid-task.'], ['Take the order', 'At their turn', 'Counter', 'Repeat it back. Ask about allergies when it matters.'], ['Make it', 'Within the posted time', 'Line', 'Made to the card, every time.'],
       ['Hand off', 'By name', 'Counter', 'Never called out as a number when a name is known.'], ['Keep the counter', 'Continuously', 'All', 'Wiped, stocked, nothing empty in sight.']] },
   { id: 'coffee', n: 'Coffee bar', where: 'Lobby and floor coffee bars', line: 'A ritual, not a queue.',
     run: [['Greet', 'Within 30 seconds', 'Barista', 'A regular’s order is remembered.'], ['Call it back', 'At the order', 'Barista', 'Size, milk, temperature.'], ['Make and hand off', 'Within 4 minutes', 'Barista', 'By name, handle toward the guest.'], ['Keep the bar', 'Continuously', 'Barista', 'Milks labeled, left to right, nothing crossing.']] },
   { id: 'market', n: 'Marketplace and micro market', where: 'Grab and go, unattended markets', line: 'Full, fresh and easy to read.',
-    run: [['Open stocked and faced', 'Before the first guest', 'Attendant', 'Every facing full and forward.'], ['Freshness check', 'Each daypart', 'Attendant', 'Dates checked, anything short pulled.'], ['Temperature log', 'Each daypart', 'Attendant', 'Recorded, not assumed.'], ['Replenish', 'Before a facing falls below half', 'Attendant', 'Core items never run out.'], ['Close and log', 'At close', 'Attendant', 'What was pulled is written down.']] },
+    run: [['Open stocked and faced', 'Before the first guest', 'Attendant', 'Every facing full and forward.'], ['Scan to enter', 'On arrival', 'Guest', 'The QUID opens the market. Anyone on the floor says hello.'], ['Freshness check', 'Each daypart', 'Attendant', 'Dates checked, anything short pulled.'], ['Temperature log', 'Each daypart', 'Attendant', 'Recorded, not assumed.'], ['Replenish', 'Before a facing falls below half', 'Attendant', 'Core items never run out.'], ['Scan out and pay', 'On leaving', 'Guest', 'The QUID pays. Nothing is rung up by hand.'], ['Close and log', 'At close', 'Attendant', 'What was pulled is written down.']] },
   { id: 'lounge', n: 'Bar and lounge', where: 'Bars, lounges, terraces', line: 'Unhurried, never unattended.',
     run: [['Acknowledge', 'Within 30 seconds', 'Bartender', 'A nod is enough when hands are full.'], ['Water and menu', 'Within 1 minute', 'Server', 'Before they ask.'], ['Take the order', 'At their pace', 'Server', 'Recommend once, then listen.'], ['Serve', 'Within 5 minutes', 'Bartender', 'From the right, on a napkin.'],
       ['Next round', 'When a glass is a third full', 'Server', 'Offered once, quietly.'], ['Check on request', '2 minutes from the ask', 'Server', 'Never presented unasked.'], ['Farewell', 'Their pace', 'All', 'Thanked, and invited back.']] },
 ];
+// Where each point of a run of service falls: before the guests, at the door, in the experience, at the exit, or after.
+const RUN_PHASE = { meeting: ['before', 'before', 'door', 'exp', 'exp', 'exp', 'exit', 'after'], event: ['before', 'before', 'before', 'door', 'exp', 'exp', 'exit', 'after'],
+  onfloor: ['before', 'before', 'before', 'door', 'exp', 'exit'], counter: ['door', 'exp', 'exp', 'exit', 'exp'], coffee: ['door', 'exp', 'exit', 'exp'],
+  market: ['before', 'door', 'exp', 'exp', 'exp', 'exit', 'after'], lounge: ['door', 'exp', 'exp', 'exp', 'exp', 'exp', 'exit'] };
 const SVC = Object.fromEntries(SERVICE_TYPES.map(s => [s.id, s]));
 const LIVE_SVC = SERVICE_TYPES.filter(s => s.beats).map(s => s.id);
 /* styles a person may wear. Daylight is the Lilli Lab pearl; the rest follow the brand sources named in styles.css */
@@ -189,7 +206,7 @@ const G = {
 
 /* ---------- menu (sample; c = default course) ---------- */
 const MENU = [
-  { id: 'zero', n: 'Zero-proof', bev: 1, c: 0, sections: [
+  { id: 'zero', n: 'Zero-proof', bev: 1, c: 0, when: 'all', sections: [
     { n: 'Zero-proof', items: [
       { id: 'gspritz', n: 'Garden Spritz', p: 12, g: ['ice'] },
       { id: 'verjus', n: 'Verjus Tonic', p: 11, g: ['ice'] },
@@ -199,7 +216,7 @@ const MENU = [
     ] },
     { n: 'Water', items: [{ id: 'water', n: 'House Water', p: 4, g: ['water'] }] },
   ] },
-  { id: 'coffee', n: 'Coffee', bev: 1, c: 0, sections: [
+  { id: 'coffee', n: 'Coffee', bev: 1, c: 0, when: 'all', sections: [
     { n: 'Coffee', items: [
       { id: 'drip', n: 'Drip Coffee', p: 4.5, g: ['milkOpt'] },
       { id: 'latte', n: 'Latte', p: 6, g: ['milk', 'syrup'] },
@@ -212,7 +229,7 @@ const MENU = [
       { id: 'itea', n: 'Iced Tea', p: 5, g: ['ice'] },
     ] },
   ] },
-  { id: 'wine', n: 'Wine', bev: 1, c: 0, sections: [
+  { id: 'wine', n: 'Wine', bev: 1, c: 0, when: 'all', sections: [
     { n: 'Wine', items: [
       { id: 'petnat', n: 'Pét-Nat', p: 15, g: ['pour'] },
       { id: 'skin', n: 'Skin-Contact White', p: 16, g: ['pour'] },
@@ -226,7 +243,7 @@ const MENU = [
     ] },
     { n: 'Beer', items: [{ id: 'lager', n: 'House Lager', p: 9, al: ['Wheat'] }] },
   ] },
-  { id: 'first', n: 'First', c: 1, sections: [{ n: 'To begin', items: [
+  { id: 'first', n: 'First', c: 1, when: ['lunch', 'dinner'], sections: [{ n: 'To begin', items: [
     { id: 'bread', n: 'Bread and Olive Oil', p: 8, g: ['bread'] },
     { id: 'oysters', n: 'Chilled Oysters (6)', p: 24, al: ['Shellfish'] },
     { id: 'scallops', n: 'Seared Oyster Mushrooms', p: 16, al: ['Soy'] },
@@ -235,7 +252,7 @@ const MENU = [
     { id: 'crudo', n: 'Citrus Crudo', p: 18, al: ['Fin Fish', 'Sesame'] },
     { id: 'soup', n: 'Soup of the Day', p: 11 },
   ] }] },
-  { id: 'main', n: 'Main', c: 2, sections: [{ n: 'From the kitchen', items: [
+  { id: 'main', n: 'Main', c: 2, when: ['lunch', 'dinner'], sections: [{ n: 'From the kitchen', items: [
     { id: 'lions', n: 'Lion’s Mane Steak Frites', p: 32, g: ['sear', 'side'] },
     { id: 'cauli', n: 'Roasted Cauliflower', p: 27, g: ['sauce'] },
     { id: 'risotto', n: 'Wild Mushroom Risotto', p: 26, g: ['truffle'] },
@@ -244,19 +261,24 @@ const MENU = [
     { id: 'burger', n: 'Garden Burger', p: 22, g: ['cheese', 'side'], al: ['Wheat', 'Sesame'] },
     { id: 'tasting', n: 'Tasting Menu', p: 95, g: ['pairing'] },
   ] }] },
-  { id: 'sides', n: 'Sides', c: 2, sections: [{ n: 'Sides', items: [
+  { id: 'sides', n: 'Sides', c: 2, when: ['lunch', 'dinner', 'late'], sections: [{ n: 'Sides', items: [
     { id: 'frites', n: 'Frites', p: 6 },
     { id: 'greens', n: 'Market Greens', p: 6 },
     { id: 'broc', n: 'Charred Broccolini', p: 8 },
     { id: 'roots', n: 'Roasted Roots', p: 8 },
   ] }] },
-  { id: 'sweet', n: 'Sweet', c: 3, sections: [{ n: 'To finish', items: [
+  { id: 'sweet', n: 'Sweet', c: 3, when: ['lunch', 'dinner', 'late'], sections: [{ n: 'To finish', items: [
     { id: 'cake', n: 'Olive Oil Cake', p: 11, al: ['Wheat', 'Eggs'] },
     { id: 'pot', n: 'Chocolate Pot de Crème', p: 12, al: ['Coconut'] },
     { id: 'sorbet', n: 'Seasonal Sorbet', p: 9, g: ['sorbet'] },
     { id: 'cheese', n: 'Cheese Plate', p: 18, al: ['Milk', 'Tree Nuts', 'Wheat'] },
   ] }] },
-  { id: 'bar', n: 'Bar', c: 1, sections: [
+  { id: 'late', n: 'Late night', c: 2, when: ['late'], sections: [{ n: 'After eleven', items: [
+    { id: 'lnburger', n: 'Late Night Smash Burger', p: 16, al: ['Wheat', 'Milk'] },
+    { id: 'lncheese', n: 'Grilled Cheese and Tomato Soup', p: 13, al: ['Wheat', 'Milk'] },
+    { id: 'lnnoodle', n: 'Midnight Noodles', p: 14, al: ['Wheat', 'Soy', 'Sesame'] },
+  ] }] },
+  { id: 'bar', n: 'Bar', c: 1, when: 'all', sections: [
     { n: 'Pours', items: [
       { id: 'sspritz', n: 'Garden Spritz', p: 9, bev: 1, c: 0, g: ['ice'] },
       { id: 'spetnat', n: 'Pét-Nat', p: 11, bev: 1, c: 0 },
@@ -270,7 +292,7 @@ const MENU = [
 ];
 const ITEMS = {};
 MENU.forEach(c => c.sections.forEach(s => s.items.forEach(i => {
-  i.cat = c.id; i.bev = i.bev ?? c.bev ?? 0; i.c = i.c ?? c.c; i.g = i.g || []; i.al = i.al || []; ITEMS[i.id] = i;
+  i.cat = c.id; i.when = c.when || 'all'; i.bev = i.bev ?? c.bev ?? 0; i.c = i.c ?? c.c; i.g = i.g || []; i.al = i.al || []; ITEMS[i.id] = i;
 })));
 const optOf = (iid, groupName, optName) => {
   for (const k of ITEMS[iid].g) if (G[k].n === groupName) { const o = G[k].o.find(x => x[0] === optName); if (o) return o; }

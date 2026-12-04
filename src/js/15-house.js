@@ -67,9 +67,10 @@ SHEETS.you = () => {
   </div>
   ${(() => { const plan = staffPlan(), asked = k => (S.pro.asks || []).some(x => x.key === k && x.who === S.user), yours = (S.pro.pins || []).filter(x => x.pid === 'u:' + S.user && plan.kept.has(x.key + '|' + x.pid));
     return `<div class="gh"><span class="eyebrow">Open shifts</span><b>tomorrow · ${plan.tot.open} open</b></div>
-    ${plan.openings.map(o => stRow(o.role, `${o.what}<br>${o.when}`, '', asked(o.key) ? `<button class="btn sm" data-a="shiftWithdraw" data-k="${o.key}">Asked · withdraw</button>` : `<button class="btn sm" data-a="shiftAsk" data-k="${o.key}">Pick up</button>`)).join('') || `<p class="small" style="margin-top:13px">Every shift tomorrow is filled.</p>`}
+    ${plan.openings.map(o => stRow(o.role, `${o.what}<br>${o.when}${seesPay() && ST_WAGE[o.role] ? `<br>Pays about ${money0(stOpenHours(o) * ST_WAGE[o.role])} at ${money0(ST_WAGE[o.role])} an hour` : ''}`, '', asked(o.key) ? `<button class="btn sm" data-a="shiftWithdraw" data-k="${o.key}">Asked · withdraw</button>` : `<button class="btn sm" data-a="shiftAsk" data-k="${o.key}">Pick up</button>`)).join('') || `<p class="small" style="margin-top:13px">Every shift tomorrow is filled.</p>`}
     ${yours.map(x => { const w = stWhere(plan, x.key); return stRow(w.role + pill('Yours', 'sage'), `${w.what}<br>${w.when}`, '', `<button class="btn sm" data-a="shiftWithdraw" data-k="${x.key}">Give back</button>`); }).join('')}
-    <p class="small" style="margin-top:8px">A manager approves a pick-up before it is yours.</p>`; })()}
+    <p class="small" style="margin-top:8px">A manager approves a pick-up before it is yours.</p>
+    ${seesPay() && payView() === 'team' ? `<div class="gh"><span class="eyebrow">Pay by role</span><b>an hour · sample</b></div>${Object.entries(ST_WAGE).map(([r, w]) => stRow(r, '', `${money0(w)}`)).join('')}` : ''}`; })()}
   <div class="links" style="margin-top:8px"><button class="link plain" data-a="breakageOpen">Report breakage</button></div>
   ${SCREENS.school ? `<div class="gh"><span class="eyebrow">School</span><b>${typeof schoolLine === 'function' ? schoolLine(S.user) : ''}</b></div><div class="links"><button class="link" data-a="schoolOpen">Courses and your certificate</button></div>` : ''}
   </div>

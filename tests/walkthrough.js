@@ -200,7 +200,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   ok(await ev(() => document.querySelectorAll('.fold.open').length === 0), 'close all');
   ok(await ev(() => { const pl = staffPlan(), e6 = pl.evs.find(e => e.id === 'e6'); return document.querySelectorAll('.figs').length === 2 && Math.abs(e6.hours - 48.25) < 0.01 && e6.rev === 80 * (75 + 45) && Math.round(pl.tot.hours) === pl.tot.people * 8 + 1 && pl.tot.labor > 0 && pl.tot.labor < pl.tot.rev; }), 'a GM seat sees hours, sales booked and floor labor');
   await as('alex'); await p.evaluate(() => A.proCh({ c: 'staffing' }));
-  ok(await ev(() => document.querySelectorAll('.figs').length === 1 && !document.querySelector('.scroll').innerText.includes('Floor labor') && can('staff') && !can('payroll')), 'a manager seat staffs the day and sees hours, not money');
+  ok(await ev(() => document.querySelectorAll('.figs').length === 2 && document.querySelector('.scroll').innerText.includes('Floor labor') && can('staff') && !can('payroll') && seesPay()), 'pay is transparent: a manager seat staffs the day and sees its labor dollars too');
   /* a person picks up an opening, a manager approves it */
   await as('sam'); await tap('[data-a=you]');
   ok(await p.locator('.sheet [data-a=shiftAsk]').count() === 1 && await ev(() => document.querySelector('.sheet').innerText.includes('PM shift, every floor')), 'an associate sees tomorrow’s open shift on their own page');
@@ -267,7 +267,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   /* steps of service: the standard runs from the moment they sit */
   ok(await ev(() => nextUp(cur()).id === 'greet' && nextUp(cur()).due === cur().opened + 60000), 'a new table is owed a greeting inside one minute');
   await tap('.strip[data-a=stepsOpen]'); await voice('steps sheet');
-  ok(await p.locator('.sheet .st').count() === 16, 'the sheet lists the whole standard');
+  ok(await p.locator('.sheet .st').count() === 17 && await p.evaluate(() => [...document.querySelectorAll('.sheet .eyebrow.lh')].map(e => e.textContent).join('|') === 'Door|Arrival and experience|Exit'), 'the sheet lists the whole journey: the checkpoint at the door, the sixteen steps, the exit last');
   await tap('.sheet .sh-f [data-a=stepDone]');
   ok(await ev(() => cur().steps.greet && cur().steps.greet.by === 'sam' && S.ledger[S.ledger.length - 1].event_type === 'step.completed' && S.ledger[S.ledger.length - 1].payload.step === 'greet'), 'marking a step writes step.completed');
   await tap('[data-a=promise][data-k=water]');

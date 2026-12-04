@@ -322,7 +322,9 @@ SHEETS.steps = () => {
     <div class="sec-l"><span class="eyebrow">Give them space</span><span class="small">the whole team sees it</span></div>
     <div class="chips">${ch.hold ? `<button class="chip" data-a="holdEnd" data-id="${ch.id}" aria-pressed="true">End the quiet</button>` : [[10, '10 minutes'], [15, '15 minutes'], [0, 'Until they signal']].map(([m, l]) => `<button class="chip" data-a="hold" data-id="${ch.id}" data-m="${m}">${l}</button>`).join('')}</div>` : ''}
     <div class="sec-l"><span class="eyebrow">The standard</span><button class="link plain" style="min-height:26px" data-a="standardOpen">Windows</button></div>
-    ${info.map(row).join('')}
+    ${(k => `<p class="eyebrow lh">Door</p><div class="st done"><span class="sn">Checkpoint<small>${k.words}</small></span><span class="sr">${fmtT(k.at)[0]}</span></div>`)(checkpointOf(ch))}
+    <p class="eyebrow lh">Arrival and experience</p>${info.filter(x => !['farewell', 'reset'].includes(x.id)).map(row).join('')}
+    <p class="eyebrow lh">Exit</p>${info.filter(x => ['farewell', 'reset'].includes(x.id)).map(row).join('')}
   </div>
   ${up.act ? `<div class="sh-f"><button class="btn primary grow" data-a="${up.act[0]}" data-id="${ch.id}" data-s="${up.id || ''}" data-p="${up.pid || ''}" data-t="${ch.table}">${up.act[1] === 'Done' ? 'Mark done' : up.act[1]}</button></div>` : `<div class="sh-pad"></div>`}`;
 };

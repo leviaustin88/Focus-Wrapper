@@ -6,7 +6,9 @@ let lastSheet = null, lastView = null;
 
 /* Daylight by default. Black Pearl in low light: by the device setting, or by choice in the house. */
 function applyLook() {
-  const look = (S && S.settings && S.settings.look) || 'auto';
+  let look = (S && S.settings && S.settings.look) || 'auto';
+  const g = S && S.pro ? (ui.lookPreview ? programs().find(x => x.id === ui.lookPreview) : programNow()) : null, guest = ui.screen === 'pay' && ui.pay && ui.pay.step !== 'amount';
+  if (g && (guest || look === 'auto' || ui.lookPreview)) look = g.look;
   if (look === 'auto') delete document.documentElement.dataset.look; else document.documentElement.dataset.look = look;
   document.documentElement.dataset.density = S && S.user ? pref('density') : 'comfortable';
 }
@@ -17,6 +19,7 @@ function render() {
   const ae = document.activeElement, focusKey = ae && ae.dataset && ae.dataset.focus, caret = focusKey ? ae.selectionStart : null;
 
   if (!S.user && ui.screen !== 'door') ui.screen = 'door';
+  applyLook();                                                          // a program can change the look as the hour turns
   app.innerHTML = SCREENS[ui.screen]();
   const view = ui.screen + (ui.screen === 'main' ? ':' + ui.tab : ui.screen === 'pay' ? ':' + ui.pay.step : '');
   if (view !== lastView) { const pg = app.querySelector('.page'); pg && pg.classList.add('enter'); lastView = view; }

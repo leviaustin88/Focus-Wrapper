@@ -205,8 +205,30 @@ function shiftStats() {
    (drinks sent, payment recorded). The rest take one tap. A course is timed from when it lands, not from the ticket.
    state: done | pending | blank (a later step was marked, this one never was) | skip (not ordered) | later       */
 /* ---------- TABLESIDE PRO: who may do what, and which standard a table runs on ---------- */
+/* ---------- service times: the periods a house opens, and the program running now ---------- */
+const periodSet = () => { const p = (S.pro && S.pro.periods) || {}; return { starts: { ...Object.fromEntries(PERIODS.map(([k, , m]) => [k, m])), ...(p.starts || {}) }, open: p.open || ['dinner', 'late'] }; };
+const periodList = () => { const P = periodSet(); return PERIODS.map(([id, n], i) => ({ id, n, s: P.starts[id], open: P.open.includes(id) })).map((x, i, a) => ({ ...x, e: i + 1 < a.length ? a[i + 1].s : PERIOD_END })); };
+const minuteOf = ms => Math.round((ms - dayStart(ms)) / MIN);                                 // minutes from the midnight that opens the service day: 300 to 1739
+const periodAt = ms => { const m = minuteOf(ms); return periodList().find(p => m >= p.s && m < p.e) || periodList()[0]; };
+const periodNow = () => periodAt(now());
+const programs = () => PROGRAMS.map(P => { const o = ((S.pro && S.pro.programs) || {})[P.id] || {}; return { ...P, on: o.on !== false, look: o.look || P.look }; });
+const programAt = ms => { const m = minuteOf(ms), per = periodAt(ms); if (!per.open) return null; return programs().find(P => P.on && P.hours.some(([, a, b]) => m >= a && m < b)) || null; };
+const programNow = () => programAt(now());
+const hhmm = m => fmtTime(dayStart(now()) + m * MIN);
+const serviceLabel = () => { const p = periodNow(), g = programNow(); return p.open ? p.n + (g ? ' · ' + g.n : '') : 'Closed now'; };
+/* the menu, now: a part runs in its periods, or all day whenever the house is open. A program's specials price what it covers. */
+const servedAt = (it, ms) => { const per = periodAt(ms); return per.open && (it.when === 'all' || it.when.includes(per.id)); };
+const servedNow = it => servedAt(it, now());
+const specialNow = it => { const g = programNow(); return g && g.specials[it.id] != null && g.specials[it.id] < it.p ? { price: g.specials[it.id], program: g } : null; };
+const priceNow = it => { const s = specialNow(it); return s ? s.price : it.p; };
+const servedWhen = it => { if (it.when === 'all') return 'Served all day'; const ps = periodList().filter(p => it.when.includes(p.id) && p.open); return ps.length ? 'Served at ' + ps.map(p => `${p.n.toLowerCase()}, from ${hhmm(p.s)}`).join('; ') : 'Not served in this house’s hours'; };
 const levelOf = id => (S.pro.levels && S.pro.levels[id]) || (STAFF[id] ? STAFF[id].level : 'associate');
 const can = what => !!S.user && CAN[what].includes(levelOf(S.user));
+/* Pay is transparent by design. Labor dollars and pay by role are shown to every seat, or, where the house chooses, to the whole team.
+   What one person earned (their gratuity) stays with the payroll seats. */
+const PAY_VIEW = { seats: ['admin', 'gm', 'manager'], team: ['admin', 'gm', 'manager', 'lead', 'associate'] };
+const payView = () => (S.pro && PAY_VIEW[S.pro.payView]) ? S.pro.payView : 'seats';
+const seesPay = () => !!S.user && PAY_VIEW[payView()].includes(levelOf(S.user));
 const svcOfRoom = room => (S.pro.rooms && S.pro.rooms[room]) || 'alacarte';
 const svcOf = ch => svcOfRoom(TABLES[ch.table].room);
 /* the standard in force for a service type: the card, then whatever a GM or admin seat has changed */
@@ -215,6 +237,28 @@ function std(id) {
   return STEPS.map(b => { const [n, win, tip] = T.beats[b.id] || [b.n, b.win, b.tip]; return { ...b, n, tip: tip || '', win: b.win == null ? null : (ov[b.id] ?? win), base: win }; });
 }
 const stdWin = (svc, id) => std(svc).find(x => x.id === id).win;
+/* A service type's journey: its points by phase. A table service runs the checkpoint, the host's welcome and the steps. */
+function journeyOf(id) {
+  const T = SVC[id], J = { before: [], door: [], exp: [], exit: [], after: [] }, pt = (n, when, who, tip) => ({ n, when, who, tip });
+  if (T.beats) { J.door.push(pt(...CHECKPOINT)); J.exp.push(pt(...T.door)); std(id).forEach(x => J[['farewell', 'reset'].includes(x.id) ? 'exit' : 'exp'].push(pt(x.n, stepWindow(x), x.who, x.tip))); }
+  else (T.run || []).forEach((r, i) => J[(RUN_PHASE[id] || [])[i] || 'exp'].push(pt(...r)));
+  return J;
+}
+const journeyOk = id => { const J = journeyOf(id); return J.door.length > 0 && J.exp.length > 0 && J.exit.length > 0; };
+/* The door checkpoint of a table: scanned, or greeted with the reservation confirmed, or a walk-in greeted. */
+function checkpointOf(ch) {
+  const r = ch.resId ? S.res.find(x => x.id === ch.resId) : null, g = ch.pid ? guestOf(ch.pid) : null, k = r && r.checkpoint;
+  const method = k ? k.method : g && g.quid ? 'quid' : r ? 'greeted' : 'walkin';
+  return { at: (k && k.at) || (r && r.arrivedAt) || ch.opened, method, words: method === 'quid' ? 'QUID scanned, with a greeting' : method === 'greeted' ? 'Greeted, reservation confirmed' : 'Walk-in, greeted at the door' };
+}
+/* Only the reservationist, or a guest with a QUID, takes part: noted for next time, or paying. */
+const participates = (ch, g) => !!g && (g.pid === ch.pid || !!g.quid);
+function payersOf(ch) {
+  const out = [], seen = new Set(), add = (g, why) => { if (g && !seen.has(g.pid)) { seen.add(g.pid); out.push({ g, why }); } };
+  if (ch.pid) add(guestOf(ch.pid), 'Reservationist');
+  Object.values(ch.seatPid || {}).map(guestOf).filter(g => g && g.quid).forEach(g => add(g, 'QUID'));
+  return out;
+}
 /* pre-shift: one flat list of everything that must be true before the doors open */
 const preItems = svc => { const T = SVC[svc] || SVC.alacarte; return T.pre ? T.pre.flatMap(([sec, items], i) => items.map((n, j) => ({ k: `${i}.${j}`, sec, n }))) : PRE_GENERIC.map((n, j) => ({ k: `0.${j}`, sec: 'Before opening', n })); };
 function preshiftFor(key) {

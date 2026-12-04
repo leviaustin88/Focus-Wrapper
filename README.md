@@ -78,7 +78,8 @@ Chapter 8, from the operator's 2015 end-of-day workbooks. Eight counted items fr
 
 - Counted sales = received − returned. Waste = returned × food cost. Labor waste = returned × labor cost.
 - Shrinkage or error = counted sales − point-of-sale sales. Real waste = ordered − point-of-sale sales.
-- Tomorrow's make = the average sold over the last four same weekdays, plus a tenth, plus another tenth if it sold out on two of the four.
+- Tomorrow's make = the average sold over the last four same weekdays, plus the buffer, and the bump again on top of that if it sold out on two of the four. Another 10 means another 10: 10 sold becomes 11, then 12.1, so 13 are made.
+- **The make rule is set universally and locally.** A GM or admin seat sets the buffer and the bump for every item (the F&BBA standard is 10 and 10). A manager, GM or admin seat may give one item its own. Each change is a `rule.changed` event.
 - A night's counts belong to its service day, which closes at 5:00 AM. A count entered at 12:30 AM is still tonight's. The rest of the app turns over at midnight.
 - Month to date reaches back to the 1st on any day of the month. The last four weeks are always 28 full days.
 - Costs, the history and the hourly rate are made up. Nothing is read from or sent to another system.
@@ -152,7 +153,7 @@ For payroll seats, inside each event: sales, cost of sales, labor in three depar
 Every section in Schedule, Pool and Matrix opens and closes, and its header carries the total, so a closed list still reads: `14 of 14 planned`, `3 of 4 · 1 open`, `24 people`. Open all and Close all sit above the list.
 
 - **An event** carries the hours spent on it. **The day** pays whole shifts (8 paid hours each, plus any overrun).
-- **Money** is shown to payroll seats only (admin, GM) and uses made-up prices and hourly rates. A manager seat sees hours.
+- **Pay is transparent.** Labor dollars, function profit and pay by role are shown to every seat by default (admin, GM, manager). A GM or admin seat can show pay by role to the whole team, on each person's own page, where an open shift also says what it pays. What one person earned in gratuity stays with the GM and admin seats. Every rate is a sample.
 - The kitchen, rentals and overhead are not in the labor numbers.
 
 ### The 2015 banquet model
@@ -196,6 +197,25 @@ Eight, under **Pearl → Your settings → Style**.
 | Papyrus | Built on the AETHER Paper tokens. The name is not in the sources read |
 | Chromium | A first reading in cool metal. No source yet |
 | Follow the device | Daylight, or Black Pearl in low light |
+
+## Service times and menus
+
+- **The service day runs from 5:00 AM to 5:00 AM** everywhere in the app. Late night belongs to the evening it follows: a check closed at 12:30 AM is tonight's.
+- **Five meal periods cover the clock, universally:** breakfast from 5:00 AM, lunch from 11:00 AM, afternoon from 3:00 PM, dinner from 5:00 PM, late night from 11:00 PM to 5:00 AM. A GM or admin seat opens the ones the house serves and moves when each begins (Service chapter). The sample house opens dinner and late night.
+- **Operation types open their usual periods.** A pub or late-night bar opens lunch to late night. Around the clock (gas stations, convenience) opens every period, as do hotels and healthcare.
+- **The menu runs by period.** Drinks, coffee, wine and the bar run all day. First courses and mains run at lunch and dinner. A late-night menu runs from 11:00 PM. An item not served now stays on the menu and says when it is served. The current period names every header.
+- **Programs.** Noshnom LATENIGHT runs in happy hour (4:00 to 6:00 PM) and late night, while the house is open. It brings its own specials, priced on the line as they are ordered, and its own look: a theme change, not only a menu change. The look applies on the guest's screens always, and for anyone whose style follows the device. A GM or admin seat chooses the look, turns the program on or off, and can preview it.
+
+## The journey
+
+Every guest journey has at least three points, and every service type in the library has all three.
+
+1. **Door.** A checkpoint on arrival: the QUID scanned, or the reservation confirmed, with a human greeting. It is not the welcome.
+2. **Arrival and experience.** The host greets properly, then every touchpoint of the service.
+3. **Exit.** The farewell, and the way out.
+
+- A table's steps sheet shows the three phases, with the checkpoint as it happened: QUID scanned, reservation confirmed, or a walk-in greeted.
+- **Only the reservationist, or a guest with a QUID, takes part:** noted for next time, or paying. The pay screen asks who is paying. A walk-in table with nobody identified names the person hosting it, or scans their QUID, before the device goes to the guest. The payment is recorded with that person as the actor.
 
 ## Steps of service
 
@@ -283,7 +303,7 @@ Types are `object.verb`, past tense.
 - **Place:** `place.registered`, `place.visited`
 - **Commerce:** `payment.recorded`
 - **Correction:** `event.reversed`
-- **House, proposed by this app:** `standard.changed`, `service.assigned`, `seat.assigned`, `preshift.approved`, `ratio.changed`, `shift.requested`, `shift.assigned`, `shift.declined`, `shift.released`, `pool.joined`, `pool.left`, `breakage.reported`, `file.linked`, `file.unlinked`, `count.recorded`, `count.cleared`, `make.adjusted`, `course.completed`, `quiz.passed`, `reflection.submitted`, `certificate.issued`
+- **House, proposed by this app:** `standard.changed`, `service.assigned`, `seat.assigned`, `preshift.approved`, `ratio.changed`, `shift.requested`, `shift.assigned`, `shift.declined`, `shift.released`, `pool.joined`, `pool.left`, `breakage.reported`, `file.linked`, `file.unlinked`, `count.recorded`, `count.cleared`, `make.adjusted`, `rule.changed` (the make rule, who sees pay, service times, programs, the operation type), `course.completed`, `quiz.passed`, `reflection.submitted`, `certificate.issued`
 - **Service, proposed by this app:** `step.completed`, `promise.made`, `promise.kept`, `promise.repeated`, `handoff.requested`, `quiet.requested`, `quiet.ended`
 - **Hospitality, proposed by this app:** `reservation.booked`, `reservation.confirmed`, `reservation.cancelled`, `reservation.missed`, `waitlist.joined`, `waitlist.notified`, `waitlist.left`, `order.sent`, `check.closed`, `function.booked`, `function.cancelled`, `item.sold_out`, `item.restored`
 
@@ -294,7 +314,7 @@ Types are `object.verb`, past tense.
 - **Passkeys, text messages, card payments, printing, scanning.** The controls work. Nothing leaves the device.
 - **LILLI.** The five answers are computed from state on the device. No model is called.
 - **Storage.** State lives in the browser. Two devices do not see each other.
-- **The nightly reset.** The demo starts a fresh night after three and a half hours or at midnight. The house as it was set up (operation type, rooms' services, the standard, seats, vendors, payroll, ratios, the pool, linked files) is kept. Tomorrow's plan, tonight's counts and the night's activity start fresh. Restart the night clears everything except your settings and the school.
+- **The nightly reset.** The demo starts a fresh night after three and a half hours or when the service day turns at 5:00 AM. The house as it was set up (operation type, rooms' services, the standard, seats, vendors, payroll, ratios, the pool, linked files) is kept. Tomorrow's plan, tonight's counts and the night's activity start fresh. Restart the night clears everything except your settings and the school.
 
 ## Judgment calls worth a look
 
@@ -314,7 +334,7 @@ Types are `object.verb`, past tense.
 
 Both need Playwright and a built `index.html`.
 
-- `node tests/walkthrough.js` is a scripted click-through of both roles with 892 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, the staffing rules, all eight styles, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
+- `node tests/walkthrough.js` is a scripted click-through of both roles with 944 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, the staffing rules, all eight styles, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
 - `node tests/stress.js` is a random-tap run of 4,800 actions across four roles, auditing the chain, the ledger for personal data, the step and table states, and the frame for overflow.
 
 ## Working on it

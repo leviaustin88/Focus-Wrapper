@@ -38,7 +38,12 @@ const CT = Object.fromEntries(CT_ITEMS.map(x => [x.id, x]));
 const CT_CATS = [...new Set(CT_ITEMS.map(x => x.cat))].map(id => ({ id, n: MENU.find(c => c.id === id).n }));
 const CT_WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], CT_WEEK = [1, 2, 3, 4, 5, 6, 0];
 const CT_WDF = [0.9, 0.8, 0.85, 0.95, 1, 1.25, 1.3];                   // how busy each day of the week runs, Sunday first. Sample.
-const CT_BUFFER = 10, CT_SOLDOUT = 10;                                 // hundredths added to the average: always, and when it keeps selling out
+// The make rule: a buffer on every make, and another on top when an item keeps selling out. Each is so many per hundred.
+// Set for every item by a GM or admin seat (the house rule), and for one item by a manager, GM or admin seat (a local rule). The F&BBA standard is 10 and 10.
+const CT_RULE = { buffer: 10, bump: 10 }, CT_RULE_MAX = 50;
+const ctRuleAll = () => ({ ...CT_RULE, ...((S.pro.make && S.pro.make.all) || {}) });
+const ctRule = id => ({ ...ctRuleAll(), ...((S.pro.make && S.pro.make.items && S.pro.make.items[id]) || {}) });
+const ctRuleLocal = id => !!(S.pro.make && S.pro.make.items && S.pro.make.items[id] && Object.keys(S.pro.make.items[id]).length);
 const CT_RATE = 2400;                                                  // one sample hourly rate, in cents. Made up. Only turns prep labor into hours.
 const CT_SEED = 28015;
 
@@ -55,8 +60,8 @@ function ctEngineer(rows) {
   return { rows, qty, total, avgQty, avgMargin };
 }
 // Tomorrow's make from the last four same weekdays. days = [{ sold, returned }]. Whole numbers all the way, so 10 x 1.10 is 11 and not 12.
-const ctMake = days => { const n = days.length, total = sum(days, d => d.sold), out = days.filter(d => d.returned === 0).length, bump = out >= 2;
-  return { n, total, out, bump, make: n ? Math.ceil(total * (100 + CT_BUFFER + (bump ? CT_SOLDOUT : 0)) / (n * 100)) : 0 }; };
+const ctMake = (days, rule = CT_RULE) => { const n = days.length, total = sum(days, d => d.sold), out = days.filter(d => d.returned === 0).length, bump = out >= 2;
+  return { n, total, out, bump, rule, make: n ? Math.ceil(total * (100 + rule.buffer) * (100 + (bump ? rule.bump : 0)) / (n * 10000)) : 0 }; };
 
 /* ---------- 28 days of sample counts, the same every run ----------
    One seeded stream, drawn in a fixed order. The only thing that moves it is which day of the week today is. */
@@ -81,8 +86,8 @@ function ctSeed(day0, seed = CT_SEED) {
   return { days, today: { ...t, n: Object.fromEntries(CT_ITEMS.map(it => [it.id, { received: t.n[it.id].received, ordered: t.n[it.id].ordered }])) }, tomorrow: { key: dayKey(tm), at: tm, wd: new Date(tm).getDay() } };
 }
 let ctMemo = null;
-const CT_ROLL = 5 * 60 * MIN, ctNight = ms => dayKey(ms - CT_ROLL), ctKey = () => ctNight(now());     // a count at 12:30 AM is still tonight's
-const ctData = () => { const k = ctKey(); return ctMemo && ctMemo.k === k ? ctMemo.v : (ctMemo = { k, v: ctSeed(dayStart(now() - CT_ROLL)) }).v; };
+const ctNight = ms => dayKey(ms), ctKey = () => ctNight(now());     // the service day: a count at 12:30 AM is still tonight's
+const ctData = () => { const k = ctKey(); return ctMemo && ctMemo.k === k ? ctMemo.v : (ctMemo = { k, v: ctSeed(dayNoon(now())) }).v; };
 const ctState = () => { const k = ctKey(); S.pro.counts = S.pro.counts || { day: k, returned: {}, adjust: {} }; if (S.pro.counts.day !== k) S.pro.counts = { day: k, returned: {}, adjust: {} }; return S.pro.counts; };
 
 /* ---------- the point of sale seam: sold is whatever tonight's checks on this device have sent ---------- */
@@ -108,7 +113,7 @@ const ctTot = rows => ({ days: new Set(rows.map(r => r.key)).size, returned: sum
 const ctMenu = () => { const D = ctData(); return CT_CATS.map(c => ({ ...c, ...ctEngineer(CT_ITEMS.filter(it => it.cat === c.id).map(it => ({ it, qty: sum(D.days.slice(-28), d => d.n[it.id].sold) + ctSold(it.id), margin: it.price - it.food }))) })); };
 function ctTomorrow() {
   const D = ctData(), st = ctState(), same = D.days.filter(d => d.wd === D.tomorrow.wd).slice(-4);
-  return CT_ITEMS.map(it => { const m = ctMake(same.map(d => d.n[it.id])), final = Math.max(0, m.make + (st.adjust[it.id] || 0));
+  return CT_ITEMS.map(it => { const m = ctMake(same.map(d => d.n[it.id]), ctRule(it.id)), final = Math.max(0, m.make + (st.adjust[it.id] || 0));
     return { it, ...m, adj: final - m.make, final, labor: final * it.labor, hours: final * it.labor / CT_RATE }; });
 }
 const ctPrepText = () => { const D = ctData(), rows = ctTomorrow(), lab = sum(rows, r => r.labor);
@@ -143,7 +148,7 @@ function ctTonightTab(ed) {
       <p class="small" style="margin-top:8px">Over the ${done.length} of ${rows.length} items counted so far. Waste is what came back at its food cost. Labor waste is the same units at their labor cost.</p>`
     : `<p class="small" style="margin-top:21px">${ctBlank()}</p><p class="small" style="margin-top:8px">Waste and labor waste appear as each item is counted tonight.</p>`}
     <p class="small" style="margin-top:13px">${ed ? 'Count opens an item at what the checks say is left. Step it to what is on the shelf.' : 'A manager, GM or admin seat enters the night count.'}</p>
-    ${now() < dayStart(now() - CT_ROLL) + SERVICE.close * MIN ? `<div class="callout quiet" style="margin-top:13px" data-ct-open>Service runs until ${hm(SERVICE.close)}. Counted before then, what is still being sold reads as returned.</div>` : ''}
+    ${now() < dayStart(now()) + SERVICE.close * MIN ? `<div class="callout quiet" style="margin-top:13px" data-ct-open>Service runs until ${hm(SERVICE.close)}. Counted before then, what is still being sold reads as returned.</div>` : ''}
     ${CT_CATS.map(c => { const rs = rows.filter(r => r.it.cat === c.id), dn = rs.filter(r => r.done);
       return fold('ct:' + c.id, c.n, dn.length ? ctFr(`${ctM(sum(dn, r => r.waste))} waste`, `${ctM(sum(dn, r => r.laborWaste))} labor waste`) : ctFr('Not counted', plural(rs.length, 'item')), rs.map(item).join(''), { def: 1, sub: `${dn.length} of ${rs.length} counted · ${sum(rs, r => r.sold)} sold` }); }).join('')}
     <div class="rule" data-ct-seam style="margin-top:21px"><b>The point of sale</b>Sold is read from tonight’s checks on this device, as each order is sent to the kitchen. TABLESIDE is the point of sale here. Nothing is read from another system, and nothing is sent to one.</div>
@@ -197,12 +202,21 @@ function ctMenuTab() {
 
 function ctTomorrowTab(ed) {
   const D = ctData(), rows = ctTomorrow(), wd = CT_WD[D.tomorrow.wd] + 's', lab = sum(rows, r => r.labor);
-  const why = r => [r.bump ? `Sold out on ${r.out} of the last ${r.n} ${wd}, so another tenth is added.` : '', `Averaged ${Math.round(r.total * 100 / r.n) / 100} sold over the last ${r.n} ${wd}, plus a tenth.`, !r.bump && r.out ? `Sold out on ${r.out} of the ${r.n}.` : '',
+  const per = v => `${v} more per 100`, all = ctRuleAll(), seat = can('standard');
+  const why = r => [`Averaged ${Math.round(r.total * 100 / r.n) / 100} sold over the last ${r.n} ${wd}, plus ${per(r.rule.buffer)}.`, r.bump ? `Sold out on ${r.out} of the ${r.n}, so ${per(r.rule.bump)} again on top.` : r.out ? `Sold out on ${r.out} of the ${r.n}.` : '',
+    ctRuleLocal(r.it.id) ? `This item’s own rule: ${r.rule.buffer} and ${r.rule.bump}.` : '',
     r.adj ? `Adjusted by hand: ${Math.abs(r.adj)} ${r.adj > 0 ? 'more' : 'fewer'} than the forecast of ${r.make}.` : ''].filter(Boolean).join(' ');
-  const item = r => `<div class="cwit" data-ct="${r.it.id}"><div class="st"><span class="sn">${esc(r.it.n)}<small>Prep labor ${ctM(r.labor)} · ${stH(r.hours)}</small></span>${ed ? ctStepper('ctAdjust', r.it.id, r.final, esc(r.it.n), r.final <= 0, r.final >= ctCap(r.make), 'to make') : `<span class="sr">${r.final} to make</span>`}</div><p class="small">${why(r)}</p></div>`;
+  const ruleRow = (scope, id, k, v, label, may) => `<div class="setrow"><div><b>${label}</b><span>${per(v)}</span></div>${may ? `<div class="stepper"><button class="ib" data-a="ctRule" data-s="${scope}" data-i="${id}" data-k="${k}" data-d="-1" aria-label="${label}: less" ${v <= 0 ? 'disabled' : ''}>${I.minus}</button><span>${v}</span><button class="ib" data-a="ctRule" data-s="${scope}" data-i="${id}" data-k="${k}" data-d="1" aria-label="${label}: more" ${v >= CT_RULE_MAX ? 'disabled' : ''}>${I.plus}</button></div>` : `<span class="sr">${v}</span>`}</div>`;
+  const item = r => `<div class="cwit" data-ct="${r.it.id}"><div class="st"><span class="sn">${esc(r.it.n)}<small>Prep labor ${ctM(r.labor)} · ${stH(r.hours)}</small></span>${ed ? ctStepper('ctAdjust', r.it.id, r.final, esc(r.it.n), r.final <= 0, r.final >= ctCap(r.make), 'to make') : `<span class="sr">${r.final} to make</span>`}</div><p class="small">${why(r)}</p>
+    ${ed && ui.ctRuleOpen === r.it.id ? ruleRow('item', r.it.id, 'buffer', r.rule.buffer, 'This item’s buffer', 1) + ruleRow('item', r.it.id, 'bump', r.rule.bump, 'Again when it sells out', 1) + (ctRuleLocal(r.it.id) ? `<div class="links"><button class="link plain" data-a="ctRuleItemReset" data-i="${r.it.id}">Use the house rule</button></div>` : '') : ''}
+    ${ed ? `<div class="links"><button class="link plain" data-a="ctRuleOpen" data-i="${r.it.id}">${ui.ctRuleOpen === r.it.id ? 'Done with this item’s rule' : ctRuleLocal(r.it.id) ? 'This item’s rule' : 'Set a rule for this item'}</button></div>` : ''}</div>`;
   return `<p class="body2" style="margin-top:13px">What to make for ${fmtDay(D.tomorrow.at)}, from the last four ${wd} on the counts.</p>
     <div class="figs money" style="margin-top:13px">${ctFig(sum(rows, r => r.final), 'To make', 'FORECAST')}${ctFig(ctBig(lab), 'Prep labor', 'FORECAST')}${ctFig(`${Math.round(lab * 10 / CT_RATE) / 10}<small> h</small>`, 'Prep hours', 'FORECAST')}</div>
     <p class="small" style="margin-top:8px">Prep labor is the make times each item’s labor cost. Hours use one sample rate of ${ctM(CT_RATE, 1)} an hour. The rate and the costs are sample numbers.</p>
+    ${fold('ctt:rule', 'The make rule', ctFr(`${all.buffer} and ${all.bump}`, 'per 100'), `<p class="small" style="margin-bottom:8px">Tomorrow’s make is the average sold over the last four same weekdays, plus the buffer. When an item sold out on two of the four, the bump is added again on top of that. The F&amp;BBA standard is ${CT_RULE.buffer} and ${CT_RULE.bump}.</p>`
+      + ruleRow('all', '', 'buffer', all.buffer, 'Buffer, every item', seat) + ruleRow('all', '', 'bump', all.bump, 'Again when it sells out', seat)
+      + (seat && (all.buffer !== CT_RULE.buffer || all.bump !== CT_RULE.bump) ? `<div class="links"><button class="link plain" data-a="ctRuleAllReset">Return to the standard</button></div>` : '')
+      + `<p class="small" style="margin-top:8px">${seat ? 'A GM or admin seat sets the house rule.' : 'A GM or admin seat sets the house rule.'} A manager, GM or admin seat may set one item’s own rule. ${plural(CT_ITEMS.filter(it => ctRuleLocal(it.id)).length, 'item')} ${CT_ITEMS.filter(it => ctRuleLocal(it.id)).length === 1 ? 'has' : 'have'} a rule of ${CT_ITEMS.filter(it => ctRuleLocal(it.id)).length === 1 ? 'its' : 'their'} own.</p>`, { sub: 'Universal, and item by item' })}
     ${CT_CATS.map(c => { const rs = rows.filter(r => r.it.cat === c.id); return fold('ctt:' + c.id, c.n, ctFr(`${sum(rs, r => r.final)} to make`, `${ctM(sum(rs, r => r.labor))} prep labor`), rs.map(item).join(''), { def: 1, sub: plural(rs.length, 'item') }); }).join('')}
     ${ed ? (rows.some(r => r.adj) ? `<div class="links"><button class="link plain" data-a="ctAdjustReset">Return to the forecast</button></div>` : '') : `<p class="small" style="margin-top:13px">A manager, GM or admin seat adjusts the make.</p>`}
     <div class="links" style="margin-top:21px"><button class="btn" data-a="ctCopy">Copy the prep list</button></div>
@@ -225,6 +239,7 @@ Object.assign(EV, {
   'count.recorded': { group: 'house', carries: 'actor + place + payload' },
   'count.cleared': { group: 'house', carries: 'actor + place + payload' },
   'make.adjusted': { group: 'house', carries: 'actor + place + payload' },
+  'rule.changed': { group: 'house', carries: 'actor + place + payload' },
 });
 function ctRecord(id, to, from) {
   const st = ctState(), d = ctData().today.n[id];
@@ -266,6 +281,20 @@ Object.assign(A, {
     st.adjust = {}; emit('make.adjusted', { actor: me().pid, place: VENUE.place, payload: { for: ctData().tomorrow.key, returned_to: 'forecast' } });
     save(); render(); toast('Tomorrow is back on the forecast.');
   },
+  ctRuleOpen(d) { if (!can('staff')) return; ui.ctRuleOpen = ui.ctRuleOpen === d.i ? null : d.i; render(); },
+  /* the make rule: a GM or admin seat sets it for every item; a manager, GM or admin seat for one item */
+  ctRule(d) {
+    const scope = d.s === 'item' ? 'item' : 'all', k = d.k === 'bump' ? 'bump' : 'buffer';
+    if (scope === 'all' ? !can('standard') : !can('staff')) return toast(scope === 'all' ? 'A GM or admin seat sets the house rule.' : 'A manager, GM or admin seat sets an item’s rule.');
+    if (scope === 'item' && !CT[d.i]) return;
+    S.pro.make = S.pro.make || { all: {}, items: {} }; S.pro.make.all = S.pro.make.all || {}; S.pro.make.items = S.pro.make.items || {};
+    const from = scope === 'all' ? ctRuleAll()[k] : ctRule(d.i)[k], to = Math.max(0, Math.min(CT_RULE_MAX, from + (+d.d > 0 ? 1 : -1))); if (to === from) return;
+    if (scope === 'all') S.pro.make.all[k] = to; else { const own = S.pro.make.items[d.i] = S.pro.make.items[d.i] || {}; if (to === ctRuleAll()[k]) delete own[k]; else own[k] = to; if (!Object.keys(own).length) delete S.pro.make.items[d.i]; }
+    emit('rule.changed', { actor: me().pid, place: VENUE.place, payload: { rule: 'make', part: k, scope, ...(scope === 'item' ? { item: d.i } : {}), from, to } });
+    save(); render();
+  },
+  ctRuleItemReset(d) { if (!can('staff') || !ctRuleLocal(d.i)) return; delete S.pro.make.items[d.i]; emit('rule.changed', { actor: me().pid, place: VENUE.place, payload: { rule: 'make', scope: 'item', item: d.i, returned_to: 'house' } }); save(); render(); },
+  ctRuleAllReset() { if (!can('standard')) return; S.pro.make = S.pro.make || {}; S.pro.make.all = {}; emit('rule.changed', { actor: me().pid, place: VENUE.place, payload: { rule: 'make', scope: 'all', returned_to: 'standard' } }); save(); render(); },
   ctCopy() {
     const text = ctPrepText();
     try { navigator.clipboard.writeText(text).then(() => toast('Tomorrow’s prep list is copied. Nothing was sent anywhere.'), () => toast('Copy was blocked by the browser.')); } catch (e) { toast('Copy is not available in this browser.'); }

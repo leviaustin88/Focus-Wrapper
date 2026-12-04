@@ -192,6 +192,8 @@ function staffPlan(extra, evx) {
   return { evs, shifts, floats, openings, A, kept, tot };
 }
 const stKeepsAll = (before, after, key, pid) => after.kept.has(key + '|' + pid) && [...before.kept].every(k => after.kept.has(k));
+// The hours an opening asks for: an event's window for its role, or a whole shift for runners and stewards.
+const stOpenHours = o => { const [id, role] = stKey(o.key), e = stEvents().find(x => x.id === id); return e && ST_LEAD[role] ? (e.e - e.s + ST_LEAD[role][0] + ST_LEAD[role][1]) / 60 : ST_PAID; };
 const stCanPlace = (key, pid) => stKeepsAll(staffPlan(), staffPlan([{ key, pid, via: 'hand' }]), key, pid);
 // A placement by hand is offered only when it closes a gap without opening another. Returns the day as it would stand.
 const stPlaceable = (plan, key, pid) => { const p = stP(pid); if (!p || !p.roles.includes(stKey(key)[1]) || (S.pro.outs || []).some(o => o.key === key && o.pid === pid)) return null; const after = staffPlan([{ key, pid, via: 'hand' }]); return stKeepsAll(plan, after, key, pid) && after.tot.open < plan.tot.open ? after : null; };
@@ -203,7 +205,7 @@ const stName = (id, extra = '') => { const p = stP(id); return `<span>${esc(p.n)
 const stH = h => `${Math.round(h * 10) / 10} h`;
 const ST_TABS = [['schedule', 'Schedule'], ['pool', 'Pool'], ['matrix', 'Matrix'], ['network', 'Network'], ['openings', 'Openings']];
 PRO_BODY.staffing = () => {
-  const plan = staffPlan(), t = plan.tot, tab = ui.stTab || 'schedule', ed = can('staff'), pay = can('payroll'), off = S.pro.staffOff || {}, asks = S.pro.asks || [];
+  const plan = staffPlan(), t = plan.tot, tab = ui.stTab || 'schedule', ed = can('staff'), pay = seesPay(), off = S.pro.staffOff || {}, asks = S.pro.asks || [];
   const fr = (b, small, warn) => `<b>${b}</b><small${warn ? ' class="warn"' : ''}>${small}</small>`;
   const release = (key, id) => ed ? `<button class="link plain" data-a="staffRelease" data-k="${key}" data-id="${id}">Release</button>` : '';
   const poolRow = p => `<div class="row ${off[p.id] ? 'done' : ''}"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(p.n)}${p.home === 'network' ? pill('Network', 'signal') : ''}${p.prof === 'Training' ? pill('Training', 'dashed') : p.prof === 'Lead' ? pill('Lead') : ''}</span>

@@ -46,7 +46,11 @@ function serviceDetail(T) {
   return `${head(`Service · ${T.card ? 'from your card' : 'draft, for operators to correct'}`, T.n, { asof: false, sub: (rooms.length ? pill('Running in ' + rooms.join(', '), 'sage') : pill(live ? 'Ready to run' : 'In the library', 'dashed')) })}
     <p class="note">${T.line}</p><p class="small" style="margin-top:8px">${T.where}</p>
     ${figs ? `<div class="figs" style="margin-top:21px">${figs.map(([v, l]) => `<div><b>${v}</b><span class="l">${l}</span></div>`).join('')}</div><p class="small" style="margin-top:13px">Accuracy: every order, every time.</p>` : ''}
+    ${(J => `<div class="gh"><span class="eyebrow">The journey</span><b>${journeyOk(T.id) ? 'door, experience, exit' : 'a phase is missing'}</b></div>
+    <div class="kv">${JOURNEY.map(([k, n, d]) => `<div class="f"><span class="eyebrow">${n}</span><span class="v col">${J[k].length ? J[k].map(x => `<span>${esc(x.n)}</span>`).join('') : pill('Missing', 'coral')}<span class="small">${d}</span></span></div>`).join('')}</div>
+    <p class="small" style="margin-top:8px">Every journey has at least three points. ${J.before.length || J.after.length ? `${plural(J.before.length + J.after.length, 'point')} happen before the guests arrive or after they leave.` : ''}</p>`)(journeyOf(T.id))}
     <div class="gh"><span class="eyebrow">Steps of service</span><b>${live ? (edit ? 'minutes, yours to set' : 'set by a GM or admin seat') : plural(T.run.length, 'step')}</b></div>
+    ${live ? stRow(CHECKPOINT[0], `${CHECKPOINT[2]} · ${CHECKPOINT[3]}`, CHECKPOINT[1]) : ''}
     ${live ? stRow(T.door[0], `${T.door[2]} · ${T.door[3]}`, T.door[1]) + L.map(x => `<div class="st"><span class="sn">${x.n}<small>${x.who} · from ${x.from}${x.tip ? ' · ' + x.tip : ''}${x.win !== x.base ? ` · card says ${x.base}` : ''}</small></span><span class="sr">${win(x)}</span></div>`).join('')
       : T.run.map(([n, when, who, tip]) => stRow(n, `${who} · ${tip}`, when)).join('')}
     ${changed && edit ? `<div class="links"><button class="link plain" data-a="stdReset" data-s="${T.id}">Return to the card</button></div>` : ''}
@@ -56,6 +60,34 @@ function serviceDetail(T) {
     <div class="gh"><span class="eyebrow">Operational cues</span><b>every service</b></div>
     ${CUES.map(([n, d]) => `<div class="rule"><b>${n}</b>${d}</div>`).join('')}
     <p class="note" style="margin-top:21px">Details are not the details. They make the experience.</p>`;
+}
+
+/* Service times, universal: the meal periods cover the service day, 5:00 AM to 5:00 AM. A house opens the ones it serves.
+   The menu runs by period, some of it all day. A program brings its own specials and its own look. */
+// The part of a program's hours the house is open for: all of it, some of it, or none.
+function programRuns(a, b) {
+  const open = periodList().filter(p => p.open).map(p => [Math.max(a, p.s), Math.min(b, p.e)]).filter(([x, y]) => y > x);
+  if (!open.length) return 'Not in this house’s hours';
+  const merged = open.reduce((acc, [x, y]) => { const last = acc[acc.length - 1]; if (last && x <= last[1]) last[1] = Math.max(last[1], y); else acc.push([x, y]); return acc; }, []);
+  return merged.length === 1 && merged[0][0] === a && merged[0][1] === b ? 'Runs in full' : 'Runs ' + merged.map(([x, y]) => `${hhmm(x)} to ${hhmm(y)}`).join(' and ') + ', while the house is open';
+}
+function serviceTimes() {
+  const ed = can('standard'), L = periodList(), cur0 = periodNow(), menuWhen = c => !c.when || c.when === 'all' ? 'All day' : L.filter(p => c.when.includes(p.id)).map(p => p.n).join(', ');
+  const step = (p, i) => ed && i > 0 ? `<span class="stepper"><button class="ib" data-a="periodMove" data-p="${p.id}" data-d="-1" aria-label="${p.n} begins earlier">${I.minus}</button><span>${hhmm(p.s)}</span><button class="ib" data-a="periodMove" data-p="${p.id}" data-d="1" aria-label="${p.n} begins later">${I.plus}</button></span>` : hhmm(p.s);
+  return `<div class="gh"><span class="eyebrow">Service times</span><b>${L.filter(p => p.open).length} of ${L.length} open · universal</b></div>
+    <p class="small" style="margin-top:8px">The service day runs from ${hhmm(300)} to ${hhmm(300)}. Late night belongs to the evening it follows.</p>
+    ${L.map((p, i) => `<div class="st"><span class="sn">${p.n}${p.id === cur0.id ? pill('Now', 'sage') : ''}<small>${hhmm(p.s)} to ${hhmm(p.e)}${p.open ? '' : ' · closed in this house'}</small></span>${ed ? `<button class="btn sm" data-a="periodOpen" data-p="${p.id}">${p.open ? 'Close' : 'Open'}</button>` : `<span class="sr">${p.open ? 'Open' : 'Closed'}</span>`}</div>
+      ${ed && i > 0 ? `<div class="st wide"><span class="sn"><small>${p.n} begins</small></span><span class="sr">${step(p, i)}</span></div>` : ''}`).join('')}
+    <p class="small" style="margin-top:8px">${ed ? 'The first period always opens the day. Others move by half an hour.' : 'A GM or admin seat opens a period and moves when it begins.'} Choosing an operation type opens its usual periods.</p>
+    <div class="gh"><span class="eyebrow">The menu by period</span><b>${MENU.filter(c => !c.when || c.when === 'all').length} parts all day</b></div>
+    ${MENU.map(c => stRow(c.n, `${plural(sum(c.sections, s => s.items.length), 'item')}`, menuWhen(c))).join('')}
+    ${programs().map(g => `<div class="gh"><span class="eyebrow">Program</span><b>${g.on ? 'on' : 'off'}</b></div>
+      <p class="title" style="margin-top:13px">${esc(g.n)}</p><p class="body2" style="margin-top:5px">${esc(g.line)}</p>
+      <div class="kv">${g.hours.map(([n, a, b]) => `<div class="f"><span class="eyebrow">${n}</span><span class="v col"><span>${hhmm(a)} to ${hhmm(b)}</span><span class="small">${programRuns(a, b)}</span></span></div>`).join('')}
+        <div class="f"><span class="eyebrow">Specials</span><span class="v col">${Object.entries(g.specials).filter(([id]) => ITEMS[id]).map(([id, p]) => `<span>${esc(ITEMS[id].n)} · <s>${money(ITEMS[id].p)}</s> ${money(p)}</span>`).join('')}</span></div>
+        <div class="f"><span class="eyebrow">The look</span><span class="v col"><span>${LOOKS.find(l => l[0] === g.look)[1]} during its hours</span><span class="small">On the guest’s screens always. For the team, when their style follows the device.</span></span></div></div>
+      ${ed ? `<div class="chips" style="margin-top:13px">${LOOKS.filter(l => l[0] !== 'auto').map(([k, l]) => `<button class="chip" data-a="programSet" data-g="${g.id}" data-k="look" data-v="${k}" aria-pressed="${g.look === k}">${l}</button>`).join('')}</div>` : ''}
+      <div class="links" style="margin-top:8px"><button class="link plain" data-a="lookPreview" data-g="${g.id}">${ui.lookPreview === g.id ? 'End the preview' : 'Preview the look'}</button>${ed ? `<button class="link plain" data-a="programSet" data-g="${g.id}" data-k="on">${g.on ? 'Turn it off' : 'Turn it on'}</button>` : ''}</div>`).join('')}`;
 }
 
 const PRO_BODY = {
@@ -83,6 +115,8 @@ const PRO_BODY = {
     return `${head('Chapter 3', 'Operation type', { asof: false })}
     <p class="body2">The kind of operation decides which services it usually runs. The platform underneath is the same.</p>
     <div class="chips" style="margin-top:13px">${OP_TYPES.map(([k, l]) => `<button class="chip" data-a="opType" data-v="${k}" aria-pressed="${k === cur[0]}" ${ed ? '' : 'disabled'}>${l}</button>`).join('')}</div>
+    <div class="gh"><span class="eyebrow">Usually open</span><b>${cur[3].length === PERIODS.length ? 'around the clock' : plural(cur[3].length, 'meal period')}</b></div>
+    <p class="body2" style="margin-top:13px">${PERIODS.filter(p => cur[3].includes(p[0])).map(p => p[1]).join(', ')}. Service times are set under Service.</p>
     <div class="gh"><span class="eyebrow">Usually runs</span><b>${plural(cur[2].length, 'service')}</b></div>
     <div class="list">${cur[2].map(s => `<button data-a="proSvc" data-s="${s}"><span class="lb"><b>${SVC[s].n}</b><span>${SVC[s].where}</span></span>${I.chev}</button>`).join('')}</div>
     <div class="gh"><span class="eyebrow">This house</span><b>${esc(VENUE.name)}</b></div>
@@ -106,14 +140,20 @@ const PRO_BODY = {
     <p class="body2">Every service type the house can run, each with its steps, its pre-shift and its numbers. Table service runs live on the floor.</p>
     <div class="gh"><span class="eyebrow">Service types</span><b>${SERVICE_TYPES.length}</b></div>
     <div class="list">${SERVICE_TYPES.map(T => { const rooms = roomsRunning(T.id); return `<button data-a="proSvc" data-s="${T.id}"><span class="lb"><b>${T.n}</b><span>${T.where}</span><span class="flags" style="margin-top:3px">${rooms.length ? pill('Running in ' + rooms.join(', '), 'sage') : pill(T.beats ? 'Ready to run' : 'In the library', 'dashed')}${pill(T.card ? 'From your card' : 'Draft', T.card ? '' : 'dashed')}</span></span>${I.chev}</button>`; }).join('')}</div>
-    <div class="links"><button class="link" data-a="preshiftOpen">Tonight’s pre-shift</button></div>`,
+    <div class="links"><button class="link" data-a="preshiftOpen">Tonight’s pre-shift</button></div>
+    ${serviceTimes()}`,
   payroll: () => { const rows = payrollRows(), money$ = can('payroll');
     return `${head(`Chapter ${chNo('payroll')}`, 'Payroll and hospitality services', { sub: tag('OBSERVED') })}
     <p class="body2">Payroll starts from what the floor already records: who signed in, when, what they served, and the gratuity on their closed checks.</p>
     <div class="gh"><span class="eyebrow">Tonight, by person</span><b>${money$ ? money(sum(rows, r => r.tips)) + ' gratuity' : 'hours and covers'}</b></div>
     ${rows.map(r => `<div class="row"><div class="row-main" style="min-height:0"><span class="b"><span class="name">${esc(r.name)}</span><span class="meta">${r.start ? `Signed in ${fmtTime(r.start)} · ${r.hours.toFixed(1)} hours` : `<span class="blank">No sign-in recorded today</span>`}</span></span>
       <span class="e"><b>${money$ ? money(r.tips) : plural(r.covers, 'cover')}</b>${plural(r.checks, 'check')} closed</span></div></div>`).join('')}
-    ${money$ ? `<div class="links"><button class="link" data-a="payrollCopy">Copy as CSV</button></div>` : `<p class="small" style="margin-top:13px">Gratuity figures are for the GM and admin seats.</p>`}
+    ${money$ ? `<div class="links"><button class="link" data-a="payrollCopy">Copy as CSV</button></div>` : `<p class="small" style="margin-top:13px">What one person earned in gratuity is for the GM and admin seats.</p>`}
+    <div class="gh"><span class="eyebrow">Pay by role</span><b>sample rates, an hour</b></div>
+    ${seesPay() ? Object.entries(ST_WAGE).map(([r, w]) => stRow(r, `${money0(w * ST_PAID)} for an 8 hour shift`, `${money0(w)} an hour`)).join('') : ''}
+    <p class="small" style="margin-top:8px">Pay is meant to be right sized and transparent. Every rate is a sample. Benefits add ${Math.round(ST_BENEFITS * 100)}¢ to each dollar of pay.</p>
+    <div class="sec-l"><span class="eyebrow">Who sees pay</span><span class="small">${can('payroll') ? 'a GM or admin seat chooses' : 'set by a GM or admin seat'}</span></div>
+    <div class="opts">${[['seats', 'Every seat', 'Admin, GM and manager'], ['team', 'The whole team', 'Pay by role on everyone’s own page']].map(([k, l, d]) => `<button class="opt" data-a="payView" data-v="${k}" aria-pressed="${payView() === k}" ${can('payroll') ? '' : 'disabled'}>${l}<small>${d}</small></button>`).join('')}</div>
     <div class="gh"><span class="eyebrow">Connections</span><b>none</b></div>
     <div class="kv"><div class="f"><span class="eyebrow">Payroll</span><span class="v"><span class="blank">No provider connected</span></span></div>
       <div class="f"><span class="eyebrow">Services</span><span class="v"><span class="blank">Not defined yet</span></span></div></div>

@@ -125,7 +125,7 @@ TABS.floor = () => {
       : `<div class="legend">${LEGEND.map(([k, l]) => `<span><i class="lg ${k}"></i>${l}</span>`).join('')}</div>`}
     <div class="links"><button class="link plain" data-a="planStyle">${detail ? 'Show numbers only' : 'Show states on tables'}</button></div>`;
   return page(`<div class="scroll" data-scroll="main">
-    ${head(`${esc(VENUE.name)} · ${VENUE.service}`, 'Floor', { aside: toSeat ? `${numWord(toSeat)} to seat` : '', sub: `<span class="asof">${st.seatsFree} of ${st.seats} seats open</span>` })}
+    ${head(`${esc(VENUE.name)} · ${serviceLabel()}`, 'Floor', { aside: toSeat ? `${numWord(toSeat)} to seat` : '', sub: `<span class="asof">${st.seatsFree} of ${st.seats} seats open</span>` })}
     ${collideLine()}
     <div class="tabs">${[['plan', 'Plan'], ['list', 'List'], ['pace', 'Pace']].map(([k, l]) => `<button data-a="floorView" data-v="${k}" aria-pressed="${view === k}">${l}</button>`).join('')}<span class="sp"></span>
       <button data-a="mineOnly" aria-pressed="${ui.mineOnly}">${ui.mineOnly ? 'Mine only' : 'Everyone'}</button></div>

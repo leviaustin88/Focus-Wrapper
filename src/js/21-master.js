@@ -25,7 +25,7 @@ function mfFiles() {
   add('05', 'Open shifts', t.open ? `${t.open} open tomorrow` : 'Tomorrow is filled', 'mfGo', 'c="staffing" data-t="openings"');
   if (SCREENS.school) add('05', 'School', 'Courses and the house certificate', 'schoolOpen', '');
   add('06', 'Payroll and hospitality services', chState('payroll'), 'mfGo', 'c="payroll"');
-  add('06', 'Function profit', can('payroll') ? `${t.atGoal} of ${plural(t.events, 'function')} at goal` : 'Shown to the admin and GM seats', ...sched);
+  add('06', 'Function profit', seesPay() ? `${t.atGoal} of ${plural(t.events, 'function')} at goal` : 'Pay is shown to the seats', ...sched);
   if (PRO_BODY.counts) { add('06', 'Counts and waste', chState('counts'), 'mfGo', 'c="counts"'); add('07', 'Menu engineering and tomorrow’s prep', chState('counts'), 'mfGo', 'c="counts"'); }
   add('07', 'The menu', `${plural(Object.keys(ITEMS).length, 'item')} · ${plural(MENU.length, 'course')}. Lives on the order screen`, '', '');
   add('08', 'Vendors', chState('vendors'), 'mfGo', 'c="vendors"');
@@ -46,7 +46,7 @@ function mfAttention() {
   if (!preshiftFor(tm).approved) out.push(['Tomorrow’s pre-shift is not approved', 'preshiftOpen', '']);
   if (asks) out.push([`${plural(asks, 'person')} asked to pick up a shift`, 'mfGo', 'c="staffing" data-t="openings"']);
   if (t.open) out.push([`${t.open} open ${t.open === 1 ? 'shift' : 'shifts'} tomorrow`, 'mfGo', 'c="staffing" data-t="openings"']);
-  if (can('payroll') && t.atGoal < t.events) out.push([`${plural(t.events - t.atGoal, 'function')} short of the profit goal`, 'mfGo', 'c="staffing" data-t="schedule"']);
+  if (seesPay() && t.atGoal < t.events) out.push([`${plural(t.events - t.atGoal, 'function')} short of the profit goal`, 'mfGo', 'c="staffing" data-t="schedule"']);
   return out;
 }
 const mfRow = ([n, state, act, data]) => act === 'link'
@@ -89,7 +89,7 @@ PRO_HOME.org = () => { const by = lv => Object.keys(STAFF).filter(id => levelOf(
 PRO_HOME.now = () => { const st = shiftStats(), plan = staffPlan(), t = plan.tot, open = S.checks.filter(c => c.status === 'open'), ups = open.map(nextUp), bk = bkTonight();
   const fig = rows => `<div class="figs" style="margin-top:13px">${rows.map(([v, l, tg]) => `<div><b>${v}</b><span class="l">${l}</span>${tag(tg)}</div>`).join('')}</div>`;
   return `<p class="note" style="margin-top:13px">What is happening right now.</p>
-    <div class="gh"><span class="eyebrow">Tonight</span><b>${esc(VENUE.service)} · ${fmtTime(now())}</b></div>
+    <div class="gh"><span class="eyebrow">Tonight</span><b>${serviceLabel()} · ${fmtTime(now())}</b></div>
     ${fig([[st.seated, 'Seated now', 'OBSERVED'], [st.served, 'Served', 'OBSERVED'], [st.toCome, 'Still to come', 'COMMITTED']])}
     ${stRow('Tables open', `${plural(ups.filter(u => u.tone === 'coral').length, 'table')} past a window · ${plural(ups.filter(u => u.tone === 'amber').length, 'table')} due now`, String(open.length))}
     ${stRow('Promises open', 'Asked for and not yet delivered', String(sum(open, c => (c.promises || []).filter(x => !x.kept).length)))}
@@ -98,7 +98,7 @@ PRO_HOME.now = () => { const st = shiftStats(), plan = staffPlan(), t = plan.tot
     <div class="gh"><span class="eyebrow">Tomorrow</span><b>catering and events</b></div>
     ${fig([[t.events, 'Events', 'COMMITTED'], [t.guests, 'Covers', 'COMMITTED'], [`${t.planned}<small>of ${t.needed}</small>`, 'Assignments', 'FORECAST']])}
     ${stRow('Open shifts', t.open ? 'On every team member’s own page' : 'Every shift is filled', String(t.open), `<button class="btn sm" data-a="mfGo" data-c="staffing" data-t="openings">Open</button>`)}
-    ${can('payroll') ? stRow('Labor per sales dollar', 'Whole shifts against sales booked. Sample prices and rates', `${Math.round(t.labor / t.rev * 100)}¢`) + stRow('Functions at the profit goal', t.rental ? `${money0(t.rental)} in room rental would close the rest` : 'Every function reaches it', `${t.atGoal} of ${t.events}`) : ''}
+    ${seesPay() ? stRow('Labor per sales dollar', 'Whole shifts against sales booked. Sample prices and rates', `${Math.round(t.labor / t.rev * 100)}¢`) + stRow('Functions at the profit goal', t.rental ? `${money0(t.rental)} in room rental would close the rest` : 'Every function reaches it', `${t.atGoal} of ${t.events}`) : ''}
     ${PRO_BODY.counts ? `<div class="gh"><span class="eyebrow">Counts and waste</span><b>tonight</b></div>${stRow('End of day', chState('counts'), '', `<button class="btn sm" data-a="mfGo" data-c="counts">Open</button>`)}` : ''}
     <p class="small" style="margin-top:13px">Read from this device. Occupancy, weather and budget are not connected.</p>`; };
 

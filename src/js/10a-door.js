@@ -5,7 +5,7 @@ SCREENS.door = () => `<div class="page"><div class="door">
     <div class="ring" aria-hidden="true"><i></i></div>
     <div class="place"><span class="eyebrow">${APP}</span></div>
     <h1 class="display">Welcome back</h1>
-    <p class="venue">${esc(VENUE.name)} · ${VENUE.service}</p>
+    <p class="venue">${esc(VENUE.name)} · ${serviceLabel()}</p>
     <button class="btn primary" data-a="doorQuid">Continue with QUID</button>
     <button class="btn" data-a="doorNone">I don’t have a QUID</button>
     <p class="lines">One key. Every door.<br>Free for life. No passwords.<br>Your privacy, finally.</p>

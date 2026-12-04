@@ -36,7 +36,7 @@ module.exports = async ({ p, ok, tap, ev, voice, as }) => {
   await p.fill('[data-in=breakageWhat]', 'Two coupes at table 21'); await voice('breakage sheet'); await tap('[data-a=breakageSave]');
   ok(await ev(() => { const e = S.ledger[S.ledger.length - 1], b = S.pro.breakage[0]; return b.qty === 2 && b.what === 'Two coupes at table 21' && e.event_type === 'breakage.reported' && e.payload.pieces === 2 && e.payload.kind === 'Glassware' && !JSON.stringify(e).includes('coupes') && document.querySelector('.scroll').innerText.includes('2 pieces in 1 report'); }), 'breakage is counted on the dashboard, and what exactly broke stays out of the ledger');
   await as('alex'); await p.evaluate(() => { A.proOpen(); A.proTab({ v: 'now' }); });
-  ok(await ev(() => !document.querySelector('.scroll').innerText.includes('Labor per sales dollar') && !mfAttention().some(x => x[0].includes('profit goal'))), 'a manager seat sees the dashboard without the money');
+  ok(await ev(() => document.querySelector('.scroll').innerText.includes('Labor per sales dollar') && seesPay() && !can('payroll')), 'a manager seat sees the dashboard’s labor dollars, since pay is shown to every seat');
   /* an event order: added, staffed from the ratios, removed */
   await as('noor'); await p.evaluate(() => { A.proCh({ c: 'staffing' }); A.stTab({ v: 'schedule' }); });
   await tap('[data-a=fnOpen]');

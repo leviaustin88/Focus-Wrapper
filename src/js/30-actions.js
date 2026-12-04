@@ -86,7 +86,7 @@ function identify(anonG, q) {
 const resPlace = r => ROOMS[r.table ? TABLES[r.table].room : 'dining'].place;
 function doArrive(r) {
   const g = guestOf(r.pid);
-  r.prev = r.status; r.status = 'arrived'; r.arrivedAt = now();
+  r.prev = r.status; r.status = 'arrived'; r.arrivedAt = now(); r.checkpoint = { at: now(), method: g && g.quid ? 'quid' : 'greeted' };
   if (g && g.quid) emit('door.entered', { actor: g.pid, place: resPlace(r), payload: { reservation: r.id, method: 'quid' } });
 }
 function undoArrive(r) {
@@ -134,7 +134,7 @@ function addLine(ch, iid, o = {}) {
   const mods = o.mods || [], allergens = o.allergens || [], note = o.note || '', qty = o.qty || 1;
   const same = ch.items.find(l => !l.sent && l.iid === iid && l.seat === seat && l.course === course && !l.note && !note && JSON.stringify(l.allergens) === JSON.stringify(allergens) && JSON.stringify(l.mods) === JSON.stringify(mods));
   if (same) { same.qty += qty; return { line: same, prev: same.qty - qty }; }
-  const line = { lid: uid('l'), iid, name: it.n, price: it.p, qty, seat, course, mods, allergens, note, sent: null };
+  const line = { lid: uid('l'), iid, name: it.n, price: priceNow(it), qty, seat, course, mods, allergens, note, sent: null };
   ch.items.push(line);
   return { line, prev: 0 };
 }
@@ -157,7 +157,7 @@ function askAgain(ch, p) {
   if (p) Object.assign(p, { twice: n, due0: p.due, due: left > 0 ? n + left / 2 : p.due, twiceEv: ev }); else ch.askedTwice = { at: n, ev };
   save(); buzz(12); render();
 }
-const keyMs = key => new Date(key + 'T00:00:00').getTime();
+const keyMs = key => new Date(key + 'T12:00:00').getTime();                     // a day's marker sits at noon
 const sheetId = d => d.id || (ui.sheet && ui.sheet.id);
 const tgl = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
 
@@ -273,7 +273,7 @@ Object.assign(A, {
 
   /* ----- new reservation ----- */
   nrStart(d) {
-    ui.nr = { party: 2, day: ui.day ? keyMs(ui.day) : dayStart(now()), at: null, pid: (d && d.p) || null, q: '', newName: '', newPhone: '', occasion: '', seating: [], notes: '', table: 'auto', editId: null, from: ui.screen };
+    ui.nr = { party: 2, day: ui.day ? keyMs(ui.day) : dayNoon(now()), at: null, pid: (d && d.p) || null, q: '', newName: '', newPhone: '', occasion: '', seating: [], notes: '', table: 'auto', editId: null, from: ui.screen };
     go('newres');
   },
   nrBack() { const from = ui.nr.from; ui.nr = null; go(from === 'guest' ? 'guest' : 'main'); },
@@ -349,7 +349,30 @@ Object.assign(A, {
     S.pro.rooms[d.r] = d.s; emit('service.assigned', { actor: me().pid, place: ROOMS[d.r].place, payload: { service: d.s } });
     save(); render(); toast(`${ROOMS[d.r].name} now runs ${SVC[d.s].n.toLowerCase()}.`);
   },
-  opType(d) { if (!can('rooms')) return; S.pro.opType = d.v; save(); render(); },
+  opType(d) {
+    if (!can('rooms')) return; const t = OP_TYPES.find(o => o[0] === d.v); if (!t || S.pro.opType === d.v) return;
+    S.pro.opType = d.v; S.pro.periods = { ...(S.pro.periods || {}), open: t[3].slice() };
+    emit('rule.changed', { actor: me().pid, place: VENUE.place, payload: { rule: 'operation', to: d.v, periods_open: t[3].length } });
+    save(); render(); toast(`${t[1]}: ${t[3].length === PERIODS.length ? 'open around the clock' : plural(t[3].length, 'meal period') + ' open'}.`);
+  },
+  /* service times: a GM or admin seat opens a period, moves when one begins, and sets a program's look */
+  lookPreview(d) { ui.lookPreview = ui.lookPreview === d.g ? null : d.g; applyLook(); render(); },
+  periodOpen(d) {
+    if (!can('standard') || !PERIODS.some(p => p[0] === d.p)) return; const P = periodSet(), open = P.open.includes(d.p) ? P.open.filter(x => x !== d.p) : PERIODS.map(p => p[0]).filter(x => x === d.p || P.open.includes(x));
+    S.pro.periods = { ...(S.pro.periods || {}), open }; emit('rule.changed', { actor: me().pid, place: VENUE.place, payload: { rule: 'period', period: d.p, open: open.includes(d.p) } }); save(); applyLook(); render();
+  },
+  periodMove(d) {
+    if (!can('standard')) return; const L = periodList(), i = L.findIndex(p => p.id === d.p); if (i <= 0) return;      // the day always opens at 5:00 AM
+    const lo = L[i - 1].s + 30, hi = (i + 1 < L.length ? L[i + 1].s : PERIOD_END) - 30, to = Math.max(lo, Math.min(hi, L[i].s + 30 * Math.sign(+d.d))); if (to === L[i].s) return;
+    S.pro.periods = { ...(S.pro.periods || {}), starts: { ...((S.pro.periods || {}).starts || {}), [d.p]: to } };
+    emit('rule.changed', { actor: me().pid, place: VENUE.place, payload: { rule: 'period', period: d.p, from_min: L[i].s, to_min: to } }); save(); applyLook(); render();
+  },
+  programSet(d) {
+    if (!can('standard')) return; const P = PROGRAMS.find(x => x.id === d.g); if (!P) return; const cur0 = programs().find(x => x.id === d.g);
+    const o = { ...(((S.pro.programs || {})[d.g]) || {}) }; if (d.k === 'on') o.on = !cur0.on; else if (d.k === 'look' && LOOKS.some(l => l[0] === d.v && d.v !== 'auto')) o.look = d.v; else return;
+    S.pro.programs = { ...(S.pro.programs || {}), [d.g]: o };
+    emit('rule.changed', { actor: me().pid, place: VENUE.place, payload: { rule: 'program', program: d.g, ...(d.k === 'on' ? { on: o.on } : { look: o.look }) } }); save(); applyLook(); render();
+  },
   seatOpen(d) { if (!can('seats')) return; ui.sheet = { type: 'seatLevel', id: d.id, k: d.id }; render(); },
   seatSet(d) {
     if (!can('seats') || !STAFF[d.id] || !LEVELS[d.v]) return;
@@ -423,6 +446,12 @@ Object.assign(A, {
   vendorOpen() { if (!can('vendors')) return; ui.sheet = { type: 'vendor', name: '', cat: VENDOR_CATS[0] }; render(); },
   vendorCat(d) { ui.sheet.cat = d.v; render(); },
   vendorSave() { const n = ui.sheet.name.trim(); if (!n || !can('vendors')) return; S.pro.vendors.push({ id: uid('v'), name: n, cat: ui.sheet.cat, days: '', cutoff: '' }); save(); ui.sheet = null; render(); },
+  payView(d) {
+    if (!can('payroll') || !PAY_VIEW[d.v] || payView() === d.v) return;
+    const from = payView(); S.pro.payView = d.v;
+    emit('rule.changed', { actor: me().pid, place: VENUE.place, payload: { rule: 'pay_view', from, to: d.v } });
+    save(); render(); toast(d.v === 'team' ? 'Pay by role now shows on everyone’s own page.' : 'Pay shows to every seat.');
+  },
   payrollCopy() {
     if (!can('payroll')) return;
     const text = ['person,level,signed_in,hours,checks_closed,covers,gratuity', ...payrollRows().map(r => [r.name, r.level, r.start ? fmtTime(r.start) : '', r.hours ? r.hours.toFixed(2) : '', r.checks, r.covers, r.tips.toFixed(2)].join(','))].join('\n');
@@ -566,12 +595,17 @@ Object.assign(A, {
       toast(`The record is ${esc(firstName(g.name))}’s now. Everything moved with it.`);
       return;
     }
-    const purpose = { find: 'guest book', nr: 'booking', wl: 'waitlist', seat: 'table service' }[sh.mode];
+    const purpose = { find: 'guest book', nr: 'booking', wl: 'waitlist', seat: 'table service', pay: 'table service' }[sh.mode];
     const { g, how } = resolveQuid(q, purpose), first = esc(firstName(g.name));
     const note = how === 'directory' ? `${first}’s first visit here. What they share came with the QUID.` : how === 'idlayer' ? 'A valid QUID. Resolved at the id layer, simulated.' : `${first} is in your guest book.`;
     if (sh.mode === 'find') { ui.sheet = null; ui.guestFrom = 'main'; ui.guestPid = g.pid; save(); go('guest'); toast(note); return; }
     if (sh.mode === 'nr') { ui.nr.pid = g.pid; ui.nr.newName = ''; ui.sheet = null; save(); render(); toast(note); return; }
     if (sh.mode === 'wl') { ui.sheet = { ...sh.prev, pid: g.pid }; save(); render(); toast(note); return; }
+    if (sh.mode === 'pay') {                                            // scanned at payment: they host the table and pay
+      const ch = cur(); if (!ch.pid) ch.pid = g.pid;
+      emit('door.entered', { actor: g.pid, place: tablePlace(ch.table), payload: { method: 'quid', check: 'chk_' + ch.id, at: 'payment' } });
+      if (ui.pay) ui.pay.payer = g.pid; ui.sheet = null; save(); buzz(12); render(); toast(note); return;
+    }
     if (sh.mode === 'seat') {
       const ch = cur();
       ch.seatPid = ch.seatPid || {}; ch.seatPid[sh.seat] = g.pid;
@@ -632,7 +666,7 @@ Object.assign(A, {
   /* the guest wanted it and could not have it: one line in their notes at this venue, so the next booking shows it */
   wantNext() {
     const sh = ui.sheet, ch = cur(), g = sh && canEdit(ch) ? seatGuest(ch, sh.seat) : null;
-    if (!g || !isSoldOut(sh.iid)) return;
+    if (!g || !isSoldOut(sh.iid) || !participates(ch, g)) return;
     const line = wantedNote(sh.iid, now());
     if (!g.notes.includes(line)) {
       g.notes = [g.notes, line].filter(Boolean).join(' ');
@@ -643,6 +677,7 @@ Object.assign(A, {
   add(d) {
     const it = ITEMS[d.i], ch = cur();
     if (isSoldOut(d.i)) return A.soldItem(d);
+    if (!servedNow(it)) return toast(`${esc(it.n)}: ${servedWhen(it).toLowerCase()}.`);
     if (it.g.some(k => G[k].req)) return A.custom(d);
     const hits = allergyHits(ch, ui.seat, d.i, []);
     if (hits.length) { ui.sheet = { type: 'alert', iid: d.i, seat: ui.seat, hits, k: d.i }; hideToast(); buzz(60); return render(); }
@@ -748,18 +783,24 @@ Object.assign(A, {
   },
 
   /* ----- payment ----- */
-  pay() { const ch = cur(); if (pending(ch).length) return toast('Send the new items before taking payment.', 'send', 'Send'); ui.pay = { step: 'amount', split: 1 }; go('pay'); },
+  pay() { const ch = cur(); if (pending(ch).length) return toast('Send the new items before taking payment.', 'send', 'Send'); const ps = payersOf(ch); ui.pay = { step: 'amount', split: 1, payer: ps.length ? ps[0].g.pid : null, hostName: '' }; go('pay'); },
+  payer(d) { const ch = cur(); if (payersOf(ch).some(x => x.g.pid === d.p)) { ui.pay.payer = d.p; render(); } },
+  /* nobody at the table can pay yet: the person hosting it is named here, and holds the table from now on */
+  payHost() {
+    const ch = cur(), n = (ui.pay.hostName || '').trim(); if (!canEdit(ch) || ch.pid || n.split(/\s+/).length < 2) return toast('A first and last name.');
+    const g = addGuest(n); ch.pid = g.pid; ui.pay.payer = g.pid; ui.pay.hostName = ''; save(); render(); toast(`${esc(firstName(n))} is hosting this table.`);
+  },
   split(d) { const ch = cur(); ui.pay.split = Math.min(Math.max(1, ui.pay.split + +d.d), Math.max(ch.guests, 2) + 2); render(); },
   payBack() { ui.pay = null; go('check'); },
-  toGuest() { hideToast(); ui.pay.amount = Math.round(totals(cur()).due / ui.pay.split * 100) / 100; ui.pay.step = 'tip'; render(); },
+  toGuest() { const ch = cur(); if (!payersOf(ch).some(x => x.g.pid === ui.pay.payer)) return toast('Choose who is paying first.'); hideToast(); ui.pay.amount = Math.round(totals(cur()).due / ui.pay.split * 100) / 100; ui.pay.step = 'tip'; render(); },
   payCancel() { ui.pay.step = 'amount'; render(); },
   tip(d) { ui.pay.tip = Math.round(ui.pay.amount * +d.p) / 100; ui.pay.step = 'tap'; render(); },
   tapCard() { ui.pay.step = 'processing'; render(); buzz(30); setTimeout(() => { if (ui.pay && ui.pay.step === 'processing') { ui.pay.step = 'receipt'; buzz([30, 60, 30]); render(); } }, 1300); },
   receipt(d) { ui.pay.receiptKind = d.k || null; render(); if (d.k) { const i = document.querySelector('[data-focus=receiptTo]'); i && i.focus(); } },
   receiptDone() {
     const ch = cur(), P = ui.pay, token = 'tok_' + sha256(uid() + ch.id).slice(0, 16);
-    ch.payments.push({ amount: P.amount, tip: P.tip, at: now(), token });
-    emit('payment.recorded', { actor: ch.pid, thing: 'chk_' + ch.id, payload: { token, amount: P.amount, tip: P.tip, method: 'contactless' } });
+    ch.payments.push({ amount: P.amount, tip: P.tip, at: now(), token, payer: P.payer || ch.pid });
+    emit('payment.recorded', { actor: P.payer || ch.pid, thing: 'chk_' + ch.id, payload: { token, amount: P.amount, tip: P.tip, method: 'contactless' } });
     if (totals(ch).due < 0.02) closeCheck(ch);
     save(); P.step = 'done'; render();
   },
@@ -792,6 +833,7 @@ Object.assign(IN, {
   gNotes(v) { const g = guestOf(ui.guestPid); if (g) { g.notes = v; save(); } },
   q(v) { ui.q = v; resetScroll.add('list'); render(); },
   receiptTo(v) { ui.pay.receiptTo = v; },
+  payHostName(v) { ui.pay.hostName = v; },
   wlName(v) { ui.sheet.name = v; const b = document.querySelector('[data-a=wlSave]'); if (b) b.disabled = !v.trim(); },
   wlPhone(v) { ui.sheet.phone = v; },
   inviteEmail(v) { ui.sheet.email = v; },

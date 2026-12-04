@@ -18,8 +18,15 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 /* ---------- time ---------- */
 const MIN = 60000, DAY = 86400000;
-const dayStart = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
-const dayKey = ms => { const d = new Date(ms); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+/* A day here is a service day: it opens at 5:00 AM and closes at 5:00 AM. Late night, 11 PM to 5 AM, belongs to the evening it follows.
+   dayKey names the service day of a moment. dayStart is the midnight that opens that service day's date, so dayStart + 17 hours is its 5:00 PM.
+   A marker for a whole day sits at noon (dayNoon), which is in its own service day whichever way it is read. */
+const DAY_ROLL = 5 * 60 * MIN;
+const calStart = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const calKey = ms => { const d = new Date(ms); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const dayStart = ms => calStart(ms - DAY_ROLL);
+const dayKey = ms => calKey(ms - DAY_ROLL);
+const dayNoon = ms => dayStart(ms) + 12 * 60 * MIN;
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const fmtT = ms => { const d = new Date(ms), h = d.getHours(); return [`${h % 12 || 12}:${pad2(d.getMinutes())}`, h < 12 ? 'AM' : 'PM']; };

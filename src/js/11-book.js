@@ -107,7 +107,7 @@ function bookAside(isToday) {
 }
 
 TABS.book = () => {
-  const n = now(), tk = todayKey(), key = ui.day || tk, isToday = key === tk, today0 = dayStart(n);
+  const n = now(), tk = todayKey(), key = ui.day || tk, isToday = key === tk, today0 = dayNoon(n);
   const days = Array.from({ length: 10 }, (_, i) => today0 + i * DAY), idx = Math.max(0, days.findIndex(d => dayKey(d) === key)), dayMs = days[idx];
   const live = resOn(key).filter(r => !['cancelled', 'noshow'].includes(r.status));
   const st = shiftStats(), q2 = quoteWait(2);
@@ -117,7 +117,7 @@ TABS.book = () => {
     : [[sum(live, r => r.party), 'Covers booked', 'COMMITTED'], [live.length, 'Parties', 'COMMITTED'], [live.filter(r => !r.table).length, 'No table yet', 'OBSERVED']];
   const tight = isToday ? overPace(n).filter(p => p.at + 15 * MIN > n).slice(0, 2) : overPace(dayMs).slice(0, 2);
   return page(`<div class="scroll" data-scroll="main">
-    ${head(`${esc(VENUE.name)} · ${VENUE.service}`, isToday ? 'Tonight' : fmtDay(dayMs), { aside: bookAside(isToday), sub: idx < 2 ? (([l, t]) => pill(l.replace(/ by .*/, ''), t))(preState(key)) : '' })}
+    ${head(`${esc(VENUE.name)} · ${serviceLabel()}`, isToday ? 'Tonight' : fmtDay(dayMs), { aside: bookAside(isToday), sub: idx < 2 ? (([l, t]) => pill(l.replace(/ by .*/, ''), t))(preState(key)) : '' })}
     <div class="daynav"><button data-a="day" data-k="${dayKey(days[Math.max(0, idx - 1)])}" ${idx === 0 ? 'disabled aria-hidden="true"' : ''}>${idx === 0 ? '' : '‹ ' + dl(idx - 1)}</button>
       <button data-a="day" data-k="${dayKey(days[Math.min(9, idx + 1)])}" ${idx === 9 ? 'disabled' : ''}>${dl(idx + 1)} ›</button></div>
     <div class="figs">${figs.map(([v, l, t]) => `<div><b>${v}</b><span class="l">${l}</span>${tag(t)}</div>`).join('')}</div>
@@ -131,7 +131,7 @@ TABS.book = () => {
 /* ---------- new or changed reservation ---------- */
 SCREENS.newres = () => {
   const nr = ui.nr, n = now(), g = nr.pid ? guestOf(nr.pid) : null;
-  const days = Array.from({ length: 14 }, (_, i) => dayStart(n) + i * DAY);
+  const days = Array.from({ length: 14 }, (_, i) => dayNoon(n) + i * DAY);
   const slots = slotInfo(nr.day, nr.party, nr.editId).filter(s => s.state !== 'past');
   const pref = [...new Set([...(nr.seating || []), ...(g ? g.seating : [])])];
   const sug = nr.at ? suggestTables(nr.party, nr.at, turnFor(nr.party), { ignoreId: nr.editId, pref }) : [];
@@ -148,11 +148,11 @@ SCREENS.newres = () => {
       <div class="list">${hits.map(x => `<button data-a="nrGuest" data-p="${x.pid}"><span class="lb"><b>${gname(x)}</b><span>${esc(x.phone)} · ${x.visits ? plural(x.visits, 'visit') : 'first visit'}</span></span></button>`).join('')}
       ${nr.q.trim().length >= 2 ? `<button data-a="nrNew"><span class="lb"><b>New guest, ${esc(nr.q.trim())}</b><span>Starts an anon record</span></span>${I.plus}</button>` : ''}</div>`;
   return page(`<div class="scroll ${nr.at ? 'sum' : ''}" data-scroll="main">
-    ${head(`${esc(VENUE.name)} · ${VENUE.service}`, nr.editId ? 'Change booking' : 'New booking', { asof: false })}
+    ${head(`${esc(VENUE.name)} · ${serviceLabel()}`, nr.editId ? 'Change booking' : 'New booking', { asof: false })}
     <div class="sec-l"><span class="eyebrow">Party</span><span class="small mono">${plural(nr.party, 'guest')} · ${turnFor(nr.party)} min</span></div>
     <div class="hs" style="gap:8px" data-scroll="nrp">${Array.from({ length: 10 }, (_, i) => i + 1).map(p => `<button class="seat" style="width:50px;height:50px" data-a="nrParty" data-n="${p}" aria-pressed="${nr.party === p}">${p}</button>`).join('')}</div>
     ${sec('Date', fmtDay(nr.day))}
-    <div class="hs days" data-scroll="nrd">${days.map(d => { const dt = new Date(d); return `<button class="dayb" data-a="nrDay" data-d="${d}" aria-pressed="${d === nr.day}"><small>${d === dayStart(n) ? 'Today' : WD[dt.getDay()]}</small><b>${dt.getDate()}</b></button>`; }).join('')}</div>
+    <div class="hs days" data-scroll="nrd">${days.map(d => { const dt = new Date(d); return `<button class="dayb" data-a="nrDay" data-d="${d}" aria-pressed="${d === nr.day}"><small>${d === dayNoon(n) ? 'Today' : WD[dt.getDay()]}</small><b>${dt.getDate()}</b></button>`; }).join('')}</div>
     ${sec('Time', nr.at ? fmtTime(nr.at) : 'Choose a time')}
     ${slots.length ? `<div class="slots">${slots.map(s => `<button class="slot ${s.state}" data-a="nrTime" data-at="${s.at}" aria-pressed="${s.at === nr.at}" ${s.state === 'full' ? 'disabled' : ''}><b>${fmtT(s.at)[0]}</b><i>${lab[s.state]}</i></button>`).join('')}</div>` : `<p class="body2">Service has ended for this day.</p>`}
     ${sec('Guest', g ? (g.quid ? 'QUID' : 'Anon') : '')}${guestBlock}

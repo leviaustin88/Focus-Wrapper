@@ -96,6 +96,7 @@ function toast(msg, act, label, attrs = '') {
 }
 function hideToast() { clearTimeout(toast.t); ui.toast = null; const el = $('#toast'); el && el.classList.remove('show'); }
 function go(screen, o = {}) {
+  if (screen !== 'proch' && ui.lookPreview) { ui.lookPreview = null; }                     // a preview of a program's look ends when you leave it
   hideToast();
   ui.screen = screen; ui.sheet = null;
   if (o.tab) ui.tab = o.tab;

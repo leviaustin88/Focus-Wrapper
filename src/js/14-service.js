@@ -20,11 +20,11 @@ SCREENS.order = () => {
   const row = it => {
     const n = sum(ch.items.filter(l => l.iid === it.id && l.seat === ui.seat && !l.sent), l => l.qty);
     const req = it.g.filter(k => G[k].req).map(k => G[k].n.toLowerCase());
-    const hit = it.al.filter(a => onSeat.includes(a)), gone = isSoldOut(it.id);
-    const desc = gone ? `<span class="so">Sold out tonight</span>` : hit.length ? `<span class="hit">Contains ${hit.join(', ').toLowerCase()} · allergy on file</span>`
+    const hit = it.al.filter(a => onSeat.includes(a)), gone = isSoldOut(it.id) || !servedNow(it), sp = specialNow(it);
+    const desc = isSoldOut(it.id) ? `<span class="so">Sold out tonight</span>` : !servedNow(it) ? `<span>${servedWhen(it)}</span>` : hit.length ? `<span class="hit">Contains ${hit.join(', ').toLowerCase()} · allergy on file</span>`
       : req.length ? `<span>Choose ${[...new Set(req)].join(' and ')}</span>` : it.al.length ? `<span>Contains ${it.al.join(', ').toLowerCase()}</span>` : '';
     return `<div class="item${gone ? ' gone' : ''}">
-      <button class="im" data-a="add" data-i="${it.id}" ${edit ? '' : 'disabled'}><span class="nm"><b>${esc(it.n)}</b>${desc}</span>${n ? `<span class="ct">×${n}</span>` : gone ? '' : `<span class="pr">${money(it.p).slice(1)}</span>`}</button>
+      <button class="im" data-a="add" data-i="${it.id}" ${edit ? '' : 'disabled'}><span class="nm"><b>${esc(it.n)}</b>${desc}</span>${n ? `<span class="ct">×${n}</span>` : gone ? '' : sp ? `<span class="pr sp"><s>${money(it.p).slice(1)}</s> ${money(sp.price).slice(1)}</span>` : `<span class="pr">${money(it.p).slice(1)}</span>`}</button>
       <button class="io" data-a="custom" data-i="${it.id}" aria-label="Options for ${esc(it.n)}" ${edit && !gone ? '' : 'disabled'}>${I.tune}</button></div>`;
   };
   let list;
@@ -34,6 +34,7 @@ SCREENS.order = () => {
   } else {
     list = (MENU.find(c => c.id === ui.cat) || MENU[0]).sections.map(s => `<p class="eyebrow lh">${esc(s.n)}</p>` + s.items.map(row).join('')).join('');
   }
+  { const g = programNow(); if (g && !ui.searching) list = `<div class="callout quiet" style="margin:8px 0" data-program>${esc(g.n)}. Specials are priced as they are ordered.</div>` + list; }
   list += `<div class="links"><button class="link plain" data-a="soldOutOpen">${soldOutItems().length ? `Sold out tonight: ${soldOutItems().length}` : 'Sold out tonight'}</button></div>`;
   const srv = esc(firstName(STAFF[ch.server].name));
   const banner = ch.status !== 'open' ? `<div class="callout quiet" style="margin:8px 0">This check is closed.</div>`
@@ -53,7 +54,7 @@ SCREENS.order = () => {
       </div>
       ${ui.searching
         ? `<div class="search" style="margin-top:13px"><input class="field" data-in="q" data-focus="q" placeholder="Search the menu" value="${esc(ui.q)}" autocomplete="off" enterkeyhint="search"><button class="ib" data-a="searchOff" aria-label="Close search">${I.x}</button></div>`
-        : `<div class="hs cats" data-scroll="cats"><button class="ic" data-a="searchOn" aria-label="Search the menu">${I.search}</button>${MENU.map(c => `<button data-a="cat" data-c="${c.id}" aria-pressed="${ui.cat === c.id}">${c.n}</button>`).join('')}</div>`}
+        : `<div class="hs cats" data-scroll="cats"><button class="ic" data-a="searchOn" aria-label="Search the menu">${I.search}</button>${(per => { const now0 = c => per.open && (!c.when || c.when === 'all' || c.when.includes(per.id)); return MENU.filter(now0).concat(MENU.filter(c => !now0(c))).map(c => `<button data-a="cat" data-c="${c.id}" aria-pressed="${ui.cat === c.id}"${now0(c) ? '' : ' class="later"'}>${c.n}</button>`).join(''); })(periodNow())}</div>`}
     </div>
     <div class="scroll inner sum" data-scroll="list">${banner}${list}</div>`, { back: ['Floor', 'toMain'], mid, sum: sm });
 };
@@ -110,7 +111,7 @@ TABS.checks = () => {
       <span class="e"><b>${money(tt.total)}</b>${c.id}</span></button></div>`;
   }).join('');
   return page(`<div class="scroll" data-scroll="main">
-    ${head(`${esc(VENUE.name)} · ${VENUE.service}`, 'Checks', { sub: `<span class="asof">${nOpen} open · ${money0(sum(open, c => totals(c).total))}</span>` })}
+    ${head(`${esc(VENUE.name)} · ${serviceLabel()}`, 'Checks', { sub: `<span class="asof">${nOpen} open · ${money0(sum(open, c => totals(c).total))}</span>` })}
     <div class="tabs"><button data-a="checksTab" data-t="open" aria-pressed="${isOpen}">Open<span class="n">${nOpen}</span></button><button data-a="checksTab" data-t="closed" aria-pressed="${!isOpen}">Closed<span class="n">${S.checks.length - nOpen}</span></button>
       <span class="sp"></span><button data-a="mineOnly" aria-pressed="${ui.mineOnly}">${ui.mineOnly ? 'Mine only' : 'Everyone'}</button></div>
     ${rows || `<div class="empty"><b>Nothing here</b>${ui.mineOnly ? 'None of these are yours.' : 'No checks yet.'}</div>`}
@@ -126,8 +127,13 @@ SCREENS.pay = () => {
       <div class="totals" style="margin-top:0">${tt.paid ? `<div><span>Already paid</span><span>${money(tt.paid)}</span></div>` : ''}<div class="big" style="${tt.paid ? '' : 'border:0;margin:0;padding:0'}"><span>Balance due</span><span>${money(tt.due)}</span></div></div>
       <div class="setrow" style="margin-top:34px;border-top:1px solid var(--line)"><div><b>Split evenly</b><span>${P.split === 1 ? 'One payment' : `${P.split} ways · ${money(share)} each`}</span></div>
         <div class="stepper"><button class="ib" data-a="split" data-d="-1" aria-label="Fewer">${I.minus}</button><span>${P.split}</span><button class="ib" data-a="split" data-d="1" aria-label="More">${I.plus}</button></div></div>
+      <div class="sec-l" style="margin-top:21px"><span class="eyebrow">Who is paying</span><span class="small">reservationist or QUID</span></div>
+      ${(ps => ps.length ? `<div class="opts" style="grid-template-columns:1fr">${ps.map(x => `<button class="opt" data-a="payer" data-p="${x.g.pid}" aria-pressed="${P.payer === x.g.pid}">${esc(x.g.name)}<small>${x.why === 'QUID' ? 'Holds a QUID' : 'Reservationist'}</small></button>`).join('')}</div>`
+        : `<p class="body2">Nobody at this table is the reservationist or holds a QUID. Name the person hosting it, or scan their QUID at the table.</p>
+          <input class="field" style="margin-top:13px" data-in="payHostName" data-focus="payHostName" placeholder="First and last name" value="${esc(P.hostName || '')}" autocomplete="off">
+          <div class="links" style="margin-top:8px"><button class="btn" data-a="payHost">They are hosting</button><button class="link" data-a="quidOpen" data-mode="pay">Scan a QUID</button></div>`)(payersOf(ch))}
       <p class="body2" style="margin-top:21px">The next screen is for the guest. Hand them the device for gratuity and payment.</p>
-    </div>`, { back: ['Check', 'payBack'], mid: `<button class="btn primary" data-a="toGuest">Charge <span class="num">${money(share)}</span></button>` });
+    </div>`, { back: ['Check', 'payBack'], mid: `<button class="btn primary" data-a="toGuest" ${payersOf(ch).some(x => x.g.pid === P.payer) ? '' : 'disabled'}>Charge <span class="num">${money(share)}</span></button>` });
   }
   /* guest-facing: the corner keys are put away while a guest holds the device */
   const face = (inner, cancel) => `<div class="page"><div class="guestface">${cancel ? `<button class="ib bare x" data-a="payCancel" aria-label="Cancel">${I.x}</button>` : ''}${inner}<div class="pw">${powered()}</div></div></div>`;
