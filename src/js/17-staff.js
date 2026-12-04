@@ -171,7 +171,7 @@ function staffPlan(extra) {
     }
   });
   const openings = [];
-  evs.forEach(e => Object.entries(e.open).forEach(([role, n]) => { const [lead, trail] = ST_LEAD[role]; openings.push({ key: e.id + ':' + role, role, n, what: `${e.n}, ${e.room}`, when: `${hm(e.s - lead)} to ${hm(e.e + trail)}` }); }));
+  evs.forEach(e => Object.entries(e.open).forEach(([role, n]) => { const [lead, trail] = ST_LEAD[role]; openings.push({ key: e.id + ':' + role, role, n, what: `${esc(e.n)}, ${e.room}`, when: `${hm(e.s - lead)} to ${hm(e.e + trail)}` }); }));
   Object.entries(floats).forEach(([role, halves]) => Object.entries(halves).forEach(([half, f]) => { if (f.need > f.ids.length) openings.push({ key: half + ':' + role, role, n: f.need - f.ids.length, what: `${half} shift, every floor`, when: `${hm(ST_HALF[half][0])} to ${hm(ST_HALF[half][1])}` }); }));
   // Totals. An event carries the hours spent on it. The day pays whole shifts.
   const hrs = x => (x.b - x.a) / 60, cost = 1 + ST_BENEFITS;
@@ -195,7 +195,7 @@ const stCanPlace = (key, pid) => staffPlan([{ key, pid, via: 'hand' }]).kept.has
 const stPlaceable = (plan, key, pid) => { const p = stP(pid); if (!p || !p.roles.includes(stKey(key)[1])) return null; const after = staffPlan([{ key, pid, via: 'hand' }]); return after.kept.has(key + '|' + pid) && after.tot.open < plan.tot.open ? after : null; };
 const stOver = m => m < 60 ? `${m} min` : stH(m / 60);
 // Where a pinned person stands in the plan: the words for one line.
-const stWhere = (plan, key) => { const [id, role] = stKey(key), e = plan.evs.find(x => x.id === id); return e ? { role, what: `${e.n}, ${e.room}`, when: `${hm(e.s - ST_LEAD[role][0])} to ${hm(e.e + ST_LEAD[role][1])}` } : { role, what: `${id} shift, every floor`, when: `${hm(ST_HALF[id][0])} to ${hm(ST_HALF[id][1])}` }; };
+const stWhere = (plan, key) => { const [id, role] = stKey(key), e = plan.evs.find(x => x.id === id); return e ? { role, what: `${esc(e.n)}, ${e.room}`, when: `${hm(e.s - ST_LEAD[role][0])} to ${hm(e.e + ST_LEAD[role][1])}` } : { role, what: `${id} shift, every floor`, when: `${hm(ST_HALF[id][0])} to ${hm(ST_HALF[id][1])}` }; };
 
 const stName = (id, extra = '') => { const p = stP(id); return `<span>${esc(p.n)}${p.prof === 'Training' ? ' ' + pill('Training', 'dashed') : ''}${extra}</span>`; };
 const stH = h => `${Math.round(h * 10) / 10} h`;
@@ -211,7 +211,8 @@ PRO_BODY.staffing = () => {
       ${ed ? `<button class="btn sm" data-a="staffOff" data-id="${p.id}">${off[p.id] ? 'Back on' : 'Mark off'}</button>` : ''}</div>${ed && (S.pro.pool || []).includes(p) ? `<div class="links"><button class="link plain warn" data-a="ppRemove" data-id="${p.id}">Remove ${esc(p.n)} from the pool</button></div>` : ''}`;
   let body;
   if (tab === 'schedule') {
-    const evBody = e => `<p class="small">${e.group} · Level ${e.floor} · ${ST_STYLE[e.style].toLowerCase()}${e.bar ? ' with a bar' : ''} · ends ${hm(e.e)}</p>
+    const run = e => { const c = ST_EVENT_ROLES.flatMap(r => e.crew[r]); return c.length ? `Setup from ${hm(Math.min(...c.map(x => x.a)))} · room set by ${hm(e.s - 30)} · service ${hm(e.s)} to ${hm(e.e)} · clear by ${hm(Math.max(...c.map(x => x.b)))}` : `Service ${hm(e.s)} to ${hm(e.e)}. Nobody is planned yet`; };
+    const evBody = e => `<p class="small">${esc(e.group)} · Level ${e.floor} · ${ST_STYLE[e.style].toLowerCase()}${e.bar ? ' with a bar' : ''}</p><p class="small mono" style="margin-top:5px">${run(e)}</p>
       <div class="kv">${ST_EVENT_ROLES.filter(r => e.need[r] || e.crew[r].length).map(r => `<div class="f"><span class="eyebrow">${r}</span><span class="v col">${e.crew[r].map(c => stName(c.id, c.why.length ? ` <span class="small">${c.why[0]}</span>` : '') + `<span class="small mono">${hm(c.a)} to ${hm(c.b)}</span>` + (c.via ? release(e.id + ':' + r, c.id) : ed && ui.stEdit === e.id ? `<button class="link plain" data-a="staffOut" data-k="${e.id}:${r}" data-id="${c.id}">Take off</button>` : '')).join('')}${e.open[r] ? pill(`${e.open[r]} needed`, 'coral') + (ed ? `<button class="btn sm" data-a="staffPlaceOpen" data-k="${e.id}:${r}">Place someone</button>` : '') : ''}</span></div>`).join('')}${stKitchen(e) ? `<div class="f"><span class="eyebrow">Kitchen</span><span class="v col"><span>${stKitchen(e)}</span><span class="small">Asked of the kitchen. Not scheduled from this pool.</span></span></div>` : ''}</div>
       <p class="small mono" style="margin-top:13px">${stH(e.hours)} on this event</p>
       ${pay ? `<div class="gh" style="margin-top:21px"><span class="eyebrow">Function profit</span><b>sample prices and rates</b></div>
@@ -231,10 +232,10 @@ PRO_BODY.staffing = () => {
     <p class="small" style="margin-top:8px">${t.atGoal} of ${plural(t.events, 'function')} reach the profit goal${t.rental ? `. ${money0(t.rental)} in room rental would close the rest` : ''}.</p>` : ''}
     <p class="small" style="margin-top:13px">${plural(t.events, 'event')} · ${plural(t.guests, 'cover')}. Staffed from the ratios${t.hand ? ` · ${t.hand} placed by hand` : ''}${t.picked ? ` · ${t.picked} picked up` : ''}${t.outs ? ` · ${t.outs} taken off` : ''}${t.open ? ` · ${t.open} open` : ''}.</p>
     <div class="links"><button class="link plain" data-a="foldAll" data-keys="${keys}" data-v="1">Open all</button><button class="link plain" data-a="foldAll" data-keys="${keys}" data-v="0">Close all</button>${ed && (t.hand || t.outs) ? `<button class="link plain" data-a="staffAuto">Return to the ratios</button>` : ''}${ed ? `<button class="link plain" data-a="fnOpen">Add an event</button>` : ''}</div>
-    ${plan.evs.map(e => fold('ev:' + e.id, `${hm(e.s)} · ${e.n}`, fr(`${e.planned} of ${Math.max(e.needed, e.planned)}`, e.short ? `${e.short} open` : 'planned', e.short), evBody(e), { sub: `${e.room} · ${plural(e.g, 'guest')} · ${e.group}` })).join('')}
+    ${plan.evs.map(e => fold('ev:' + e.id, `${hm(e.s)} · ${esc(e.n)}`, fr(`${e.planned} of ${Math.max(e.needed, e.planned)}`, e.short ? `${e.short} open` : 'planned', e.short), evBody(e), { sub: `${e.room} · ${plural(e.g, 'guest')} · ${esc(e.group)}` })).join('')}
     ${fold('fl:Runner', 'Runners', flTot('Runner'), flBody('Runner', 'runner', 'service staff'), { sub: 'By shift, not by event' })}
     ${fold('fl:Steward', 'Stewards', flTot('Steward'), flBody('Steward', 'steward', 'guests'), { sub: 'By shift, not by event' })}
-    ${fold('shifts', 'Shifts', fr(t.people, 'people'), Object.entries(plan.shifts).sort((a, b) => a[1].s - b[1].s).map(([id, sh]) => { const mine = plan.A.filter(x => x.pid === id); return stRow(esc(stP(id).n), `${sh.role}${mine.length ? ` · ${plural(mine.length, 'assignment')}: ` + mine.map(x => x.ev.n.toLowerCase()).join(', ') : ' · every floor'}${sh.over ? ` · runs ${stOver(sh.over)} past the shift` : ''}`, `${hm(sh.s)} to ${hm(sh.s + ST_LEN)}`); }).join(''), { sub: '8.5 hours, with the break' })}`;
+    ${fold('shifts', 'Shifts', fr(t.people, 'people'), Object.entries(plan.shifts).sort((a, b) => a[1].s - b[1].s).map(([id, sh]) => { const mine = plan.A.filter(x => x.pid === id); return stRow(esc(stP(id).n), `${sh.role}${mine.length ? ` · ${plural(mine.length, 'assignment')}: ` + mine.map(x => esc(x.ev.n.toLowerCase())).join(', ') : ' · every floor'}${sh.over ? ` · runs ${stOver(sh.over)} past the shift` : ''}`, `${hm(sh.s)} to ${hm(sh.s + ST_LEN)}`); }).join(''), { sub: '8.5 hours, with the break' })}`;
   }
   else if (tab === 'pool') body = `<p class="body2" style="margin-top:13px">Everyone who can be scheduled, where they prefer to work, and the experiences they bring.</p>
     ${ed ? `<div class="links"><button class="link plain" data-a="ppOpen">Add a person</button></div>` : ''}
