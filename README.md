@@ -43,11 +43,52 @@ Four corner keys, placed by the Corner Keys Fibonacci guide, composition E (the 
 
 Where the house is set, by the people who hold a seat. Powered by LiQUID. **Leaf → TABLESIDE PRO**, for the admin, GM and manager seats.
 
-- **Eight chapters:** Welcome, Setting the table, Operation type, Seats team associates, Staffing, Vendors, Service, Payroll and hospitality services.
+- **Four tabs at the front door:** Chapters, Master files, Organization, Dashboard.
+- **Nine chapters:** Welcome, Setting the table, Operation type, Seats team associates, Staffing, Vendors, Service, Counts and waste, Payroll and hospitality services.
 - **Every service type**, each with its steps, its pre-shift and its numbers. À la carte dining and executive dining come from the operator's own cards and run live on the floor. Meeting service, catered events, on-floor catering, café and counter, coffee bar, marketplace and bar are drafts in the library.
 - **Seats.** Admin assigns seats. GM and admin change step windows and the kitchen pace, choose the service a room runs, add vendors and see payroll figures. Manager, GM and admin approve the room. Everyone on the team confirms pre-shift lines and marks steps.
 - **Wired to the floor.** A window changed in PRO moves the clock on every table running that service. A room given a service runs that standard at once. Pre-shift is confirmed line by line and approved by a seat before opening (**Leaf → Pre-shift**). Payroll reads sign-ins, covers, closed checks and gratuity by person.
-- **Not wired:** vendor ordering, a payroll provider, live clocks for services that are not table service, and the master file library.
+- **Not wired:** vendor ordering, a payroll provider, live clocks for services that are not table service, and file upload (Master files links to where a file is kept).
+
+## The front door
+
+TABLESIDE PRO opens on four tabs. Three of them are the permanent architecture the operator specified.
+
+| Tab | What it is |
+|---|---|
+| Chapters | The setup, in order |
+| Master files | The institutional memory. Thirteen folders. A file that lives in the app opens where it lives. An empty folder says so. A seat can link a file kept elsewhere (https only; the title and address stay on the device). Search, Needs attention, Recently updated and Pinned sit above the tree |
+| Organization | Who and what owns and operates it: seats, team, outlets, the pool by role, vendors, and the seat that owns each folder |
+| Dashboard | What is happening right now: tonight's floor, pre-shift, breakage, tomorrow's events and assignments, and for payroll seats labor per sales dollar and functions at goal |
+
+The folder names are generic. The operator's own tree names a real building, its floors and outlets; none of that is carried into the sample.
+
+**Breakage log.** Anyone on the team reports breakage from their own page: kind, pieces, cause, place. The ledger holds those four. What was typed about it stays on the device.
+
+## Counts and waste
+
+Chapter 8, from the operator's 2015 end-of-day workbooks. Eight counted items from the menu are tracked four ways a day.
+
+| Tab | Holds |
+|---|---|
+| Tonight | Ordered and received (morning), sold (tonight's checks on this device), returned (the night count a seat enters). Counted sales, shrinkage, waste and labor waste per item |
+| Waste | Twenty-eight sample days and the month to date, by day of the week, split into food and labor |
+| Menu | Menu engineering: contribution per item against its category average, named Star, Plowhorse, Puzzle or Dog |
+| Tomorrow | What to make, the prep labor it means, and a prep list to copy |
+
+- Counted sales = received − returned. Waste = returned × food cost. Labor waste = returned × labor cost.
+- Shrinkage or error = counted sales − point-of-sale sales. Real waste = ordered − point-of-sale sales.
+- Tomorrow's make = the average sold over the last four same weekdays, plus a tenth, plus another tenth if it sold out on two of the four.
+- Costs, the history and the hourly rate are made up. Nothing is read from or sent to another system.
+
+## The School
+
+For every team member, from the pearl key. Lessons and the quiz are generated from the standard in force, so a window a GM changes in PRO changes the lesson and the right answer.
+
+- **Courses:** steps of service, pre-shift, the numbers, and a written reflection (watch three titles the operator named, then write why you do this work).
+- **Quiz:** ten questions, eight to pass, retakes allowed.
+- **Certificate:** Training, then Proficient (lessons read, quiz passed, reflection submitted), then Lead (an observed service signed off by a GM or admin seat). It is a private certificate of the house and never says accredited.
+- The reflection is never written to the ledger. Progress survives Restart the night.
 
 ## Staffing
 
@@ -82,6 +123,17 @@ In this order. The first two are pins the engine works around.
 3. **From the ratios.** Everything left is filled by the engine. Return to the ratios clears hand placements and keeps picked-up shifts.
 
 Each step is an event: `shift.requested`, `shift.assigned`, `shift.declined`, `shift.released`. A ledger entry carries ids, never a name.
+
+### Event orders, the pool, and changing the crew
+
+- **Add an event.** A seat adds an event for tomorrow: name, group, service, room, start, length, guests, a bar, action stations. The sheet shows the crew the ratios ask for before it is saved. Saved events can be removed. The ledger carries the service, room, times and guest count, never the name.
+- **Add a person.** First name, last initial, roles, proficiency, availability. Nothing else can be entered.
+- **Change the crew.** Inside an event a seat can take someone off. The ratios look for someone else, or the slot opens.
+- **Each event has a timed run line:** setup from, room set by, service, clear by.
+
+### Function profit
+
+For payroll seats, inside each event: sales, cost of sales, labor in three departments (floor and runners, kitchen, stewarding), profit, and the room rental needed to reach the goal. The goal (32.2 cents of each sales dollar) and the shape of the solver come from the 2015 banquet model. Every price, cost and rate is made up, and the service charge split is not modeled.
 
 ### Folding and totals
 
@@ -143,6 +195,9 @@ One written standard runs on every table, with a clock on each step.
 - **A course is timed from when it lands**, not from when the ticket was sent.
 - **States are words:** on pace, due, behind 4m, quiet, at their pace. A step never marked reads *Not recorded*.
 - **Promises.** "They asked for" water, bread, an answer, a manager or the check starts a clock with an owner. A promise outranks the next step.
+- **Asked twice.** A second ask for the same thing makes no second promise. The open one is marked asked twice, what is left of its window is halved, and it goes first on that server's list. A slip can be undone for three minutes. Seats see the night's count on the house screen.
+- **Two tables at once.** When two of a server's tables will each need them inside the same two minutes, the floor says so up to ten minutes ahead, names both tables, and offers one tap to ask the captain. A lead or a seat sees who asked and can take either table.
+- **Sold out tonight.** A lead or a seat marks an item and brings it back. It stays on the menu in words, cannot be added or sent, and for an identified guest the server can note it for next time on the guest's own record.
 - **Quiet.** "Give them space" for 10 or 15 minutes, or until they signal. The whole team sees the hold and the moment it ends. Returning as agreed is its own step.
 - **Paid is not gone.** Paying closes the check. The table stays theirs until a teammate confirms they have left, and nobody is seated there until the reset is confirmed.
 
@@ -216,9 +271,9 @@ Types are `object.verb`, past tense.
 - **Place:** `place.registered`, `place.visited`
 - **Commerce:** `payment.recorded`
 - **Correction:** `event.reversed`
-- **House, proposed by this app:** `standard.changed`, `service.assigned`, `seat.assigned`, `preshift.approved`, `ratio.changed`, `shift.requested`, `shift.assigned`, `shift.declined`, `shift.released`
-- **Service, proposed by this app:** `step.completed`, `promise.made`, `promise.kept`, `quiet.requested`, `quiet.ended`
-- **Hospitality, proposed by this app:** `reservation.booked`, `reservation.confirmed`, `reservation.cancelled`, `reservation.missed`, `waitlist.joined`, `waitlist.notified`, `waitlist.left`, `order.sent`, `check.closed`
+- **House, proposed by this app:** `standard.changed`, `service.assigned`, `seat.assigned`, `preshift.approved`, `ratio.changed`, `shift.requested`, `shift.assigned`, `shift.declined`, `shift.released`, `pool.joined`, `pool.left`, `breakage.reported`, `file.linked`, `file.unlinked`, `count.recorded`, `count.cleared`, `make.adjusted`, `course.completed`, `quiz.passed`, `reflection.submitted`, `certificate.issued`
+- **Service, proposed by this app:** `step.completed`, `promise.made`, `promise.kept`, `promise.repeated`, `handoff.requested`, `quiet.requested`, `quiet.ended`
+- **Hospitality, proposed by this app:** `reservation.booked`, `reservation.confirmed`, `reservation.cancelled`, `reservation.missed`, `waitlist.joined`, `waitlist.notified`, `waitlist.left`, `order.sent`, `check.closed`, `function.booked`, `function.cancelled`, `item.sold_out`, `item.restored`
 
 ## What is simulated
 
@@ -246,7 +301,7 @@ Types are `object.verb`, past tense.
 
 Both need Playwright and a built `index.html`.
 
-- `node tests/walkthrough.js` is a scripted click-through of both roles with 588 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, the staffing rules, all eight styles, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
+- `node tests/walkthrough.js` is a scripted click-through of both roles with 847 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, the staffing rules, all eight styles, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
 - `node tests/stress.js` is a random-tap run of 4,800 actions across four roles, auditing the chain, the ledger for personal data, the step and table states, and the frame for overflow.
 
 ## Working on it
@@ -255,10 +310,12 @@ Both need Playwright and a built `index.html`.
 src/
   index.html      page shell
   styles.css      tokens and components
-  js/             utilities, icons, data, state and ledger, logic, screens, sheets, actions
+  js/             utilities, icons, data, state and ledger, logic, screens, sheets, actions (read in file-name order)
+  css/            a module's own styles, read after styles.css
   fonts/          the typefaces (OFL)
   brand/          approved mark files, untouched
 tests/            walkthrough and stress scripts
+  parts/          a module's own checks, run by the walkthrough from a fresh night
 build.mjs         inlines everything into index.html
 ```
 
