@@ -76,3 +76,19 @@
 
 .sh-f .small.grow{flex:1;margin:0;align-self:center}
 :root[data-density=compact] .ln,:root[data-density=compact] .nd{min-height:44px;padding:3px 0}
+
+/* the flow: the day on lift A as a lane, shaded by how many carts may ride up */
+.lane{display:flex;height:22px;border-radius:4px;overflow:hidden;margin:21px 0 8px;position:relative;background:var(--neutral-bg)}
+.lane i{display:block;height:100%;background:var(--chart);border-right:1px solid var(--bg)}
+.lane .c0{background:var(--neutral-bg)}.lane .c1{opacity:.35}.lane .c2{opacity:.55}.lane .c3{opacity:.75}.lane .c4{opacity:.95}
+.lane .now{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
+
+/* a par: eight weeks of the same weekday, then the forecast and the par */
+.weeks{display:flex;align-items:flex-end;gap:5px;height:120px;padding:16px 0 18px;margin:8px 0 13px;position:relative}
+.weeks>div{flex:1;min-width:0;height:100%;position:relative}
+.weeks i{position:absolute;left:0;right:0;bottom:0;border-radius:3px 3px 0 0;display:block;background:var(--chart);opacity:.6}
+.weeks .fc i{background:none;border:1px dashed var(--ink2);border-bottom:0;opacity:1}
+.weeks .par i{background:var(--chart);opacity:1}
+.weeks b{position:absolute;left:0;right:0;text-align:center;font:400 10px/1 var(--mono);color:var(--ink2)}
+.weeks span{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font:400 9.5px/1 var(--mono);color:var(--ink3);white-space:nowrap}
+.promise>span.tag{flex:none;min-width:0}

@@ -41,7 +41,7 @@ function mapTree(id, mult, depth) {
   return (r.lines || []).map(l => {
     const q = l.q * mult, sub = l.r ? R(l.r) : null, swapped = r.swap && Object.values(r.swap).some(x => x.r === l.r);
     const brings = l.m ? MATERIALS[l.m].al : allergenList(l.r);
-    return `<div class="node" style="--d:${depth}"><button class="nd" data-a="${l.m ? 'matOpen' : 'recipeOpen'}" data-id="${lineId(l)}"><span class="lq">${fmtQty(q, lineUnit(l), lineId(l))}</span>
+    return `<div class="node" style="--d:${depth}"><button class="nd" data-a="${l.m ? 'matOpen' : 'recipeOpen'}" data-id="${lineId(l)}"><span class="lq">${l.scale === 'chef' && /^0 /.test(fmtQty(q, lineUnit(l), lineId(l))) ? 'To taste' : fmtQty(q, lineUnit(l), lineId(l))}</span>
       <span class="lnn">${esc(lineName(l))}<small>${l.m ? matCost(l.m) : `${KIND[sub.kind]} · version ${sub.v}`}${l.scale === 'chef' ? ' · set by the chef per batch' : ''}</small></span>
       ${swapped ? pill('Swapped in', 'signal') : ''}${brings.map(a => pill(a, 'coral')).join('')}</button></div>${sub && depth < 3 ? mapTree(l.r, q / sub.out, depth + 1) : ''}`;
   }).join('');
@@ -54,8 +54,12 @@ SCREENS.recipe = () => {
   if (v === 'map') body = `${r.master ? `<div class="callout quiet" style="margin-top:21px"><b>A variant of ${esc(R(r.master).n)}.</b> ${esc(r.changes)}. Everything else follows the master, so a change there reaches this.</div>` : ''}
     <div class="sec-l" style="margin-top:21px"><span class="eyebrow">${r.kind === 'item' ? 'One portion' : 'One batch, ' + qtyOf(id, r.out)}</span><span class="small">tap a line to follow it</span></div>
     <div class="tree">${mapTree(id, 1, 0)}</div>
+    ${r.adds ? `<div class="sec-l" style="margin-top:34px"><span class="eyebrow">Add-ons a guest can choose</span><span class="small">of every 100 sold, the last ${WEEKS} weeks</span></div>
+      ${addAllergens(r).map(({ a, al: xs }) => `<div class="row"><button class="row-main" data-a="recipeOpen" data-id="${a.r}"><span class="t">${a.rate}<small>OF 100</small></span><span class="b"><span class="name">${esc(a.n)} <span class="qty">${fmtQty(a.q, R(a.r).u, a.r)}</span></span>
+        <span class="meta">${esc(R(a.r).n)} · ${money(a.q * costOf(a.r))} a portion · planned into production at this rate</span><span class="flags">${tag('OBSERVED')}${xs.map(x => pill(x, 'coral')).join('')}</span></span>${I.chev}</button></div>`).join('')}` : ''}
     <div class="sec-l" style="margin-top:34px"><span class="eyebrow">Allergens, and where they come from</span></div>
     ${Object.keys(als).length ? Object.entries(als).sort().map(([a, paths]) => `<div class="rule"><b>${a}</b>${paths.map(p => p.map(esc).join(' › ')).join('<br>')}</div>`).join('') : `<div class="rule"><b>None of the fourteen</b>No line in the graph carries one. Cross-contact is managed on the line, not here.</div>`}
+    ${r.adds && addAllergens(r).some(x => x.al.length) ? `<div class="rule"><b>Only with an add-on</b>${addAllergens(r).filter(x => x.al.length).map(x => `${esc(x.a.n)}: ${x.al.join(', ')}`).join('<br>')}<br>Not the dish’s own. Asked for at the counter, and printed on the label when chosen.</div>` : ''}
     ${r.steps ? `<div class="sec-l" style="margin-top:34px"><span class="eyebrow">Method</span><span class="small">${esc(r.commit)} commits the inputs</span></div><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}`;
   else if (v === 'scale') {
     const q = ui.scaleQ ?? (r.kind === 'item' ? 120 : r.out * 2), sc = scale(id, q), step = r.kind === 'item' ? 10 : r.u === 'kg' ? r.out / 2 : r.round || 1;

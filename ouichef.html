@@ -494,6 +494,22 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .sh-f .small.grow{flex:1;margin:0;align-self:center}
 :root[data-density=compact] .ln,:root[data-density=compact] .nd{min-height:44px;padding:3px 0}
 
+/* the flow: the day on lift A as a lane, shaded by how many carts may ride up */
+.lane{display:flex;height:22px;border-radius:4px;overflow:hidden;margin:21px 0 8px;position:relative;background:var(--neutral-bg)}
+.lane i{display:block;height:100%;background:var(--chart);border-right:1px solid var(--bg)}
+.lane .c0{background:var(--neutral-bg)}.lane .c1{opacity:.35}.lane .c2{opacity:.55}.lane .c3{opacity:.75}.lane .c4{opacity:.95}
+.lane .now{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
+
+/* a par: eight weeks of the same weekday, then the forecast and the par */
+.weeks{display:flex;align-items:flex-end;gap:5px;height:120px;padding:16px 0 18px;margin:8px 0 13px;position:relative}
+.weeks>div{flex:1;min-width:0;height:100%;position:relative}
+.weeks i{position:absolute;left:0;right:0;bottom:0;border-radius:3px 3px 0 0;display:block;background:var(--chart);opacity:.6}
+.weeks .fc i{background:none;border:1px dashed var(--ink2);border-bottom:0;opacity:1}
+.weeks .par i{background:var(--chart);opacity:1}
+.weeks b{position:absolute;left:0;right:0;text-align:center;font:400 10px/1 var(--mono);color:var(--ink2)}
+.weeks span{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font:400 9.5px/1 var(--mono);color:var(--ink3);white-space:nowrap}
+.promise>span.tag{flex:none;min-width:0}
+
 @media (prefers-color-scheme:dark){:root:not([data-look]){--flat:#0a0a0a;--bg:radial-gradient(900px 620px at 82% -8%,rgba(201,183,154,.09) 0,transparent 62%),radial-gradient(800px 560px at -8% 40%,rgba(174,140,242,.05) 0,transparent 60%),#0a0a0a;--ink:#ece7dd;--text:#ece7dd;--ink2:#c2bdb3;--ink3:#9a958d;--eyebrow:#9a958d;--line:rgba(201,196,186,.14);--line2:rgba(201,196,186,.3);--glass:rgba(28,28,27,.72);--glass-b:rgba(201,196,186,.14);--glass-sh:inset 0 1px 0 rgba(236,231,221,.05),0 14px 34px -20px rgba(0,0,0,.8);--raised:rgba(20,20,20,.96);--solid:#1c1c1c;--sec:rgba(28,28,27,.8);--sec-b:rgba(201,196,186,.2);--violet:#ae8cf2;--violet-anon:#8f7dc4;--action:linear-gradient(100deg,#c9b79a,#d6c7ad);--action-ink:#0a0a0a;--action-b:rgba(236,231,221,.3);--action-sh:inset 0 1px 0 rgba(255,255,255,.3),0 12px 26px -14px rgba(201,183,154,.5);--link:#c9b79a;--blue-ink:#c9b79a;--sage:#7fbf98;--sage-bg:rgba(79,154,110,.16);--sage-t:#9fd4b4;--amber:#d9a94e;--amber-bg:rgba(196,138,42,.16);--amber-t:#e3bd74;--coral:#e08a7a;--coral-bg:rgba(196,96,79,.18);--coral-t:#efa797;--signal:#8ea4ee;--signal-bg:rgba(79,111,216,.18);--signal-t:#a9baf3;--neutral-bg:#1c1c1b;--neutral-t:#9a958d;--dash:#4a4844;--pearl:radial-gradient(circle at 34% 30%,#fff 0 6%,#e9e4da 16%,#9d978c 44%,#3d3b37 72%,#161615 100%);--pearl-sh:0 5px 13px -5px rgba(0,0,0,.9),inset 0 0 0 1px rgba(236,231,221,.18);--leaf-sh:drop-shadow(0 2px 3px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(204,240,238,.45));--scrim:rgba(0,0,0,.6);--toast:#ece7dd;--toast-ink:#0a0a0a;--chart:#7f96ea;--chart-over:#d47362;--paper:rgba(28,28,27,.72);--serif:'Cormorant Garamond','Noto Serif Display',Georgia,serif;--disp:52px;color-scheme:dark}}
 </style>
 </head>
@@ -769,29 +785,13 @@ const powered = () => `<a class="pwlink" href="https://gotquid.com" target="_bla
 const labMark = () => `<img class="lab pw-day" src="${BRAND.labInk}" alt="Lilli Lab"><img class="lab pw-pearl" src="${BRAND.labNacre}" alt="">`;
 
 /* ==========================================================================
-   OUI CHEF: the sample hotel, its kitchens, people, materials, supplier products, recipes and resources.
+   OUI CHEF: what every sample site shares. People, suppliers, materials, supplier products and the recipe book.
+   Each site (02a the hotel, 02b the tower) brings its own places, resources, demand and flow; 02c picks one.
    Everything here is sample data. No name, id or place below is in any Lilli register. People carry only the
    safe fields: first name and last initial, role, proficiency and availability.
    ========================================================================== */
 
 const APP = 'OUI CHEF';
-const VENUE = { tenant: 'tnt_sample', node: 'NODE-BOH-000', name: 'Sample Hotel', place: 'plc_hotel', rooms: 400 };
-
-/* ---------- places: three kitchens make, six outlets serve ---------- */
-const KITCHENS = {
-  main: { n: 'Main kitchen', place: 'plc_hotel.main' },
-  pastry: { n: 'Pastry kitchen', place: 'plc_hotel.pastry' },
-  comm: { n: 'Commissary', place: 'plc_hotel.comm' },
-};
-const OUTLETS = {
-  rest: { n: 'Restaurant', place: 'plc_hotel.rest', line: 'Sample House, on TABLESIDE' },
-  ird: { n: 'In-room dining', place: 'plc_hotel.ird', line: 'From the main kitchen, to 400 rooms' },
-  conf: { n: 'Conference lunch', place: 'plc_hotel.conf', line: 'Ballroom B, from banquet event orders' },
-  market: { n: 'Lobby market', place: 'plc_hotel.market', line: 'Grab and go, from the commissary' },
-  cafeN: { n: 'North café', place: 'plc_hotel.cafen', line: 'Grab and go, from the commissary' },
-  cafeS: { n: 'South café', place: 'plc_hotel.cafes', line: 'Grab and go, from the commissary' },
-};
-const placeName = p => { if (p === VENUE.place) return 'Stores'; const k = Object.values(KITCHENS).find(x => x.place === p) || Object.values(OUTLETS).find(x => x.place === p); return k ? k.n : p; };
 
 /* ---------- seats ---------- */
 const LEVELS = { cook: 'Cook', sous: 'Sous chef', exec: 'Executive chef', purchasing: 'Purchasing', director: 'Culinary director' };
@@ -872,6 +872,12 @@ const MATERIAL_LIST = [
   ['berries', 'Mixed berries', 'Produce', 'kg', [], 'cold', null, 1, 'Blueberries and raspberries, no mould.'],
   ['muffin', 'English muffins', 'Bakery', 'ea', ['Wheat'], 'dry', null, 24, 'Split, 70 g.'],
   ['flatbread', 'Flatbread', 'Bakery', 'ea', ['Wheat'], 'dry', null, 12, 'Soft, 25 cm.'],
+  ['shrimp', 'Shrimp, peeled and deveined', 'Fish', 'kg', ['Crustacean Shellfish'], 'cold', 3, 1, '26 to 30 a pound, tail off. 3 °C or colder at receipt.'],
+  ['tofu', 'Tofu, extra firm', 'Protein', 'kg', ['Soy'], 'cold', 4, 1.5, 'Extra firm, in water, 500 g blocks.'],
+  ['soy', 'Soy sauce', 'Dry goods', 'L', ['Soy', 'Wheat'], 'dry', null, 0.5, 'Naturally brewed.'],
+  ['romaine', 'Romaine hearts', 'Produce', 'kg', [], 'cold', null, 2, 'Crisp, pale hearts, no rust.'],
+  ['parm', 'Parmesan', 'Dairy and eggs', 'kg', ['Milk'], 'cold', 4, 1, 'Aged 24 months, in wedges.'],
+  ['sourdough', 'Sourdough loaves', 'Bakery', 'ea', ['Wheat'], 'dry', null, 4, 'Day-old is fine for crumb, 800 g.'],
 ];
 const MATERIALS = {};
 MATERIAL_LIST.forEach(([id, n, cat, u, al, store, limit, safety, spec]) => MATERIALS[id] = { id, n, cat, u, al, store, limit, safety, spec });
@@ -909,36 +915,23 @@ const PRODUCTS = [
   ['berries-b', 'berries', 'prodB', 'Mixed berries, 2 kg flat', 2, 11, 0.95],
   ['muffin-k', 'muffin', 'bake', 'English muffins, 24', 24, 0.42, 1],
   ['flatbread-k', 'flatbread', 'bake', 'Flatbread, 12', 12, 0.65, 1],
+  ['shrimp-f', 'shrimp', 'fish', 'Shrimp, 2 kg bag', 2, 18.5, 0.97],
+  ['tofu-b', 'tofu', 'prodB', 'Tofu, extra firm, 6 blocks', 3, 3.2, 1],
+  ['soy-y', 'soy', 'dry', 'Soy sauce, 2 L', 2, 4.5, 1],
+  ['romaine-a', 'romaine', 'prodA', 'Romaine, whole heads, 9 kg case', 9, 2.4, 0.78],
+  ['romaine-b', 'romaine', 'prodB', 'Romaine hearts, trimmed, 5 kg', 5, 3.3, 0.96],
+  ['parm-d', 'parm', 'dairy', 'Parmesan, 2 kg wedge', 2, 19, 0.92],
+  ['sourdough-k', 'sourdough', 'bake', 'Sourdough loaves, 6', 6, 3.1, 1],
 ].map(([id, m, sup, n, pack, price, yld]) => ({ id, m, sup, n, pack, price, yld }));
 const PRODUCT = Object.fromEntries(PRODUCTS.map(p => [p.id, p]));
 const productsOf = m => PRODUCTS.filter(p => p.m === m);
-
-/* ---------- resources: what limits how much can be made ----------
-   units at once, the window they run, and the share of rated time the house has validated (cycle times,
-   batch limits, cooling curves), written as minutes kept of every 100. Cooks are counted from the roster.    */
-const RESOURCES = {
-  combi: { n: 'Combi ovens', kitchen: 'main', units: 2, from: 6 * 60, to: 20 * 60, valid: 90, why: 'Loading, probing and cleaning between cycles', relief: 'Move a batch to a quieter hour, or roast it on the range.' },
-  range: { n: 'Range and kettles', kitchen: 'main', units: 3, from: 6 * 60, to: 20 * 60, valid: 90, why: 'Bringing kettles to the boil' },
-  blast: { n: 'Blast chiller', kitchen: 'main', units: 2, from: 6 * 60, to: 22 * 60, valid: 85, why: 'Cooling curve: 25 kg a shelf, 90 minutes to 5 °C', relief: 'Stagger a batch, or cool it in shallow pans in the walk-in with its curve logged.' },
-  coldprep: { n: 'Cold prep tables', kitchen: 'main', units: 4, from: 6 * 60, to: 20 * 60, valid: 90, why: 'Sanitizing between allergens' },
-  cooks: { n: 'Cooks, main kitchen', kitchen: 'main', units: 0, from: 6 * 60, to: 22 * 60, valid: 85, why: 'Breaks and handovers', roster: [[6 * 60, 14 * 60, 6], [14 * 60, 22 * 60, 4]] },
-  mixer: { n: 'Spiral mixer', kitchen: 'pastry', units: 1, from: 5 * 60, to: 17 * 60, valid: 90, why: 'Bowl changes and cleaning' },
-  deck: { n: 'Deck oven', kitchen: 'pastry', units: 2, from: 5 * 60, to: 17 * 60, valid: 85, why: 'Recovery between loads' },
-  pack: { n: 'Packing tables', kitchen: 'comm', units: 2, from: 5 * 60, to: 15 * 60, valid: 90, why: 'Labeling and checks' },
-};
-/* time a resource is not there today: maintenance, cleaning, absence. Minutes from midnight; units taken. */
-const DOWN = [
-  { r: 'combi', from: 14 * 60, to: 15 * 60, units: 1, why: 'Descaling, oven 2' },
-  { r: 'cooks', from: 6 * 60, to: 14 * 60, units: 1, why: 'One cook out today' },
-  { r: 'blast', from: 16 * 60, to: 17 * 60, units: 1, why: 'Defrost cycle' },
-];
 
 /* ---------- recipes: a graph, from purchased materials through components to what is served ----------
    out: what one batch makes. lines: per batch for a component, per portion for a served item; m is a material
    (usable quantity, before the supplier's yield), r another recipe. scale: linear unless the line is chef-validated.
    res: resource minutes per batch. dur: minutes from start to ready. life: hours of best quality and of safety.
    commit: the step after which the inputs can only become this. Served items made to order have mto: true.     */
-const RECIPES = {
+const BOOK = {
   roastchix: { n: 'Roasted chicken', kind: 'prep', kitchen: 'main', out: 7.7, u: 'kg', v: 3, maxBatch: 7.7, minBatch: 2,
     lines: [{ m: 'chix', q: 10 }, { m: 'oil', q: 0.2 }, { m: 'lemon', q: 0.3 }, { m: 'herbs', q: 0.1 }, { m: 'salt', q: 0.12, scale: 'chef' }],
     res: { combi: 60, cooks: 25, blast: 90 }, dur: 150, life: [48, 72], cool: true, commit: 'Marinate',
@@ -967,11 +960,11 @@ const RECIPES = {
     lines: [{ m: 'onion', q: 0.8 }, { m: 'sesame', q: 0.4 }, { m: 'herbs', q: 0.3 }],
     res: { coldprep: 15, cooks: 15 }, dur: 30, life: [48, 72], commit: 'Toast',
     steps: ['Slice and quick-pickle the onion', 'Toast the sesame', 'Pick the herbs', 'Combine at service, label'] },
-  hollandaise: { n: 'Hollandaise', kind: 'prep', kitchen: 'main', out: 1.5, u: 'kg', v: 2, maxBatch: 3, minBatch: 1.5, round: 1.5,
+  hollandaise: { n: 'Hollandaise', kind: 'prep', sites: ['hotel'], kitchen: 'main', out: 1.5, u: 'kg', v: 2, maxBatch: 3, minBatch: 1.5, round: 1.5,
     lines: [{ m: 'eggs', q: 12 }, { m: 'butter', q: 1 }, { m: 'lemon', q: 0.1 }, { m: 'salt', q: 0.01, scale: 'chef' }],
     res: { range: 15, cooks: 15 }, dur: 20, life: [4, 4], hot: true, commit: 'Emulsify',
     steps: ['Clarify the butter', 'Whisk yolks over heat', 'Mount with butter', 'Hold at 60 to 63 °C, four hours at most'] },
-  brioche: { n: 'Brioche loaves', kind: 'prep', kitchen: 'pastry', out: 6, u: 'ea', v: 4, maxBatch: 12, minBatch: 6, round: 6,
+  brioche: { n: 'Brioche loaves', kind: 'prep', sites: ['hotel'], kitchen: 'pastry', out: 6, u: 'ea', v: 4, maxBatch: 12, minBatch: 6, round: 6,
     lines: [{ m: 'flour', q: 2.4 }, { m: 'butter', q: 0.9 }, { m: 'eggs', q: 12 }, { m: 'milk', q: 0.4 }, { m: 'sugar', q: 0.3 }, { m: 'yeast', q: 0.08, scale: 'chef' }, { m: 'salt', q: 0.04, scale: 'chef' }],
     res: { mixer: 20, deck: 40, cooks: 40 }, dur: 14 * 60, life: [48, 96], commit: 'Mix', lead: 'Proofs overnight',
     steps: ['Mix to full development', 'Bulk ferment cold overnight', 'Shape into loaves', 'Proof two hours', 'Bake at 180 °C, 35 minutes', 'Cool, label'] },
@@ -994,10 +987,10 @@ const RECIPES = {
   salmonplate: { n: 'Salmon plate', kind: 'item', kitchen: 'main', out: 1, u: 'portion', v: 2, mto: true, cook: 18, assemble: 4,
     lines: [{ m: 'salmon', q: 1 }, { r: 'roastveg', q: 0.12 }, { r: 'cfarro', q: 0.1 }, { r: 'herbdress', q: 0.03 }],
     res: {}, dur: 22, life: [1, 1], commit: 'Fire' },
-  benedict: { n: 'Eggs Benedict', kind: 'item', kitchen: 'main', out: 1, u: 'portion', v: 2, mto: true, cook: 12, assemble: 4,
+  benedict: { n: 'Eggs Benedict', kind: 'item', sites: ['hotel'], kitchen: 'main', out: 1, u: 'portion', v: 2, mto: true, cook: 12, assemble: 4,
     lines: [{ m: 'muffin', q: 1 }, { m: 'eggs', q: 2 }, { r: 'hollandaise', q: 0.06 }, { m: 'bacon', q: 0.06 }],
     res: {}, dur: 16, life: [1, 1], commit: 'Fire' },
-  ftoast: { n: 'Brioche French toast', kind: 'item', kitchen: 'main', out: 1, u: 'portion', v: 2, mto: true, cook: 10, assemble: 3,
+  ftoast: { n: 'Brioche French toast', kind: 'item', sites: ['hotel'], kitchen: 'main', out: 1, u: 'portion', v: 2, mto: true, cook: 10, assemble: 3,
     lines: [{ r: 'brioche', q: 0.25 }, { m: 'eggs', q: 1 }, { m: 'milk', q: 0.05 }, { m: 'butter', q: 0.015 }, { m: 'berries', q: 0.04 }],
     res: {}, dur: 13, life: [1, 1], commit: 'Fire' },
   croiss: { n: 'Butter croissant', kind: 'item', kitchen: 'pastry', out: 1, u: 'portion', v: 1, mto: true, cook: 0, assemble: 1,
@@ -1014,23 +1007,39 @@ const RECIPES = {
     lines: [{ m: 'yogurt', q: 0.15 }, { r: 'granola', q: 0.04 }, { m: 'berries', q: 0.05 }],
     res: { pack: 15, cooks: 15 }, dur: 20, life: [24, 48], commit: 'Fill',
     steps: ['Fill yogurt', 'Granola in the lid cup', 'Berries on top', 'Lid, label'] },
+
+  /* made for the tower's counters and its add-ons */
+  pshrimp: { n: 'Poached shrimp', kind: 'prep', kitchen: 'main', sites: ['tower'], out: 2, u: 'kg', v: 1, maxBatch: 4, minBatch: 1, round: 0.5,
+    lines: [{ m: 'shrimp', q: 2.1 }, { m: 'lemon', q: 0.2 }, { m: 'salt', q: 0.03, scale: 'chef' }],
+    res: { range: 20, cooks: 15, blast: 30 }, dur: 50, life: [48, 72], cool: true, commit: 'Poach',
+    steps: ['Court bouillon: water, lemon, salt', 'Poach to 63 °C at the core, about 3 minutes', 'Shock in ice water', 'Blast chill to 5 °C', 'Label with lot, time and use-by'] },
+  gtofu: { n: 'Grilled sesame tofu', kind: 'prep', kitchen: 'main', sites: ['tower'], out: 2.5, u: 'kg', v: 1, maxBatch: 5, minBatch: 1.25, round: 1.25,
+    lines: [{ m: 'tofu', q: 2.6 }, { m: 'soy', q: 0.15 }, { m: 'sesame', q: 0.05 }, { m: 'oil', q: 0.08 }],
+    res: { combi: 25, cooks: 20, blast: 45 }, dur: 80, life: [48, 72], cool: true, commit: 'Marinate',
+    steps: ['Press and cut into slabs', 'Marinate: soy, sesame, oil', 'Grill in the combi at 230 °C, 15 minutes', 'Blast chill to 5 °C', 'Label'] },
+  caesardress: { n: 'Caesar dressing', kind: 'prep', kitchen: 'main', sites: ['tower'], out: 2, u: 'kg', v: 2, maxBatch: 4, minBatch: 1, round: 0.5,
+    lines: [{ m: 'eggs', q: 6 }, { m: 'oil', q: 1.1 }, { m: 'lemon', q: 0.25 }, { m: 'parm', q: 0.3 }, { m: 'salt', q: 0.02, scale: 'chef' }],
+    res: { coldprep: 15, cooks: 15 }, dur: 25, life: [48, 72], commit: 'Emulsify',
+    steps: ['Yolks and lemon in the bowl', 'Mount with oil', 'Fold in grated parmesan', 'Season, taste, label'] },
+  croutons: { n: 'Sourdough crumb', kind: 'prep', kitchen: 'pastry', sites: ['tower'], out: 1.5, u: 'kg', v: 1, maxBatch: 3, minBatch: 1.5, round: 1.5,
+    lines: [{ m: 'sourdough', q: 3 }, { m: 'oil', q: 0.15 }, { m: 'salt', q: 0.01, scale: 'chef' }],
+    res: { deck: 20, cooks: 15 }, dur: 45, life: [96, 168], commit: 'Toast',
+    steps: ['Tear the loaves into crumb', 'Toss with oil and salt', 'Toast at 180 °C until golden, 15 minutes', 'Cool, store airtight'] },
+  caesar: { n: 'Caesar salad', kind: 'item', kitchen: 'comm', sites: ['tower'], out: 1, u: 'portion', v: 2, maxBatch: 36,
+    lines: [{ m: 'romaine', q: 0.12 }, { r: 'caesardress', q: 0.035 }, { m: 'parm', q: 0.015 }, { r: 'croutons', q: 0.02 }],
+    res: { pack: 25, cooks: 25 }, dur: 35, life: [24, 24], commit: 'Assemble',
+    steps: ['Cut the hearts, wash, spin dry', 'Dress to order at the counter: dressing on the side here', 'Parmesan and crumb on top', 'Lid, label with allergens'] },
+  protbox: { n: 'Protein box', kind: 'item', kitchen: 'comm', sites: ['tower'], out: 1, u: 'portion', v: 1, maxBatch: 30,
+    lines: [{ r: 'roastchix', q: 0.1 }, { r: 'cfarro', q: 0.12 }, { r: 'roastveg', q: 0.1 }, { r: 'herbdress', q: 0.03 }],
+    res: { pack: 25, cooks: 25 }, dur: 35, life: [24, 48], commit: 'Pack',
+    steps: ['Farro in the large well', 'Chicken and vegetables beside it', 'Dressing in the small cup', 'Lid, label'] },
 };
-Object.entries(RECIPES).forEach(([id, r]) => { r.id = id; if (MATERIALS[id]) throw new Error('a recipe and a material share the id ' + id); });
-/* a variant inherits its master and records only what changes */
-Object.values(RECIPES).filter(r => r.master).forEach(r => {
-  const m = RECIPES[r.master];
-  ['lines', 'res', 'dur', 'life', 'commit', 'steps'].forEach(k => { if (r[k] === undefined) r[k] = m[k]; });
-  if (r.swap) r.lines = m.lines.map(l => r.swap[l.r] ? { ...r.swap[l.r] } : l);
-});
 /* versions: who changed what. The newest approved version is the one the kitchen makes. */
 const VERSIONS = {
   herbdress: [[1, 'First written', 'approved'], [2, 'Dill added for the salmon', 'approved'], [3, 'Salt down from 30 g to 20 g a batch', 'approved'], [4, 'Lemon zest added; yogurt from 1.4 to 1.3 kg', 'draft']],
   roastchix: [[1, 'First written', 'retired'], [2, 'Roast at 200 °C, not 180 °C', 'approved'], [3, 'Marinate before portioning', 'approved']],
   bowl: [[1, 'First written', 'retired'], [2, 'Farro up from 120 g to 150 g', 'approved'], [3, 'Garnish of pickled onion and sesame', 'approved']],
 };
-
-/* which outlets each served item reaches */
-const SERVED_AT = { bowl: [], bowlconf: ['conf'], bowlplant: ['conf'], salmonplate: ['rest', 'ird'], benedict: ['ird'], ftoast: ['rest', 'ird'], croiss: ['ird', 'market', 'cafeN', 'cafeS'], wrap: ['market', 'cafeN', 'cafeS'], salad: ['market', 'cafeN', 'cafeS'], granolacup: ['ird', 'market', 'cafeN', 'cafeS'] };
 
 /* ---------- event types: object.verb, past tense ----------
    Identity, door, place.registered and event.reversed are the platform's. These are the back of house's,
@@ -1046,6 +1055,8 @@ Object.assign(EV, {
   'waste.recorded': { group: 'material', carries: 'actor + place + thing' },
   'workorder.planned': { group: 'production', carries: 'place + thing', by: 'planner' },
   'workorder.released': { group: 'production', carries: 'actor + place + thing' },
+  'workorder.cancelled': { group: 'production', carries: 'actor + place + thing' },
+  'par.set': { group: 'production', carries: 'actor + place + payload' },
   'batch.started': { group: 'production', carries: 'actor + place + thing' },
   'batch.completed': { group: 'production', carries: 'actor + place + thing' },
   'batch.failed': { group: 'production', carries: 'actor + place + thing' },
@@ -1054,6 +1065,7 @@ Object.assign(EV, {
   'resource.down': { group: 'capacity', carries: 'place + payload' },
   'resource.restored': { group: 'capacity', carries: 'actor + place + payload' },
   'reserve.changed': { group: 'capacity', carries: 'actor + payload' },
+  'buffer.changed': { group: 'capacity', carries: 'actor + payload' },
   'temp.logged': { group: 'quality', carries: 'actor + place + thing' },
   'control.failed': { group: 'quality', carries: 'actor + place + thing' },
   'action.corrected': { group: 'quality', carries: 'actor + place + thing' },
@@ -1081,8 +1093,202 @@ Object.assign(EV, {
 });
 const EV_GROUPS = ['identity', 'door', 'place', 'material', 'production', 'capacity', 'quality', 'procurement', 'fulfillment', 'house', 'correction'];
 
+/* who may set a par buffer: an outlet's own, or the house default */
+Object.assign(MAY, { bufLocal: ['exec', 'director'], bufAll: ['director'], pars: ['sous', 'exec'] });
+
 /* each person's own views */
 const PREF_DEFAULT = { home: 'today', density: 'comfortable', board: 'time' };
+
+/* ==========================================================================
+   OUI CHEF, sample site one: a 400-room hotel. A main kitchen, a pastry kitchen and a commissary supply a
+   restaurant, in-room dining, a conference lunch, a lobby market and two cafés. Everything is made up.
+   ========================================================================== */
+const SITES = {};
+SITES.hotel = {
+  id: 'hotel', label: 'Sample hotel',
+  line: 'A 400-room hotel. Three kitchens supply six outlets, in-room dining among them.',
+  VENUE: { tenant: 'tnt_sample', node: 'NODE-BOH-000', name: 'Sample Hotel', place: 'plc_hotel', rooms: 400 },
+  /* places: three kitchens make, six outlets serve */
+  KITCHENS: {
+    main: { n: 'Main kitchen', place: 'plc_hotel.main' },
+    pastry: { n: 'Pastry kitchen', place: 'plc_hotel.pastry' },
+    comm: { n: 'Commissary', place: 'plc_hotel.comm' },
+  },
+  OUTLETS: {
+    rest: { n: 'Restaurant', place: 'plc_hotel.rest', line: 'Sample House, on TABLESIDE' },
+    ird: { n: 'In-room dining', place: 'plc_hotel.ird', line: 'From the main kitchen, to 400 rooms' },
+    conf: { n: 'Conference lunch', place: 'plc_hotel.conf', line: 'Ballroom B, from banquet event orders' },
+    market: { n: 'Lobby market', place: 'plc_hotel.market', line: 'Grab and go, from the commissary' },
+    cafeN: { n: 'North café', place: 'plc_hotel.cafen', line: 'Grab and go, from the commissary' },
+    cafeS: { n: 'South café', place: 'plc_hotel.cafes', line: 'Grab and go, from the commissary' },
+  },
+  HOURS: { main: [6 * 60, 20 * 60], pastry: [5 * 60, 17 * 60], comm: [5 * 60, 15 * 60] },
+  /* resources: units at once, the window they run, and the share of rated time the house has validated (cycle times,
+     batch limits, cooling curves), written as minutes kept of every 100. Cooks are counted from the roster. */
+  RESOURCES: {
+    combi: { n: 'Combi ovens', kitchen: 'main', units: 2, from: 6 * 60, to: 20 * 60, valid: 90, why: 'Loading, probing and cleaning between cycles', relief: 'Move a batch to a quieter hour, or roast it on the range.' },
+    range: { n: 'Range and kettles', kitchen: 'main', units: 3, from: 6 * 60, to: 20 * 60, valid: 90, why: 'Bringing kettles to the boil' },
+    blast: { n: 'Blast chiller', kitchen: 'main', units: 2, from: 6 * 60, to: 22 * 60, valid: 85, why: 'Cooling curve: 25 kg a shelf, 90 minutes to 5 °C', relief: 'Stagger a batch, or cool it in shallow pans in the walk-in with its curve logged.' },
+    coldprep: { n: 'Cold prep tables', kitchen: 'main', units: 4, from: 6 * 60, to: 20 * 60, valid: 90, why: 'Sanitizing between allergens' },
+    cooks: { n: 'Cooks, main kitchen', kitchen: 'main', units: 0, from: 6 * 60, to: 22 * 60, valid: 85, why: 'Breaks and handovers', roster: [[6 * 60, 14 * 60, 6], [14 * 60, 22 * 60, 4]] },
+    mixer: { n: 'Spiral mixer', kitchen: 'pastry', units: 1, from: 5 * 60, to: 17 * 60, valid: 90, why: 'Bowl changes and cleaning' },
+    deck: { n: 'Deck oven', kitchen: 'pastry', units: 2, from: 5 * 60, to: 17 * 60, valid: 85, why: 'Recovery between loads' },
+    pack: { n: 'Packing tables', kitchen: 'comm', units: 2, from: 5 * 60, to: 15 * 60, valid: 90, why: 'Labeling and checks' },
+  },
+  /* time a resource is not there today: maintenance, cleaning, absence. Minutes from midnight; units taken. */
+  DOWN: [
+    { r: 'combi', from: 14 * 60, to: 15 * 60, units: 1, why: 'Descaling, oven 2' },
+    { r: 'cooks', from: 6 * 60, to: 14 * 60, units: 1, why: 'One cook out today' },
+    { r: 'blast', from: 16 * 60, to: 17 * 60, units: 1, why: 'Defrost cycle' },
+  ],
+  /* which outlets each served item reaches */
+  SERVED_AT: { bowl: [], bowlconf: ['conf'], bowlplant: ['conf'], salmonplate: ['rest', 'ird'], benedict: ['ird'], ftoast: ['rest', 'ird'], croiss: ['ird', 'market', 'cafeN', 'cafeS'], wrap: ['market', 'cafeN', 'cafeS'], salad: ['market', 'cafeN', 'cafeS'], granolacup: ['ird', 'market', 'cafeN', 'cafeS'] },
+  kitchenOf: {},
+  roles: {},
+  ird: true,
+  /* pars for tomorrow's counters: the last eight same weekdays, oldest first, how often each sold out, and the driver */
+  PAR: {
+    driver: { n: 'Rooms occupied tomorrow', now: 340, avg: 345, unit: 'rooms' },
+    local: {},
+    lines: [
+      ['market', 'wrap', 8 * 60, [15, 17, 16, 18, 15, 17, 16, 17], 1], ['market', 'salad', 8 * 60, [14, 15, 13, 14, 12, 13, 12, 11], 0],
+      ['market', 'granolacup', 8 * 60, [10, 11, 10, 12, 11, 10, 12, 11], 0], ['market', 'croiss', 8 * 60, [18, 17, 19, 18, 20, 19, 18, 19], 1],
+      ['cafeN', 'wrap', 8 * 60, [8, 9, 7, 8, 9, 8, 9, 8], 0], ['cafeN', 'salad', 8 * 60, [7, 8, 7, 6, 8, 7, 7, 8], 0],
+      ['cafeN', 'granolacup', 8 * 60, [5, 6, 5, 6, 5, 6, 6, 5], 0], ['cafeN', 'croiss', 8 * 60, [7, 8, 7, 8, 8, 7, 8, 8], 0],
+      ['cafeS', 'wrap', 8 * 60, [8, 7, 9, 8, 8, 9, 10, 11], 2], ['cafeS', 'salad', 8 * 60, [7, 6, 7, 6, 7, 6, 6, 7], 0],
+      ['cafeS', 'granolacup', 8 * 60, [5, 5, 6, 5, 6, 5, 6, 6], 0], ['cafeS', 'croiss', 8 * 60, [6, 7, 7, 8, 7, 7, 8, 7], 0],
+    ],
+  },
+  makeTabs: [['board', 'Board'], ['cap', 'Capacity'], ['net', 'Network'], ['ird', 'In-room'], ['pars', 'Pars']],
+};
+
+/* ==========================================================================
+   OUI CHEF, sample site two: a 30-floor office tower fed from the bottom up. Two production hubs (cold on the
+   lower level, hot on floor 6) and a pastry and finishing kitchen supply six outlets on other floors. Everything
+   moves by lift: a clean lift carries finished food up, a returns lift carries wares and waste down. A protected
+   service kitchen cooks to order for executive dining and never takes bulk prep. The pattern follows how vertical
+   corporate campuses run; the tower, its floors, its times and its people are made up.
+   ========================================================================== */
+SITES.tower = {
+  id: 'tower', label: 'Sample tower',
+  line: 'A 30-floor office tower. Two hubs and a pastry kitchen supply six outlets by lift.',
+  VENUE: { tenant: 'tnt_sample', node: 'NODE-BOH-001', name: 'Sample Tower', place: 'plc_tower', desks: 4000 },
+  /* floor -1 is the lower level, 0 the lobby */
+  KITCHENS: {
+    cold: { n: 'Cold production', place: 'plc_tower.cold', floor: -1, hub: true, line: 'Lower level, beside the dock. Sandwiches, salads, bowls, packing and labels' },
+    hot: { n: 'Hot production', place: 'plc_tower.hot', floor: 6, hub: true, line: 'Floor 6. Roasting, batch cooking, cook-chill' },
+    pastry: { n: 'Pastry and finishing', place: 'plc_tower.pastry', floor: 12, line: 'Floor 12. Bread, pastry, crumb and finishing' },
+    svc: { n: 'Service kitchen', place: 'plc_tower.svc', floor: 28, protected: true, line: 'Floor 28. Cooks to order for executive dining. Never bulk prep' },
+  },
+  OUTLETS: {
+    lobby: { n: 'Lobby café', place: 'plc_tower.lobby', floor: 0, line: 'Coffee, pastry and grab and go, from 7 AM' },
+    bistro: { n: 'Bistro', place: 'plc_tower.bistro', floor: 2, line: 'Salads and boxes at lunch' },
+    market: { n: 'Market hall', place: 'plc_tower.market', floor: 6, line: 'Bowls and salads, on the hot kitchen’s floor' },
+    micro: { n: 'Micro markets', place: 'plc_tower.micro', floor: 22, stops: 8, line: 'Fridges on eight floors, 3 to 22, stocked once a morning' },
+    conf: { n: 'Conference center', place: 'plc_tower.conf', floor: 24, line: 'Floors 24 and 25, from banquet event orders' },
+    exec: { n: 'Executive dining', place: 'plc_tower.exec', floor: 28, line: 'À la carte, from the service kitchen' },
+  },
+  HOURS: { hot: [5 * 60, 20 * 60], cold: [4 * 60 + 30, 15 * 60], pastry: [4 * 60, 16 * 60], svc: [7 * 60, 21 * 60] },
+  RESOURCES: {
+    combi: { n: 'Combi ovens', kitchen: 'hot', units: 2, from: 5 * 60, to: 20 * 60, valid: 90, why: 'Loading, probing and cleaning between cycles', relief: 'Move a batch to a quieter hour, or roast it on the range.' },
+    range: { n: 'Range and kettles', kitchen: 'hot', units: 3, from: 5 * 60, to: 20 * 60, valid: 90, why: 'Bringing kettles to the boil' },
+    blast: { n: 'Blast chiller', kitchen: 'hot', units: 2, from: 5 * 60, to: 22 * 60, valid: 85, why: 'Cooling curve: 25 kg a shelf, 90 minutes to 5 °C', relief: 'Stagger a batch, or cool it in shallow pans in the walk-in with its curve logged.' },
+    coldprep: { n: 'Cold prep tables', kitchen: 'cold', units: 6, from: 4 * 60 + 30, to: 15 * 60, valid: 90, why: 'Sanitizing between allergens' },
+    pack: { n: 'Packing tables', kitchen: 'cold', units: 3, from: 4 * 60 + 30, to: 15 * 60, valid: 90, why: 'Labeling and checks', relief: 'Pack the micro markets’ boxes first; they ride the earliest lift.' },
+    cooks: { n: 'Cooks, both hubs', kitchen: 'hot', units: 0, from: 4 * 60 + 30, to: 22 * 60, valid: 85, why: 'Breaks, handovers and walking between hubs', roster: [[4 * 60 + 30, 13 * 60, 9], [13 * 60, 22 * 60, 5]] },
+    mixer: { n: 'Spiral mixer', kitchen: 'pastry', units: 1, from: 4 * 60, to: 16 * 60, valid: 90, why: 'Bowl changes and cleaning' },
+    deck: { n: 'Deck oven', kitchen: 'pastry', units: 2, from: 4 * 60, to: 16 * 60, valid: 85, why: 'Recovery between loads' },
+  },
+  DOWN: [
+    { r: 'combi', from: 13 * 60, to: 14 * 60, units: 1, why: 'Descaling, oven 2' },
+    { r: 'cooks', from: 4 * 60 + 30, to: 13 * 60, units: 1, why: 'One cook out today' },
+    { r: 'blast', from: 15 * 60, to: 16 * 60, units: 1, why: 'Defrost cycle' },
+  ],
+  SERVED_AT: { bowl: ['market'], bowlconf: ['conf'], bowlplant: ['conf'], caesar: ['bistro', 'market'], protbox: ['bistro', 'micro'], wrap: ['lobby', 'micro'], salad: ['market', 'micro'], granolacup: ['lobby', 'micro'], croiss: ['lobby'], salmonplate: ['exec'] },
+  /* where each recipe is made here. Cold work and assembly at the lower level, cooking on 6, pastry on 12, à la carte on 28. */
+  kitchenOf: {
+    roastchix: 'hot', cfarro: 'hot', roastveg: 'hot', chickpeas: 'hot', pshrimp: 'hot', gtofu: 'hot',
+    herbdress: 'cold', tahinidress: 'cold', garnish: 'cold', caesardress: 'cold',
+    bowl: 'cold', bowlconf: 'cold', bowlplant: 'cold', wrap: 'cold', salad: 'cold', granolacup: 'cold', caesar: 'cold', protbox: 'cold',
+    croissant: 'pastry', granola: 'pastry', croutons: 'pastry', croiss: 'pastry', salmonplate: 'svc',
+  },
+  /* add-ons a guest chooses, with how often, as rung through over the last eight weeks: of every 100 */
+  adds: {
+    bowl: [{ r: 'roastchix', q: 0.09, rate: 35, n: 'Chicken' }, { r: 'pshrimp', q: 0.08, rate: 15, n: 'Shrimp' }, { r: 'gtofu', q: 0.09, rate: 10, n: 'Tofu' }],
+    caesar: [{ r: 'roastchix', q: 0.09, rate: 40, n: 'Chicken' }, { r: 'pshrimp', q: 0.08, rate: 20, n: 'Shrimp' }, { r: 'gtofu', q: 0.09, rate: 8, n: 'Tofu' }],
+  },
+  roles: {
+    theo: { role: 'Line cook · hot production', kitchen: 'hot' },
+    june: { role: 'Pastry cook · pastry and finishing', kitchen: 'pastry' },
+    ana: { role: 'Sous chef · both hubs', kitchen: 'hot' },
+  },
+  ird: false,
+  PAR: {
+    driver: { n: 'Desks booked for tomorrow', now: 3180, avg: 3020, unit: 'desks' },
+    local: { micro: 5 },
+    lines: [
+      ['lobby', 'croiss', 7 * 60, [30, 34, 31, 36, 33, 35, 38, 37], 1], ['lobby', 'granolacup', 7 * 60, [14, 12, 15, 13, 16, 14, 15, 17], 0], ['lobby', 'wrap', 7 * 60, [12, 14, 11, 13, 12, 15, 14, 13], 0],
+      ['micro', 'wrap', 7 * 60 + 30, [44, 46, 41, 48, 45, 47, 50, 52], 3], ['micro', 'salad', 7 * 60 + 30, [30, 28, 31, 27, 29, 26, 25, 24], 0],
+      ['micro', 'granolacup', 7 * 60 + 30, [18, 20, 19, 21, 20, 22, 21, 23], 0], ['micro', 'protbox', 7 * 60 + 30, [20, 22, 24, 23, 26, 27, 29, 31], 2],
+      ['bistro', 'caesar', 11 * 60 + 45, [36, 38, 35, 40, 37, 39, 41, 40], 1], ['bistro', 'protbox', 11 * 60 + 45, [14, 15, 13, 16, 15, 14, 16, 15], 0],
+      ['market', 'caesar', 11 * 60 + 30, [52, 55, 50, 58, 54, 57, 60, 59], 2], ['market', 'bowl', 11 * 60 + 30, [70, 74, 68, 76, 72, 75, 78, 80], 1], ['market', 'salad', 11 * 60 + 30, [22, 20, 24, 21, 23, 22, 20, 19], 0],
+    ],
+  },
+  /* the vertical flow. Lift A carries clean, finished food up; lift B carries returns, wares and waste down.
+     Each phase of the day says how many carts may ride a run up. In the service peak only single-cart
+     micro-runs go up; at night nothing does. Four in five portions should be at their floor before 11 AM. */
+  FLOW: {
+    lifts: { A: { n: 'Lift A', what: 'Clean, up: finished food and supplies' }, B: { n: 'Lift B', what: 'Returns, down: wares, waste and empties' } },
+    cart: { portions: 48, kg: 40 },
+    phases: [
+      { id: 'build', n: 'Build the building', from: 5 * 60, to: 10 * 60, carts: 4, note: 'Full movement. Bulk runs to every floor.' },
+      { id: 'top', n: 'Top up', from: 10 * 60, to: 11 * 60 + 30, carts: 2, note: 'Targeted runs. Lunch lands before the peak.' },
+      { id: 'peak', n: 'Service peak', from: 11 * 60 + 30, to: 14 * 60, carts: 1, gap: 20, note: 'One-cart micro-runs only, for replenishment and returns.' },
+      { id: 'reset', n: 'Reset', from: 14 * 60, to: 17 * 60, carts: 3, note: 'Balanced. Returns down, the afternoon up.' },
+      { id: 'pm', n: 'Evening service', from: 17 * 60, to: 21 * 60, carts: 2, note: 'Targeted runs for dinner and events.' },
+      { id: 'night', n: 'Night reset', from: 21 * 60, to: 24 * 60, carts: 0, note: 'Down only: returns and waste. Nothing goes up.' },
+    ],
+    buildBy: 11 * 60, buildShare: 80, stage: 15, mise: 60,
+  },
+  makeTabs: [['board', 'Board'], ['cap', 'Capacity'], ['flow', 'Flow'], ['pars', 'Pars']],
+};
+
+/* ==========================================================================
+   OUI CHEF: which sample site this device runs, and the recipe book as that site makes it. The house switches
+   sites; each keeps its own record on the device.
+   ========================================================================== */
+const SITE_KEY = 'ouichef.site';
+const SITE_ID = (() => { try { const v = localStorage.getItem(SITE_KEY); return SITES[v] ? v : 'hotel'; } catch (e) { return 'hotel'; } })();
+const SITE = SITES[SITE_ID];
+const { VENUE, KITCHENS, OUTLETS, RESOURCES, DOWN, SERVED_AT } = SITE;
+const FLOW = SITE.FLOW || null;
+const placeName = p => { if (p === VENUE.place) return 'Stores'; const k = Object.values(KITCHENS).find(x => x.place === p) || Object.values(OUTLETS).find(x => x.place === p); return k ? k.n : p; };
+Object.entries(SITE.roles).forEach(([k, o]) => Object.assign(STAFF[k], o));
+
+/* the book as this site makes it: its own recipes, in its own kitchens, with its own add-ons */
+const RECIPES = {};
+Object.entries(BOOK).filter(([, r]) => !r.sites || r.sites.includes(SITE_ID)).forEach(([id, r]) => {
+  const k = SITE.kitchenOf[id] || r.kitchen;
+  if (!KITCHENS[k]) throw new Error(`${id} is made in a kitchen the ${SITE.label.toLowerCase()} does not have`);
+  if (MATERIALS[id]) throw new Error('a recipe and a material share the id ' + id);
+  RECIPES[id] = { ...r, id, kitchen: k, ...(SITE.adds && SITE.adds[id] ? { adds: SITE.adds[id] } : {}) };
+});
+/* a variant inherits its master and records only what changes */
+Object.values(RECIPES).filter(r => r.master).forEach(r => {
+  const m = RECIPES[r.master];
+  ['lines', 'res', 'dur', 'life', 'commit', 'steps'].forEach(k => { if (r[k] === undefined) r[k] = m[k]; });
+  if (r.swap) r.lines = m.lines.map(l => r.swap[l.r] ? { ...r.swap[l.r] } : l);
+});
+/* a protected kitchen cooks to order. Bulk prep routed to one is refused here, at load, not discovered on the day. */
+Object.values(RECIPES).forEach(r => { if (KITCHENS[r.kitchen].protected && !r.mto) throw new Error(`${r.n} would be made ahead in ${KITCHENS[r.kitchen].n}, which is kept for service`); });
+/* materials, products and versions only as far as this site's recipes reach */
+(() => {
+  const used = new Set();
+  Object.values(RECIPES).forEach(r => (r.lines || []).forEach(l => l.m && used.add(l.m)));
+  for (let i = MATERIAL_LIST.length - 1; i >= 0; i--) if (!used.has(MATERIAL_LIST[i][0])) { delete MATERIALS[MATERIAL_LIST[i][0]]; MATERIAL_LIST.splice(i, 1); }
+  for (let i = PRODUCTS.length - 1; i >= 0; i--) if (!MATERIALS[PRODUCTS[i].m]) { delete PRODUCT[PRODUCTS[i].id]; PRODUCTS.splice(i, 1); }
+  Object.keys(VERSIONS).forEach(k => { if (!RECIPES[k]) delete VERSIONS[k]; });
+})();
 
 /* ==========================================================================
    OUI CHEF: state, the kitchen's clock, and the demo morning.
@@ -1091,8 +1297,10 @@ const PREF_DEFAULT = { home: 'today', density: 'comfortable', board: 'time' };
    lot and event on screen comes from the same computation the app runs live.
    ========================================================================== */
 
-const KEY = 'ouichef.v1';
+const KEY = 'ouichef.v1' + (SITE_ID === 'hotel' ? '' : '.' + SITE_ID);
 const me = () => STAFF[S.user];
+/* each site's morning: its stock, its orders, its dawn run and what happened before 9:10 AM */
+const SEEDS = {};
 
 function seed() {
   const rng = mulberry32(8080);
@@ -1100,22 +1308,27 @@ function seed() {
   const d = new Date(); d.setHours(9, 10, 0, 0);
   const sim0 = d.getTime(), day0 = dayStart(sim0);
   const T = (h, m = 0, off = 0) => day0 + off * DAY + (h * 60 + m) * MIN;
+  memoKey = '';
   S = {
-    v: 1, clock: { real0, sim0 }, day0, user: null, settings: { look: 'auto' }, prefs: {}, rev: 0,
+    v: 1, site: SITE_ID, clock: { real0, sim0 }, day0, user: null, settings: { look: 'auto' }, prefs: {}, rev: 0,
     seq: { wo: 1200, lot: 4100, po: 5520, tr: 410, dm: 0 },
     demand: [], wos: [], lots: [], pos: [], transfers: [], waste: [], decisions: {}, recipeState: {}, promises: [],
-    floor: { all: 10, local: { combi: 15 } },
-    ird: { stationAt: sim0 + 4 * MIN, runners: [{ id: 'R1', at: sim0 + 12 * MIN }, { id: 'R2', at: sim0 + 26 * MIN }, { id: 'R3', at: sim0 + 19 * MIN }], trays: [] },
+    floor: { all: 10, local: { combi: 15 } }, buffer: { all: 10, local: { ...PAR.local } },
+    ird: SITE.ird ? { stationAt: sim0 + 4 * MIN, runners: [{ id: 'R1', at: sim0 + 12 * MIN }, { id: 'R2', at: sim0 + 26 * MIN }, { id: 'R3', at: sim0 + 19 * MIN }], trays: [] } : null,
     ledger: [],
   };
+  const H = SEEDS[SITE_ID];
   const evs = SEED_EVS = [];
   const E = (type, at, o = {}) => evs.push({ type, o: { ...o, at } });
 
   /* places */
   Object.values(KITCHENS).concat(Object.values(OUTLETS)).forEach(p => E('place.registered', T(9, 0, -60), { place: p.place, payload: { name: p.n, parent: VENUE.place } }));
 
-  /* stock at 5:00 AM, before the morning's production. Received lots carry their purchase and, when cold, a reading. */
-  const recv = (m, prod, q, at, temp, o = {}) => { const l = makeLot({ m, prod, q, at, place: VENUE.place, temp: temp != null ? { c: temp, at, by: 'ana' } : null, src: o.src || 'PO-55' + (10 + Math.floor(rng() * 8)), qual: o.qual, safe: o.safe, qualBy: o.qualBy, safeBy: o.safeBy }); E('lot.received', at, { actor: STAFF.ana.pid, place: VENUE.place, thing: l.id, payload: { purchase: l.src, material: m, product: prod, qty: q, ...(temp != null ? { reading_c: temp } : {}) } }); return l; };
+  /* stock at dawn, before the morning's production. Received lots carry their purchase and, when cold, a reading. */
+  const recv = (m, prod, q, at, temp, o = {}) => { if (!MATERIALS[m]) return null; const l = makeLot({ m, prod, q, at, place: VENUE.place, temp: temp != null ? { c: temp, at, by: 'ana' } : null, src: o.src || 'PO-55' + (10 + Math.floor(rng() * 8)), qual: o.qual, safe: o.safe, qualBy: o.qualBy, safeBy: o.safeBy }); E('lot.received', at, { actor: STAFF.ana.pid, place: VENUE.place, thing: l.id, payload: { purchase: l.src, material: m, product: prod, qty: q, ...(temp != null ? { reading_c: temp } : {}) } }); return l; };
+  const made = (r, q, at, o = {}) => { if (!R(r)) return null; return makeLot({ r, q, at, place: KITCHENS[R(r).kitchen].place, src: o.src || 'WO-11' + (70 + Math.floor(rng() * 20)), safeBy: o.safeBy, qualBy: o.qualBy }); };
+  const dm = (day, outlet, item, q, at, basis, origin, o = {}) => S.demand.push({ id: 'D' + (++S.seq.dm), day, outlet, item, q, lo: o.lo ?? q, hi: o.hi ?? q, at, basis, origin, made: !!o.made, par: !!o.par });
+  const ctx = { rng, T, E, sim0, recv, made, dm };
   recv('chix', 'chix-m', 24, T(6, 5, -1), 2.8, { qual: 48, safe: 72 });
   recv('salmon', 'salmon-f', 30, T(6, 40, -1), 1.8, { qual: 48, safe: 72 });
   recv('bacon', 'bacon-m', 2.4, T(6, 5, -1), 3.1, { qual: 96, safe: 168 });
@@ -1131,64 +1344,50 @@ function seed() {
   recv('berries', 'berries-b', 2.6, T(7, 32, -2), null, { qualBy: T(11, 30), safeBy: T(12, 0, 1) });
   recv('muffin', 'muffin-k', 40, T(5, 30, -1), null, { qual: 48, safe: 96 });
   recv('flatbread', 'flatbread-k', 24, T(5, 30, -1), null, { qual: 48, safe: 96 });
-  const made = (r, q, at, o = {}) => { const l = makeLot({ r, q, at, place: KITCHENS[R(r).kitchen].place, src: o.src || 'WO-11' + (70 + Math.floor(rng() * 20)), safeBy: o.safeBy, qualBy: o.qualBy }); return l; };
   made('cfarro', 6, T(15, 0, -1));
   made('herbdress', 2, T(14, 0, -1));
   made('hollandaise', 1.2, T(6, 0), { safeBy: T(10, 0), qualBy: T(9, 0) });
   made('croissant', 20, T(6, 0));
   made('granola', 4, T(10, 0, -3));
+  H.stock(ctx);
 
-  /* demand: where it comes from, and how sure it is */
-  const dm = (day, outlet, item, q, at, basis, origin, o = {}) => S.demand.push({ id: 'D' + (++S.seq.dm), day, outlet, item, q, lo: o.lo ?? q, hi: o.hi ?? q, at, basis, origin, made: !!o.made });
-  dm(0, 'conf', 'bowlconf', 112, 12 * 60 + 30, 'COMMITTED', 'Banquet event order 2207. Guarantee received.');
-  dm(0, 'conf', 'bowlplant', 8, 12 * 60 + 30, 'COMMITTED', 'Banquet event order 2207. Eight plant-based, stated by the organizer.');
-  dm(0, 'rest', 'salmonplate', 18, 18 * 60, 'FORECAST', 'Sample House book on TABLESIDE: 62 covers booked, sample.', { lo: 13, hi: 24 });
-  dm(0, 'ird', 'benedict', 14, 11 * 60, 'FORECAST', 'In-room dining, late breakfast. 352 of 400 rooms occupied; 21 ordered so far.', { lo: 9, hi: 18 });
-  dm(0, 'ird', 'salmonplate', 6, 19 * 60, 'FORECAST', 'In-room dining, evening.', { lo: 3, hi: 9 });
-  [['market', 18, 15, 12, 20], ['cafeN', 9, 8, 6, 8], ['cafeS', 9, 7, 6, 8]].forEach(([o, w, s, g, c]) => {
-    dm(0, o, 'wrap', w, 8 * 60, 'COMMITTED', 'Par less the count at close.', { made: true }); dm(0, o, 'salad', s, 8 * 60, 'COMMITTED', 'Par less the count at close.', { made: true });
-    dm(0, o, 'granolacup', g, 8 * 60, 'COMMITTED', 'Par less the count at close.', { made: true }); dm(0, o, 'croiss', c, 8 * 60, 'COMMITTED', 'Par less the count at close.', { made: true });
-  });
-  dm(1, 'conf', 'bowlconf', 130, 12 * 60 + 30, 'FORECAST', 'Banquet event order 2208. Guarantee due 10 AM tomorrow.', { lo: 111, hi: 150 });
-  dm(1, 'conf', 'bowlplant', 10, 12 * 60 + 30, 'FORECAST', 'Banquet event order 2208. Guarantee due 10 AM tomorrow.', { lo: 8, hi: 12 });
-  dm(1, 'rest', 'ftoast', 18, 11 * 60, 'FORECAST', 'Brunch, from the last four weeks at this hour.', { lo: 12, hi: 22 });
-  dm(1, 'rest', 'salmonplate', 20, 18 * 60, 'FORECAST', 'Dinner, from the last four weeks and the book so far.', { lo: 14, hi: 26 });
-  dm(1, 'ird', 'benedict', 30, 7 * 60 + 30, 'FORECAST', 'In-room dining breakfast. 340 rooms expected.', { lo: 24, hi: 36 });
-  dm(1, 'ird', 'croiss', 30, 7 * 60 + 30, 'FORECAST', 'In-room dining breakfast.', { lo: 24, hi: 36 });
-  dm(1, 'ird', 'ftoast', 14, 7 * 60 + 30, 'FORECAST', 'In-room dining breakfast.', { lo: 10, hi: 18 });
-  [['market', 18, 15, 12, 20], ['cafeN', 9, 8, 6, 8], ['cafeS', 9, 7, 6, 8]].forEach(([o, w, s, g, c]) => {
-    dm(1, o, 'wrap', w, 8 * 60, 'FORECAST', 'Par less tonight’s count at close.', { lo: Math.round(w * .8), hi: w }); dm(1, o, 'salad', s, 8 * 60, 'FORECAST', 'Par less tonight’s count at close.', { lo: Math.round(s * .8), hi: s });
-    dm(1, o, 'granolacup', g, 8 * 60, 'FORECAST', 'Par less tonight’s count at close.', { lo: Math.round(g * .8), hi: g }); dm(1, o, 'croiss', c, 8 * 60, 'FORECAST', 'Par less tonight’s count at close.', { lo: Math.round(c * .8), hi: c });
-  });
+  /* demand: where it comes from, and how sure it is. Tomorrow's counters come from their pars. */
+  H.demand(ctx);
+  memoKey = '';
+  pars().forEach(p => { const l = parLine(p); dm(1, l.outlet, l.item, l.q, l.at, l.basis, l.origin, { lo: l.lo, hi: l.hi, par: true }); });
+  memoKey = '';
 
-  /* plan both days at 5:00 AM on one set of calendars, so tomorrow's work cannot take today's oven */
+  /* plan both days at dawn on one set of calendars, so tomorrow's work cannot take today's oven */
   const cals = {}, used = {};
   const p0 = plan(S.demand.filter(x => x.day === 0 && !x.made), { day: 0, cals, used });
   const p1 = plan(S.demand.filter(x => x.day === 1), { day: 0, cals, used });
   [[p0, 0], [p1, 1]].forEach(([p, day]) => p.wos.sort((a, b) => a.start - b.start).forEach(w => {
     w.id = nextId('wo', 'WO-'); w.day = day; w.state = 'planned'; w.kitchen = R(w.rid).kitchen;
     S.wos.push(w);
-    E('workorder.planned', T(5), { place: KITCHENS[w.kitchen].place, thing: w.id, payload: { recipe: w.rid, version: R(w.rid).v, qty: r2(w.q), unit: R(w.rid).u, batches: w.batches.length, due: isoAt(w.due) } });
+    E('workorder.planned', T(H.planAt || 5), { place: KITCHENS[w.kitchen].place, thing: w.id, payload: { recipe: w.rid, version: R(w.rid).v, qty: r2(w.q), unit: R(w.rid).u, batches: w.batches.length, due: isoAt(w.due) } });
   }));
-  /* the commissary's dawn run for today's counters, made from yesterday's components */
-  ['wrap', 'salad', 'granolacup'].forEach((id, i) => {
-    const q = sum(S.demand.filter(x => x.day === 0 && x.item === id), x => x.q), st = T(6, 10 + i * 15);
-    const w = { id: nextId('wo', 'WO-'), rid: id, day: 0, kitchen: 'comm', q, need: q, gross: q, have: 0, due: T(7, 40), start: st, state: 'done', pegs: S.demand.filter(x => x.day === 0 && x.item === id), parents: [], dawn: true,
+  /* the dawn run for today's counters, made from yesterday's components */
+  const D = H.dawn;
+  D.items.forEach((id, i) => {
+    const q = sum(S.demand.filter(x => x.day === 0 && x.item === id && x.made), x => x.q), st = T(D.h, D.m + i * 15);
+    if (!q) return;
+    const w = { id: nextId('wo', 'WO-'), rid: id, day: 0, kitchen: R(id).kitchen, q, need: q, gross: q, have: 0, due: T(D.dueH, D.dueM), start: st, state: 'done', pegs: S.demand.filter(x => x.day === 0 && x.item === id && x.made), parents: [], dawn: true,
       batches: batchesFor(id, q).map((bq, j) => ({ n: j + 1, q: bq, start: st, unit: 0, state: 'done', startedAt: st, doneAt: st + R(id).dur * MIN, by: 'theo', yieldQ: bq })) };
     S.wos.push(w);
-    E('workorder.planned', T(5), { place: KITCHENS.comm.place, thing: w.id, payload: { recipe: id, version: R(id).v, qty: q, unit: 'portion', batches: w.batches.length, due: isoAt(w.due) } });
-    w.batches.forEach(b => { E('batch.started', b.startedAt, { actor: STAFF.theo.pid, place: KITCHENS.comm.place, thing: w.id, payload: { batch: b.n, recipe: id, planned: b.q, unit: 'portion' } }); E('batch.completed', b.doneAt, { actor: STAFF.theo.pid, place: KITCHENS.comm.place, thing: w.id, payload: { batch: b.n, planned: b.q, measured: b.q, unit: 'portion' } }); });
+    E('workorder.planned', T(H.planAt || 5), { place: KITCHENS[w.kitchen].place, thing: w.id, payload: { recipe: id, version: R(id).v, qty: q, unit: 'portion', batches: w.batches.length, due: isoAt(w.due) } });
+    w.batches.forEach(b => { E('batch.started', b.startedAt, { actor: STAFF.theo.pid, place: KITCHENS[w.kitchen].place, thing: w.id, payload: { batch: b.n, recipe: id, planned: b.q, unit: 'portion' } }); E('batch.completed', b.doneAt, { actor: STAFF.theo.pid, place: KITCHENS[w.kitchen].place, thing: w.id, payload: { batch: b.n, planned: b.q, measured: b.q, unit: 'portion' } }); });
   });
-  /* the crew works ahead of the latest starts: garnish and farro first thing, one tray of vegetables early */
-  const ahead = { cfarro: [T(6, 40), T(7, 0)], garnish: [T(7, 30)], roastveg: [T(6, 50)] };
+  /* the crew works ahead of the latest starts on a few things, and behind on one */
+  const ahead = H.ahead(T);
   S.wos.filter(w => w.day === 0 && ahead[w.rid]).forEach(w => w.batches.forEach((b, i) => { if (ahead[w.rid][i]) b.start = ahead[w.rid][i]; }));
   S.wos.forEach(w => { w.batches.sort((a, b) => a.start - b.start).forEach((b, i) => b.n = i + 1); w.start = w.batches[0].start; });
   /* play the morning: what should have started has; what should be done is, with its measured yield */
-  const steps = [];
+  const steps = [], skip = H.skip || [];
   S.wos.filter(w => !w.dawn).forEach(w => w.batches.forEach(b => steps.push([w, b])));
   steps.sort((a, b) => a[1].start - b[1].start).forEach(([w, b]) => {
     const r = R(w.rid), end = b.start + r.dur * MIN;
     if (b.start > sim0 - 5 * MIN) return;
+    if (w.day === 0 && skip.includes(w.rid + ':' + b.n)) return;
     const by = r.kitchen === 'pastry' ? 'june' : 'theo';
     batchStart(w, b, by, b.start);
     if (end <= sim0) {
@@ -1198,61 +1397,146 @@ function seed() {
     }
   });
 
-  /* transfers from the commissary to the counters */
-  [['market', T(8, 2)], ['cafeN', T(8, 10)], ['cafeS', null]].forEach(([to, rec]) => {
-    const lines = ['wrap', 'salad', 'granolacup', 'croiss'].map(i => [i, (S.demand.find(x => x.day === 0 && x.outlet === to && x.item === i) || {}).q || 0]).filter(x => x[1]);
-    const tr = { id: nextId('tr', 'TR-0'), from: 'comm', to, lines, at: T(7, 50), received: rec, by: 'theo' };
-    S.transfers.push(tr);
-    E('transfer.dispatched', tr.at, { actor: STAFF.theo.pid, place: KITCHENS.comm.place, thing: tr.id, payload: { to: OUTLETS[to].place, lines } });
-    if (rec) E('transfer.received', rec, { actor: null, place: OUTLETS[to].place, thing: tr.id, payload: { lines, by_outlet: true } });
-  });
+  /* transfers, purchases, waste and the rest of each site's morning */
+  H.after(ctx);
+  const wl = (id, q, reason, at, by) => { const isM = !!MATERIALS[id]; if (!isM && !R(id)) return; const l = makeLot(isM ? { m: id, prod: bestProduct(id).id, q, at: at - DAY, place: VENUE.place } : { r: id, q, at: at - DAY, place: KITCHENS[R(id).kitchen].place }); l.state = 'wasted'; const value = q * (isM ? bestProduct(id).price : costOf(id)); l.q = 0; S.waste.push({ lot: l.id, id, q, u: isM ? MATERIALS[id].u : R(id).u, reason, at, by, value }); E('waste.recorded', at, { actor: STAFF[by].pid, place: l.place, thing: l.id, payload: { qty: q, unit: isM ? MATERIALS[id].u : R(id).u, reason, value: r2(value) } }); };
+  H.waste.forEach(([id, q, reason, h, m, off, by]) => wl(id, q, reason, T(h, m, off), by));
 
   /* purchases: yesterday's dairy order, running late */
   const po = { id: nextId('po', 'PO-'), sup: 'dairy', state: 'placed', deliverAt: T(10, 0), cutoff: T(12, 0, -1), approvedAt: T(11, 20, -1), approvedBy: 'lena', placedAt: T(11, 40, -1),
-    lines: [{ m: 'yogurt', prod: 'yogurt-d', cases: 2, qty: 10 }, { m: 'eggs', prod: 'eggs-d', cases: 1, qty: 180 }, { m: 'butter', prod: 'butter-d', cases: 1, qty: 10 }] };
+    lines: H.dairy.filter(([, p]) => PRODUCT[p]).map(([m, prod, cases]) => ({ m, prod, cases, qty: cases * PRODUCT[prod].pack })) };
   po.cost = sum(po.lines, l => l.qty * PRODUCT[l.prod].price);
   S.pos.push(po);
   E('purchase.approved', po.approvedAt, { actor: STAFF.lena.pid, thing: po.id, payload: { supplier: po.sup, value: r2(po.cost), lines: po.lines.map(l => [l.prod, l.cases]) } });
   E('purchase.placed', po.placedAt, { actor: STAFF.lena.pid, thing: po.id, payload: { supplier: po.sup, deliver: isoAt(po.deliverAt) } });
   E('delivery.confirmed', T(8, 45), { thing: po.id, payload: { arriving: isoAt(po.deliverAt), note: 'running late' } });
 
-  /* in-room dining trays: 60 in the cycle */
-  const floors = [3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18, 20];
-  for (let i = 1; i <= 60; i++) {
-    const id = 'T-' + pad2(i);
-    if (i <= 34) S.ird.trays.push({ id, state: 'clean' });
-    else if (i <= 54) { const ago = i <= 40 ? 95 + (i - 35) * 11 : 20 + (i - 41) * 5; S.ird.trays.push({ id, state: 'out', floor: floors[i % floors.length], out: sim0 - ago * MIN }); }
-    else S.ird.trays.push({ id, state: 'dirty' });
-  }
-
-  /* waste this week, as recorded */
-  const wl = (id, q, reason, at, by) => { const isM = !!MATERIALS[id]; const l = makeLot(isM ? { m: id, prod: bestProduct(id).id, q, at: at - DAY, place: VENUE.place } : { r: id, q, at: at - DAY, place: KITCHENS[R(id).kitchen].place }); l.state = 'wasted'; const value = q * (isM ? bestProduct(id).price : costOf(id)); l.q = 0; S.waste.push({ lot: l.id, id, q, u: isM ? MATERIALS[id].u : R(id).u, reason, at, by, value }); E('waste.recorded', at, { actor: STAFF[by].pid, place: l.place, thing: l.id, payload: { qty: q, unit: isM ? MATERIALS[id].u : R(id).u, reason, value: r2(value) } }); };
-  wl('salad', 6, 'Overproduction', T(15, 10, -1), 'theo');
-  wl('cfarro', 1.5, 'Past its safety window', T(7, 0, -2), 'ana');
-  wl('croissant', 4, 'Dropped', T(6, 20), 'june');
-  wl('herbs', 0.3, 'Quality: wilted', T(16, 0, -3), 'theo');
-  wl('roastchix', 2.2, 'Past its safety window', T(6, 30, -1), 'ana');
-  wl('salmon', 4, 'Quality', T(21, 0, -2), 'theo');
-  wl('bowlconf', 9, 'Overproduction', T(14, 0, -1), 'ana');
-
   /* the recipe record: a draft waiting for the culinary director */
   E('recipe.versioned', T(16, 30, -1), { actor: STAFF.sofia.pid, thing: 'herbdress', payload: { version: 4, change: 'Lemon zest added; yogurt from 1.4 to 1.3 kg', state: 'draft' } });
 
   SEED_EVS = null;
   evs.sort((x, y) => x.o.at - y.o.at).forEach(x => chainPush(S, mkEvent(x.type, { ...x.o, actor: x.o.actor }, rng)));
+  memoKey = '';
   return S;
 }
 
+/* ---------- the hotel's morning ---------- */
+SEEDS.hotel = {
+  stock() {},
+  demand({ dm }) {
+    dm(0, 'conf', 'bowlconf', 112, 12 * 60 + 30, 'COMMITTED', 'Banquet event order 2207. Guarantee received.');
+    dm(0, 'conf', 'bowlplant', 8, 12 * 60 + 30, 'COMMITTED', 'Banquet event order 2207. Eight plant-based, stated by the organizer.');
+    dm(0, 'rest', 'salmonplate', 18, 18 * 60, 'FORECAST', 'Sample House book on TABLESIDE: 62 covers booked, sample.', { lo: 13, hi: 24 });
+    dm(0, 'ird', 'benedict', 14, 11 * 60, 'FORECAST', 'In-room dining, late breakfast. 352 of 400 rooms occupied; 21 ordered so far.', { lo: 9, hi: 18 });
+    dm(0, 'ird', 'salmonplate', 6, 19 * 60, 'FORECAST', 'In-room dining, evening.', { lo: 3, hi: 9 });
+    [['market', 18, 15, 12, 20], ['cafeN', 9, 8, 6, 8], ['cafeS', 9, 7, 6, 8]].forEach(([o, w, s, g, c]) => {
+      dm(0, o, 'wrap', w, 8 * 60, 'COMMITTED', 'Par less the count at close.', { made: true }); dm(0, o, 'salad', s, 8 * 60, 'COMMITTED', 'Par less the count at close.', { made: true });
+      dm(0, o, 'granolacup', g, 8 * 60, 'COMMITTED', 'Par less the count at close.', { made: true }); dm(0, o, 'croiss', c, 8 * 60, 'COMMITTED', 'Par less the count at close.', { made: true });
+    });
+    dm(1, 'conf', 'bowlconf', 130, 12 * 60 + 30, 'FORECAST', 'Banquet event order 2208. Guarantee due 10 AM tomorrow.', { lo: 111, hi: 150 });
+    dm(1, 'conf', 'bowlplant', 10, 12 * 60 + 30, 'FORECAST', 'Banquet event order 2208. Guarantee due 10 AM tomorrow.', { lo: 8, hi: 12 });
+    dm(1, 'rest', 'ftoast', 18, 11 * 60, 'FORECAST', 'Brunch, from the last four weeks at this hour.', { lo: 12, hi: 22 });
+    dm(1, 'rest', 'salmonplate', 20, 18 * 60, 'FORECAST', 'Dinner, from the last four weeks and the book so far.', { lo: 14, hi: 26 });
+    dm(1, 'ird', 'benedict', 30, 7 * 60 + 30, 'FORECAST', 'In-room dining breakfast. 340 rooms expected.', { lo: 24, hi: 36 });
+    dm(1, 'ird', 'croiss', 30, 7 * 60 + 30, 'FORECAST', 'In-room dining breakfast.', { lo: 24, hi: 36 });
+    dm(1, 'ird', 'ftoast', 14, 7 * 60 + 30, 'FORECAST', 'In-room dining breakfast.', { lo: 10, hi: 18 });
+  },
+  dawn: { items: ['wrap', 'salad', 'granolacup'], h: 6, m: 10, dueH: 7, dueM: 40 },
+  ahead: T => ({ cfarro: [T(6, 40), T(7, 0)], garnish: [T(7, 30)], roastveg: [T(6, 50)] }),
+  after({ T, sim0 }) {
+    /* transfers from the commissary to the counters */
+    [['market', T(8, 2)], ['cafeN', T(8, 10)], ['cafeS', null]].forEach(([to, rec]) => {
+      const lines = ['wrap', 'salad', 'granolacup', 'croiss'].map(i => [i, (S.demand.find(x => x.day === 0 && x.outlet === to && x.item === i) || {}).q || 0]).filter(x => x[1]);
+      const tr = { id: nextId('tr', 'TR-0'), from: 'comm', to, lines, at: T(7, 50), received: rec, by: 'theo' };
+      S.transfers.push(tr);
+      put('transfer.dispatched', { at: tr.at, actor: STAFF.theo.pid, place: KITCHENS.comm.place, thing: tr.id, payload: { to: OUTLETS[to].place, lines } });
+      if (rec) put('transfer.received', { at: rec, actor: null, place: OUTLETS[to].place, thing: tr.id, payload: { lines, by_outlet: true } });
+    });
+    /* in-room dining trays: 60 in the cycle */
+    const floors = [3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18, 20];
+    for (let i = 1; i <= 60; i++) {
+      const id = 'T-' + pad2(i);
+      if (i <= 34) S.ird.trays.push({ id, state: 'clean' });
+      else if (i <= 54) { const ago = i <= 40 ? 95 + (i - 35) * 11 : 20 + (i - 41) * 5; S.ird.trays.push({ id, state: 'out', floor: floors[i % floors.length], out: sim0 - ago * MIN }); }
+      else S.ird.trays.push({ id, state: 'dirty' });
+    }
+  },
+  waste: [['salad', 6, 'Overproduction', 15, 10, -1, 'theo'], ['cfarro', 1.5, 'Past its safety window', 7, 0, -2, 'ana'], ['croissant', 4, 'Dropped', 6, 20, 0, 'june'], ['herbs', 0.3, 'Quality: wilted', 16, 0, -3, 'theo'],
+    ['roastchix', 2.2, 'Past its safety window', 6, 30, -1, 'ana'], ['salmon', 4, 'Quality', 21, 0, -2, 'theo'], ['bowlconf', 9, 'Overproduction', 14, 0, -1, 'ana']],
+  dairy: [['yogurt', 'yogurt-d', 2], ['eggs', 'eggs-d', 1], ['butter', 'butter-d', 1]],
+};
+
 function loadState() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
-  const stale = !S || S.v !== 1 || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.5 * 3600000;
+  const stale = !S || S.v !== 1 || (S.site || 'hotel') !== SITE_ID || !S.buffer || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.5 * 3600000;
   if (stale) {
-    const keep = S && S.v === 1 ? { look: S.settings && S.settings.look, prefs: S.prefs, floor: S.floor } : null;
+    const keep = S && S.v === 1 ? { look: S.settings && S.settings.look, prefs: S.prefs, floor: S.floor, buffer: S.buffer } : null;
     S = seed();
-    if (keep) { if (keep.look) S.settings.look = keep.look; if (keep.prefs) S.prefs = keep.prefs; if (keep.floor) S.floor = keep.floor; }
+    if (keep) { if (keep.look) S.settings.look = keep.look; if (keep.prefs) S.prefs = keep.prefs; if (keep.floor) S.floor = keep.floor; if (keep.buffer) S.buffer = keep.buffer; }
     save();
   }
 }
+
+/* ==========================================================================
+   OUI CHEF: the tower's morning. The cold hub's dawn run stocked the lobby café and the micro markets before
+   7 AM; lunch for the market hall, the bistro and a 120-cover conference is assembled at the lower level and
+   must ride lift A before the peak; executive dining cooks to order on 28 from mise en place sent up at 11.
+   ========================================================================== */
+SEEDS.tower = {
+  planAt: 4,
+  stock({ T, recv, made }) {
+    recv('shrimp', 'shrimp-f', 4, T(7, 0, -1), 2.2, { qual: 48, safe: 72 });
+    recv('tofu', 'tofu-b', 6, T(7, 30, -1), 3.5, { qual: 120, safe: 168 });
+    recv('soy', 'soy-y', 2, T(8, 0, -4), null, { qual: 2160, safe: 4320 });
+    recv('romaine', 'romaine-a', 18, T(6, 30, -1), null, { qual: 96, safe: 168 });
+    recv('parm', 'parm-d', 2, T(6, 12, -2), 3.4, { qual: 336, safe: 720 });
+    recv('sourdough', 'sourdough-k', 6, T(5, 30, -1), null, { qual: 48, safe: 96 });
+    /* a tower this size buys more of the shared materials than the hotel's dawn stock holds */
+    recv('chix', 'chix-m', 80, T(6, 5, -1), 2.6, { qual: 48, safe: 72 });
+    [['squash', 'squash-a', 20], ['pepper', 'pepper-a', 8], ['onion', 'onion-a', 6], ['herbs', 'herbs-a', 2], ['lemon', 'lemon-a', 5], ['kale', 'kale-b', 6]].forEach(([m, p, q]) => recv(m, p, q, T(6, 30, -1), null, { qual: 96, safe: 168 }));
+    recv('farro', 'farro-y', 15, T(8, 0, -4), null, { qual: 2160, safe: 4320 });
+    recv('feta', 'feta-d', 2, T(6, 12, -2), 3.5, { qual: 336, safe: 504 });
+    recv('flatbread', 'flatbread-k', 36, T(5, 30, -1), null, { qual: 48, safe: 96 });
+    made('caesardress', 2, T(14, 0, -1));
+    made('croutons', 1.5, T(10, 0, -1));
+  },
+  demand({ dm }) {
+    /* the dawn run: made overnight and at first light from yesterday's components */
+    const why = 'Today’s par, set last night, less the count at close.';
+    [['croiss', 34], ['granolacup', 15], ['wrap', 13]].forEach(([i, q]) => dm(0, 'lobby', i, q, 7 * 60, 'COMMITTED', why, { made: true }));
+    [['wrap', 48], ['salad', 27], ['granolacup', 21], ['protbox', 27]].forEach(([i, q]) => dm(0, 'micro', i, q, 7 * 60 + 30, 'COMMITTED', why, { made: true }));
+    /* lunch */
+    const lw = 'Today’s par, from the last eight weeks and the desks booked.';
+    dm(0, 'market', 'caesar', 58, 11 * 60 + 30, 'FORECAST', lw, { lo: 50, hi: 62 });
+    dm(0, 'market', 'bowl', 80, 11 * 60 + 30, 'FORECAST', lw, { lo: 70, hi: 84 });
+    dm(0, 'market', 'salad', 21, 11 * 60 + 30, 'FORECAST', lw, { lo: 18, hi: 23 });
+    dm(0, 'bistro', 'caesar', 41, 11 * 60 + 45, 'FORECAST', lw, { lo: 35, hi: 44 });
+    dm(0, 'bistro', 'protbox', 15, 11 * 60 + 45, 'FORECAST', lw, { lo: 13, hi: 17 });
+    dm(0, 'conf', 'bowlconf', 112, 12 * 60 + 30, 'COMMITTED', 'Banquet event order 3104. Guarantee received.');
+    dm(0, 'conf', 'bowlplant', 8, 12 * 60 + 30, 'COMMITTED', 'Banquet event order 3104. Eight plant-based, stated by the organizer.');
+    dm(0, 'exec', 'salmonplate', 22, 12 * 60, 'FORECAST', 'Executive dining book: 19 covers booked, most order the salmon.', { lo: 16, hi: 26 });
+    /* tomorrow, beyond the counters' pars */
+    dm(1, 'conf', 'bowlconf', 140, 12 * 60 + 30, 'FORECAST', 'Banquet event order 3105. Guarantee due 10 AM tomorrow.', { lo: 120, hi: 160 });
+    dm(1, 'conf', 'bowlplant', 10, 12 * 60 + 30, 'FORECAST', 'Banquet event order 3105. Guarantee due 10 AM tomorrow.', { lo: 8, hi: 12 });
+    dm(1, 'exec', 'salmonplate', 20, 12 * 60, 'FORECAST', 'Executive dining, from the last four weeks and the book so far.', { lo: 15, hi: 24 });
+  },
+  dawn: { items: ['wrap', 'salad', 'granolacup', 'protbox'], h: 4, m: 40, dueH: 6, dueM: 30 },
+  ahead: T => ({}),
+  skip: [],
+  after({ T, sim0 }) {
+    /* the dawn runs went up lift A; one has not been confirmed at the micro markets */
+    liftPlan(0).filter(run => run.depart < sim0 - 5 * MIN && run.ds.every(id => S.demand.find(d => d.id === id).made)).forEach(run => {
+      const rec = run.outlet === 'micro' ? null : run.land + 4 * MIN;
+      const tr = { id: nextId('tr', 'TR-0'), run: run.id, lift: 'A', carts: run.carts, from: run.from, to: run.outlet, lines: run.lines, at: run.depart, received: rec, by: 'theo' };
+      S.transfers.push(tr);
+      put('transfer.dispatched', { at: tr.at, actor: STAFF.theo.pid, place: KITCHENS[run.from].place, thing: tr.id, payload: { to: OUTLETS[run.outlet].place, lines: run.lines, lift: 'A', carts: run.carts } });
+      if (rec) put('transfer.received', { at: rec, actor: null, place: OUTLETS[run.outlet].place, thing: tr.id, payload: { lines: run.lines, by_outlet: true } });
+    });
+  },
+  waste: [['salad', 6, 'Overproduction', 15, 10, -1, 'theo'], ['cfarro', 1.5, 'Past its safety window', 7, 0, -2, 'ana'], ['croissant', 4, 'Dropped', 6, 20, 0, 'june'], ['herbs', 0.3, 'Quality: wilted', 16, 0, -3, 'theo'],
+    ['roastchix', 2.2, 'Past its safety window', 6, 30, -1, 'ana'], ['caesar', 7, 'Overproduction', 14, 30, -1, 'ana'], ['pshrimp', 0.6, 'Quality', 20, 0, -2, 'theo']],
+  dairy: [['yogurt', 'yogurt-d', 2], ['eggs', 'eggs-d', 1], ['parm', 'parm-d', 1]],
+};
 
 /* ==========================================================================
    OUI CHEF: the production kernel. Everything a screen shows is computed here from state, never typed in.
@@ -1271,7 +1555,7 @@ function fmtQ(q, u) {
   return fmtNum(q);
 }
 /* a quantity with the thing it counts, so a count of eggs reads "24 eggs", not "24" */
-const COUNT_NOUN = { eggs: 'eggs', salmon: 'portions', muffin: 'muffins', flatbread: 'flatbreads', brioche: 'loaves', croissant: 'croissants' };
+const COUNT_NOUN = { eggs: 'eggs', salmon: 'portions', muffin: 'muffins', flatbread: 'flatbreads', brioche: 'loaves', croissant: 'croissants', sourdough: 'loaves' };
 const fmtQty = (q, u, id) => u === 'ea' ? `${fmtNum(q)} ${COUNT_NOUN[id] || 'pieces'}` : fmtQ(q, u);
 const D0 = () => S.day0;                                         // midnight that opens today's service day
 const atMin = (day, min) => S.day0 + day * DAY + min * MIN;
@@ -1305,13 +1589,13 @@ const ORDER = (() => {
   const visit = (id, path) => {
     if (path.includes(id)) throw new Error('recipe cycle: ' + [...path, id].join(' > '));
     if (seen[id]) return; seen[id] = 1;
-    (R(id).lines || []).filter(l => l.r).forEach(l => visit(l.r, [...path, id]));
+    [...(R(id).lines || []), ...(R(id).adds || [])].filter(l => l.r).forEach(l => visit(l.r, [...path, id]));
     out.push(id);
   };
   Object.keys(RECIPES).forEach(id => visit(id, []));
   return out.reverse();
 })();
-const LEVEL = (() => { const lv = {}; ORDER.forEach(id => { const r = R(id); if (!(id in lv)) lv[id] = 0; (r.lines || []).filter(l => l.r).forEach(l => { lv[l.r] = Math.max(lv[l.r] || 0, lv[id] + 1); }); }); return lv; })();
+const LEVEL = (() => { const lv = {}; ORDER.forEach(id => { const r = R(id); if (!(id in lv)) lv[id] = 0; [...(r.lines || []), ...(r.adds || [])].filter(l => l.r).forEach(l => { lv[l.r] = Math.max(lv[l.r] || 0, lv[id] + 1); }); }); return lv; })();
 
 /* allergens, each with the path it arrives by: "Sesame · Garnish › Sesame seeds" */
 function allergensOf(id) {
@@ -1341,10 +1625,13 @@ function costOf(id) {
 function leadOf(id) {
   return memo('lead:' + id, () => { const r = R(id); return (r.dur || 0) + Math.max(0, ...(r.lines || []).filter(l => l.r).map(l => leadOf(l.r))); });
 }
-/* where a material or a recipe is used, directly and all the way up to what is served */
+/* where a material or a recipe is used, directly and all the way up to what is served. An add-on counts. */
 function usedIn(id) {
-  return Object.values(RECIPES).filter(r => (r.lines || []).some(l => lineId(l) === id));
+  return Object.values(RECIPES).filter(r => (r.lines || []).some(l => lineId(l) === id) || (r.adds || []).some(a => a.r === id));
 }
+const addOf = (r, id) => (r.adds || []).find(a => a.r === id);
+/* the allergens a guest can add with an add-on: never the dish's own */
+const addAllergens = r => (r.adds || []).map(a => ({ a, al: Object.keys(allergensOf(a.r)).filter(x => !allergensOf(r.id)[x]).sort() }));
 function servedFrom(id) {
   const out = new Set(), walk = x => usedIn(x).forEach(r => { if (r.kind === 'item') out.add(r.id); walk(r.id); });
   if (R(id) && R(id).kind === 'item') out.add(id);
@@ -1396,7 +1683,7 @@ function lotWindow(l, t = now()) {
    Demand by origin and commitment, exploded level by level. At each component the gross requirement is netted
    against what is on hand and still safe when it is needed, rounded to a batch the kitchen has validated, and
    scheduled backward from the moment it is needed on the one resource that limits it.                       */
-const KITCHEN_HOURS = { main: [6 * 60, 20 * 60], pastry: [5 * 60, 17 * 60], comm: [5 * 60, 15 * 60] };
+const KITCHEN_HOURS = SITE.HOURS;
 const primaryOf = r => { const e = Object.entries(r.res || {}).filter(([k]) => k !== 'cooks' && k !== 'blast').sort((a, b) => b[1] - a[1])[0]; return e ? e[0] : null; };
 function busyOf(rid, dayFrom) {
   const res = RESOURCES[rid], out = [];
@@ -1419,7 +1706,7 @@ function fitBackward(cal, s, len) {
 }
 /* a start before the kitchen opens moves to the evening before: cook-chill components keep */
 function openStart(s, dur, kitchen) {
-  const [open, close] = KITCHEN_HOURS[kitchen] || KITCHEN_HOURS.main;
+  const [open, close] = KITCHEN_HOURS[kitchen] || Object.values(KITCHEN_HOURS)[0];
   const m = ((Math.round((s - S.day0) / MIN) % 1440) + 1440) % 1440;
   if (m >= open && m <= close) return s;
   const day = Math.floor((s - S.day0) / DAY) - (m < open ? 1 : 0);
@@ -1437,13 +1724,17 @@ function plan(lines, o = {}) {
   };
   const addNeed = (id, q, due, peg) => { if (q > 1e-9) (need[id] = need[id] || []).push({ q, due, peg }); };
   const addMat = (m, q, due, peg) => { if (q <= 1e-9) return; const x = mats[m] = mats[m] || { q: 0, due, pegs: [] }; x.q += q; x.due = Math.min(x.due, due); x.pegs.push(peg); };
-  lines.forEach(d => addNeed(d.item, d[pick] ?? d.q, atMin(d.day, d.at) - 30 * MIN, { d }));
+  /* when an order must leave its kitchen: thirty minutes before service, or, in a tower, before its lift run */
+  lines.forEach(d => addNeed(d.item, d[pick] ?? d.q, shipDue(d), { d }));
   const cal = rid => cals[rid] = cals[rid] || busyOf(rid, o.day || 0);
   for (const id of ORDER) {
     const reqs = need[id]; if (!reqs) continue;
     const r = R(id);
-    if (r.mto) {                                                  // made to order: its components must be ready at service
-      reqs.forEach(q => (r.lines || []).forEach(l => { const v = q.q * l.q / r.out; l.r ? addNeed(l.r, v, q.due - 15 * MIN, q.peg) : addMat(l.m, v, q.due, q.peg); }));
+    /* add-ons are made ahead at the rate guests choose them, and are ready with the dish */
+    if (r.adds) reqs.forEach(q => r.adds.forEach(a => addNeed(a.r, q.q * a.q * a.rate / 100, q.due - 15 * MIN, q.peg)));
+    if (r.mto) {                                                  // made to order: its components must be ready at service, or at the lift that takes them there
+      reqs.forEach(q => { const due = q.peg && q.peg.d ? miseDue(q.peg.d, q.due) : q.due - 15 * MIN;
+        (r.lines || []).forEach(l => { const v = q.q * l.q / r.out; l.r ? addNeed(l.r, v, due, q.peg) : addMat(l.m, v, due, q.peg); }); });
       continue;
     }
     /* one work order per day the work would start: tomorrow morning's chicken is not tonight's */
@@ -1459,7 +1750,10 @@ function plan(lines, o = {}) {
       const batches = [];
       for (let i = sizes.length - 1; i >= 0; i--) {              // the last batch is placed first, as close to due as it fits
         let s = openStart(due - r.dur * MIN, r.dur, r.kitchen), u = 0;
-        if (prim) { [s, u] = fitBackward(cal(prim), s, plen * MIN); cal(prim).list.push({ u, a: s, b: s + plen * MIN }); }
+        if (prim) {                                               // a batch pushed before the kitchen opens moves to the evening before, and is fitted again
+          for (let k = 0; k < 4; k++) { [s, u] = fitBackward(cal(prim), s, plen * MIN); const s2 = openStart(s, r.dur, r.kitchen); if (s2 === s) break; s = s2; }
+          cal(prim).list.push({ u, a: s, b: s + plen * MIN });
+        }
         batches.unshift({ n: 0, q: sizes[i], start: s, unit: u, state: 'planned' });
       }
       batches.sort((a, b) => a.start - b.start).forEach((b, i) => b.n = i + 1);
@@ -1530,14 +1824,15 @@ const earliestFit = (item, q, times) => times.find(m => atMin(0, m) > now() && [
 function whatIf(item, q, atM) {
   const cals = {};
   Object.keys(RESOURCES).forEach(k => { const c = busyOf(k, 0); S.wos.forEach(w => w.batches.forEach(b => { const r = R(w.rid), p = primaryOf(r); if (p === k && b.state !== 'done') c.list.push({ u: b.unit || 0, a: b.start, b: b.start + r.res[p] * MIN }); })); cals[k] = c; });
-  const p = plan([{ day: 0, item, q, at: atM, basis: 'COMMITTED' }], { net: false, cals });
+  const lift = liftFit(item, q, atM);
+  const p = plan([{ day: 0, item, q, at: atM, basis: 'COMMITTED', ...(lift && !lift.bad ? { shipAt: lift.depart - 10 * MIN } : {}) }], { net: false, cals });
   const add = {};
   p.wos.forEach(w => { const r = R(w.rid); Object.entries(r.res || {}).forEach(([k, m]) => add[k] = (add[k] || 0) + m * w.batches.length); });
   const rows = Object.entries(add).map(([k, m]) => capacity(k, m)).sort((a, b) => a.head / Math.max(1, a.available) - b.head / Math.max(1, b.available));
   const late = p.wos.filter(w => w.start < now()).sort((a, b) => a.start - b.start);
   const worst = rows[0];
-  const verdict = late.length ? 'late' : !worst || worst.head >= 0 ? 'fits' : worst.reserve - worst.extra >= 0 ? 'floor' : 'no';
-  return { p, rows, worst, late, verdict };
+  const verdict = late.length ? 'late' : lift && lift.bad ? 'lift' : !worst || worst.head >= 0 ? 'fits' : worst.reserve - worst.extra >= 0 ? 'floor' : 'no';
+  return { p, rows, worst, late, verdict, lift };
 }
 
 /* ---------- ordering: the resolution sequence ----------
@@ -1720,13 +2015,16 @@ function register() {
       id: 'qual:' + l.id, cls: 'waste', by: l.qualBy, who: ['cook', 'sous', 'exec'],
       title: `Use ${lc(lotName(l))} first`, why: `${fmtQty(l.q, lotUnit(l), l.m || l.r)}. Best quality ends ${when(l.qualBy)}; safe until ${when(l.safeBy)}.`, tag: 'OBSERVED', act: ['lotOpen', 'Open the lot', l.id] }));
     /* waste: trays out too long */
-    const late = S.ird.trays.filter(x => x.state === 'out' && t - x.out > TRAY_LIMIT * MIN);
+    const late = S.ird ? S.ird.trays.filter(x => x.state === 'out' && t - x.out > TRAY_LIMIT * MIN) : [];
     if (late.length) add({ id: 'trays:' + late.map(x => x.id).join(','), cls: 'waste', by: t, who: ['sous', 'exec', 'cook'],
       title: `Collect ${plural(late.length, 'tray')}`, why: `Out more than ${TRAY_LIMIT} minutes, on floors ${[...new Set(late.map(x => x.floor))].sort((a, b) => a - b).join(', ')}. ${S.ird.trays.filter(x => x.state === 'clean').length} of ${S.ird.trays.length} are clean.`, tag: 'OBSERVED', act: ['irdOpen', 'See the trays', ''] });
     /* waste: a batch that yielded short */
     S.wos.forEach(w => w.batches.filter(b => b.state === 'done' && b.yieldQ != null && b.yieldQ < b.q * 0.95).forEach(b => add({
       id: 'yield:' + w.id + ':' + b.n, cls: 'waste', by: b.doneAt, who: ['sous', 'exec', 'director'],
       title: `${R(w.rid).n} yielded short`, why: `Batch ${b.n}: ${fmtQ(b.yieldQ, R(w.rid).u)} of ${fmtQ(b.q, R(w.rid).u)} planned. The recipe’s yield may need a new test.`, tag: 'OBSERVED', act: ['woOpen', 'Open the work order', w.id] })));
+    /* the vertical flow and tomorrow's pars, where the site has them */
+    if (FLOW) flowRegister(add, t);
+    parRegister(add, t);
     /* the record: a recipe version waiting for approval */
     Object.entries(VERSIONS).forEach(([id, vs]) => vs.filter(v => S.recipeState[id + ':' + v[0]] === 'draft' || (!S.recipeState[id + ':' + v[0]] && v[2] === 'draft')).forEach(v => add({
       id: 'ver:' + id + ':' + v[0], cls: 'record', by: Infinity, who: ['director', 'exec'],
@@ -1827,6 +2125,265 @@ function wasteLot(l, q, reason, by, at) {
   const value = take * (l.m ? (l.prod ? PRODUCT[l.prod].price : effCost(bestProduct(l.m))) : costOf(l.r));
   S.waste.push({ lot: l.id, id: l.m || l.r, q: take, u: lotUnit(l), reason, at, by, value });
   put('waste.recorded', { at, actor: actorOf(by), place: l.place, thing: l.id, payload: { qty: r2(take), unit: lotUnit(l), reason, value: r2(value) } });
+}
+
+/* ==========================================================================
+   OUI CHEF: the vertical flow. In a tower, food reaches a floor only by lift. Finished food rides the clean
+   lift up; wares, waste and empties ride the returns lift down; the two never share a car. Each phase of the day
+   sets how many carts may ride a run up: bulk at dawn, targeted before lunch, one-cart micro-runs in the peak,
+   nothing up at night. Lunch is built before demand: it lands by the build time, not by service.
+   Runs are planned backward from the moment each order must be on its floor, on the one lift they all share,
+   and the planner then schedules each kitchen's work backward from its run.
+   ========================================================================== */
+const LOAD = 4, STOP = 3, MAX_CARTS = 4;                              // minutes to load a run; to unload at a stop; carts a car holds
+const ride = (a, b) => Math.round(2 + Math.abs(a - b) * 0.25);       // minutes between two floors
+const floorWord = f => f < 0 ? 'the lower level' : f === 0 ? 'the lobby' : `floor ${f}`;
+const phaseAt = m => FLOW ? FLOW.phases.find(p => m >= p.from && m < p.to) || null : null;
+const dockKitchen = () => Object.keys(KITCHENS).sort((a, b) => KITCHENS[a].floor - KITCHENS[b].floor)[0];
+
+/* the orders of a day, grouped into what one trip carries: one outlet, one service time, one kitchen it leaves from */
+function liftGroups(day) {
+  const out = {};
+  S.demand.filter(d => d.day === day).forEach(d => {
+    const r = R(d.item), o = OUTLETS[d.outlet];
+    if (r.mto && KITCHENS[r.kitchen].floor === o.floor) {
+      /* cooked to order on the floor it is served on: its components go up as one mise en place run from the dock,
+         collecting on the hot floor on the way */
+      const from = dockKitchen(), to = KITCHENS[r.kitchen].floor;
+      if (KITCHENS[from].floor === to) return;
+      const k = `${day}:${d.outlet}:${d.at}:mise`;
+      const g = out[k] = out[k] || { key: k, day, outlet: d.outlet, at: d.at, mise: true, from, fromFloor: KITCHENS[from].floor, to, stops: 2, ds: [], lines: [], portions: 0, kg: 0 };
+      g.ds.push(d.id); g.lines.push([d.item, d.q]); g.portions += d.q;
+      g.kg += sum(r.lines || [], l => { const v = d.q * l.q / r.out, u = lineUnit(l); return u === 'kg' || u === 'L' ? v : v * 0.2; });
+      return;
+    }
+    const from = r.kitchen, ff = KITCHENS[from].floor;
+    if (ff === o.floor) return;                                      // made on the floor it is served on
+    const k = `${day}:${d.outlet}:${d.at}:${from}`;
+    const g = out[k] = out[k] || { key: k, day, outlet: d.outlet, at: d.at, mise: false, from, fromFloor: ff, to: o.floor, stops: o.stops || 1, ds: [], lines: [], portions: 0, kg: 0 };
+    g.ds.push(d.id); g.lines.push([d.item, d.q]); g.portions += d.q;
+  });
+  return Object.values(out);
+}
+/* split a group's lines into runs of at most a car's carts, filling carts in order */
+function chunks(g) {
+  const per = FLOW.cart.portions;
+  if (g.mise) return [{ ...g, carts: Math.max(1, Math.ceil(g.kg / FLOW.cart.kg - 1e-9)), part: 1, parts: 1 }];
+  const carts = Math.max(1, Math.ceil(g.portions / per - 1e-9)), n = Math.ceil(carts / MAX_CARTS), out = [];
+  const left = g.lines.map(([i, q]) => [i, q]);
+  for (let c = 0; c < n; c++) {
+    const lines = [];
+    let room = Math.min(MAX_CARTS, carts - c * MAX_CARTS) * per;
+    left.forEach(x => { if (room <= 0 || x[1] <= 0) return; const t = Math.min(x[1], room); lines.push([x[0], t]); x[1] -= t; room -= t; });
+    const portions = sum(lines, x => x[1]);
+    out.push({ ...g, lines, portions, carts: Math.max(1, Math.ceil(portions / per - 1e-9)), part: c + 1, parts: n });
+  }
+  return out;
+}
+/* the latest departure no later than lands-by allows, in a phase that lets that many carts ride, on a free lift */
+function fitLift(cal, landBy, c) {
+  const up = ride(c.fromFloor, c.to), off = LOAD + up + STOP * c.stops, back = ride(c.to, c.fromFloor);
+  let s = landBy - off * MIN;
+  for (let g = 0; g < 200; g++) {
+    const p = phaseAt(minOf(s));
+    if (!p) return { depart: s, land: s + off * MIN, off, bad: true };
+    if (p.carts < c.carts) { s = atMin(dayOf(s), p.from) - MIN; continue; }
+    const occ = Math.max(off + back, p.gap || 0) * MIN;
+    const clash = cal.filter(x => x.a < s + occ && x.b > s);
+    if (clash.length) { s = Math.min(...clash.map(x => x.a)) - occ; continue; }
+    cal.push({ a: s, b: s + occ });
+    return { depart: s, land: s + off * MIN, off, phase: p.id };
+  }
+  return { depart: s, land: s + off * MIN, off, bad: true };
+}
+/* every run of a day on lift A. Lunch is built before demand: what is served between the build time and the end
+   of the peak lands by the build time. Mise en place lands an hour before service. */
+function liftPlan(day) {
+  if (!FLOW) return [];
+  return memo('lift:' + day, () => {
+    const peak = FLOW.phases.find(p => p.id === 'peak'), cal = [], runs = [];
+    liftGroups(day).forEach(g => chunks(g).forEach(c => {
+      let landBy = atMin(day, c.at) - (c.mise ? FLOW.mise : FLOW.stage) * MIN;
+      if (c.at >= FLOW.buildBy && peak && c.at < peak.to) landBy = Math.min(landBy, atMin(day, FLOW.buildBy));
+      runs.push({ ...c, landBy, id: c.key + ':' + c.part });
+    }));
+    runs.sort((a, b) => b.landBy - a.landBy || (a.id < b.id ? -1 : 1)).forEach(r => Object.assign(r, fitLift(cal, r.landBy, r)));
+    runs.sort((a, b) => a.depart - b.depart).cal = cal;
+    return runs;
+  });
+}
+/* when an order must leave its kitchen, and when a dish cooked upstairs needs its components at the dock */
+function shipDue(d) {
+  if (d.shipAt) return d.shipAt;
+  const plain = atMin(d.day, d.at) - 30 * MIN;
+  if (!FLOW || !d.id) return plain;
+  const rs = liftPlan(d.day).filter(r => !r.mise && r.ds.includes(d.id));
+  return rs.length ? Math.min(...rs.map(r => r.depart)) - 10 * MIN : plain;
+}
+function miseDue(d, due) {
+  if (!FLOW || !d.id) return due - 15 * MIN;
+  const rs = liftPlan(d.day).filter(r => r.mise && r.ds.includes(d.id));
+  return rs.length ? Math.min(...rs.map(r => r.depart)) - 10 * MIN : due - 15 * MIN;
+}
+
+/* ---------- live: what has gone, what is ready, and when each run will really land ---------- */
+const runTr = run => S.transfers.find(x => x.run === run.id);
+const runById = id => liftPlan(+String(id).split(':')[0]).find(r => r.id === id);
+/* when a work order will be done if the kitchen starts each batch when it can: not before its plan, not before now,
+   not before the components it is waiting on */
+function projDone(w, depth = 0) {
+  const r = R(w.rid), t = now();
+  if (w.batches.every(b => b.state === 'done' || b.state === 'failed')) return Math.max(...w.batches.map(b => b.doneAt || 0));
+  const ids = new Set(w.pegs.map(p => p.id));
+  const deps = depth > 6 ? [] : S.wos.filter(x => x !== w && (r.lines || []).some(l => l.r === x.rid) && x.pegs.some(p => ids.has(p.id)) && woState(x) !== 'done');
+  const comp = Math.max(0, ...deps.map(x => projDone(x, depth + 1)));
+  return Math.max(...w.batches.map(b => b.state === 'done' || b.state === 'failed' ? (b.doneAt || 0) : b.state === 'started' ? b.startedAt + r.dur * MIN : Math.max(b.start, comp, t) + r.dur * MIN));
+}
+/* the work a run waits on: the items it carries, or for mise en place, the components of what is cooked upstairs */
+function runWos(run) {
+  const ids = new Set(run.ds), items = new Set(run.lines.map(x => x[0]));
+  return S.wos.filter(w => w.pegs.some(p => ids.has(p.id)) && (run.mise ? !items.has(w.rid) : items.has(w.rid)));
+}
+function runReady(run) { const ws = runWos(run); return ws.length ? Math.max(...ws.map(w => projDone(w))) : 0; }
+/* a run can be sent once what it carries is made, within the hour before it leaves, while the lift carries food up */
+function canSend(run) {
+  const t = now(), p = phaseAt(minOf(t));
+  return can('batch') && run.day === 0 && !runTr(run) && !run.bad && runReady(run) <= t && run.depart - t <= 60 * MIN && !!p && p.carts > 0;
+}
+/* an event added on the day: the run it would need on lift A, fitted around the runs already planned */
+function liftFit(item, q, atM) {
+  if (!FLOW) return null;
+  const o = OUTLETS.conf ? 'conf' : SERVED_AT[item][0], O = OUTLETS[o], r = R(item), ff = KITCHENS[r.kitchen].floor;
+  if (ff === O.floor) return null;
+  const peak = FLOW.phases.find(p => p.id === 'peak');
+  let landBy = atMin(0, atM) - FLOW.stage * MIN;
+  if (atM >= FLOW.buildBy && peak && atM < peak.to && atMin(0, FLOW.buildBy) > now() + 30 * MIN) landBy = Math.min(landBy, atMin(0, FLOW.buildBy));
+  const cal = (liftPlan(0).cal || []).slice();
+  const g = { key: 'new', day: 0, outlet: o, at: atM, mise: false, from: r.kitchen, fromFloor: ff, to: O.floor, stops: O.stops || 1, ds: [], lines: [[item, q]], portions: q, kg: 0 };
+  const runs = chunks(g).map(c => ({ ...c, landBy, ...fitLift(cal, landBy, c) }));
+  return { runs, landBy, outlet: o, bad: runs.some(x => x.bad || x.depart < now()), depart: Math.min(...runs.map(x => x.depart)), carts: sum(runs, x => x.carts) };
+}
+function runProj(run) {
+  const tr = runTr(run), t = now();
+  if (tr) return { sent: true, received: tr.received || null, depart: tr.at, land: tr.received || tr.at + run.off * MIN, late: false, ready: tr.at };
+  const ready = runReady(run);
+  let depart = Math.max(run.depart, ready + 10 * MIN);
+  if (run.depart < t) depart = Math.max(depart, t);
+  const p = phaseAt(minOf(depart)), micro = !!p && p.carts < run.carts;
+  const land = depart + run.off * MIN + (micro ? (run.carts - 1) * (p.gap || 20) * MIN : 0);
+  return { sent: false, depart, land, ready, micro, late: land > run.landBy + 2 * MIN, slipped: depart > run.depart + MIN };
+}
+const runState = run => { const p = runProj(run); return p.sent ? (p.received ? ['Received ' + fmtTime(p.received), 'sage'] : ['Sent ' + fmtTime(p.depart), 'signal']) : p.late ? ['Lands late', 'coral'] : run.depart < now() ? ['Not sent', 'amber'] : ['Planned', '']; };
+const runWhat = run => (run.mise ? 'components for ' : '') + run.lines.map(([i, q]) => `${q} × ${lc(R(i).n)}`).join(', ');
+const runTo = run => run.mise ? `${KITCHENS[R(run.lines[0][0]).kitchen].n}, for ${OUTLETS[run.outlet].n}` : OUTLETS[run.outlet].n;
+
+/* of every 100 portions that ride the lift today, how many are at their floor by the build time: planned, and as it now looks */
+function buildShare() {
+  return memo('build', () => {
+    const runs = liftPlan(0).filter(r => !r.mise), tot = sum(runs, r => r.portions), by = atMin(0, FLOW.buildBy);
+    if (!tot) return null;
+    const share = f => Math.round(sum(runs.filter(f), r => r.portions) / tot * 100);
+    const late = runs.filter(r => { const p = runProj(r); return !p.sent && p.land > by && r.land <= by; });
+    return { tot, planned: share(r => r.land <= by), proj: share(r => runProj(r).land <= by), landed: share(r => { const p = runProj(r); return p.sent && p.received && p.received <= by; }), late, by };
+  });
+}
+/* lift B: returns from each outlet once its service is over, and the dock's runs for waste and empties */
+function returnsPlan() {
+  const by = {};
+  S.demand.filter(d => d.day === 0).forEach(d => { const o = d.outlet; by[o] = Math.max(by[o] || 0, d.at); });
+  const q15 = m => Math.ceil(m / 15) * 15;
+  const rs = Object.entries(by).map(([o, at]) => ({ what: `Returns from ${OUTLETS[o].n}`, from: OUTLETS[o].floor, at: atMin(0, q15(at + (at < 10 * 60 + 30 ? 120 : 150))) }));
+  rs.push({ what: 'Waste and empties to the dock', from: null, at: atMin(0, 15 * 60 + 30) }, { what: 'Night reset: everything still out comes down', from: null, at: atMin(0, 21 * 60 + 15) });
+  return rs.sort((a, b) => a.at - b.at);
+}
+
+/* the register's part: a run to send, a run that will land late, a build target that slips */
+function flowRegister(add, t) {
+  liftPlan(0).forEach(run => {
+    const p = runProj(run);
+    if (p.sent) return;
+    if (p.late) add({ id: 'runlate:' + run.id, cls: 'promise', by: run.landBy, who: ['sous', 'exec'],
+      title: `${cap(run.mise ? 'mise en place' : run.lines.length === 1 ? lc(R(run.lines[0][0]).n) : 'lunch')} for ${OUTLETS[run.outlet].n} will miss the ${fmtTime(run.depart)} lift`,
+      why: `${p.ready ? `Ready about ${fmtTime(p.ready)} on ${floorWord(run.fromFloor)}. ` : ''}${p.micro ? `Inside the peak only one cart rides at a time, so ${run.carts} carts land by ${fmtTime(p.land)}.` : `It lands about ${fmtTime(p.land)}, ${Math.round((p.land - run.landBy) / MIN)} minutes after it is needed.`} Start what it waits on, or move it to an earlier lift.`,
+      tag: 'CALCULATED', act: ['runOpen', 'Open the run', run.id] });
+    else if (run.depart - t <= 35 * MIN) add({ id: 'run:' + run.id, cls: 'promise', by: run.depart, who: ['cook', 'sous', 'exec'],
+      title: `${run.depart < t ? 'Late to leave' : 'Send'}: the ${fmtTime(run.depart)} lift to ${runTo(run)}`,
+      why: `${plural(run.carts, 'cart')} from ${floorWord(run.fromFloor)} to ${floorWord(run.to)}: ${runWhat(run)}. Needed there by ${fmtTime(run.landBy)}.`,
+      tag: 'CALCULATED', act: ['runOpen', 'Open the run', run.id] });
+  });
+  const b = buildShare();
+  if (b && t < b.by && b.proj < FLOW.buildShare) add({ id: 'build:' + b.proj, cls: 'promise', by: b.by, who: ['sous', 'exec'],
+    title: `The build slips: ${b.proj} of every 100 portions at their floor by ${fmtTime(b.by)}`,
+    why: `The target is ${FLOW.buildShare}. ${b.late.length ? `Late: ${b.late.map(r => `${lc(runWhat(r))} for ${OUTLETS[r.outlet].n}`).join('; ')}.` : ''}`,
+    tag: 'CALCULATED', act: ['flowOpen', 'See the flow', ''] });
+}
+
+/* ==========================================================================
+   OUI CHEF: pars for tomorrow. What each counter should start with, from the last eight same weekdays (the
+   recent ones weigh more), moved by tomorrow's driver (rooms occupied, desks booked), then raised by the house
+   buffer and by the outlet's own, compounded: ten and then five is 1.10 × 1.05, not fifteen. The pars feed
+   tomorrow's plan, and through it tomorrow's orders. A person sends a changed par to the plan.
+   ========================================================================== */
+const PAR = SITE.PAR;
+const WEEKS = 8;
+const wAvg = h => sum(h.map((x, i) => x * (i + 1)), x => x) / (h.length * (h.length + 1) / 2);
+const mean = h => sum(h, x => x) / h.length;
+const driverF = () => PAR.driver.now / PAR.driver.avg;
+const bufAll = () => S.buffer.all;
+const bufOf = o => S.buffer.local[o] ?? 0;
+const PAR_RISK = { stockout: ['Stockout risk', 'coral'], high: ['High demand', 'amber'], low: ['Low demand', 'signal'], normal: ['Normal', ''] };
+function parOf([outlet, item, at, hist, soldOut]) {
+  const m = mean(hist), w = wAvg(hist), f = driverF(), fc = Math.round(w * f), U = bufAll(), L = bufOf(outlet);
+  const par = Math.ceil(fc * (1 + U / 100) * (1 + L / 100) - 1e-9);
+  const risk = soldOut >= 2 ? 'stockout' : fc >= m * 1.1 ? 'high' : fc <= m * 0.92 ? 'low' : 'normal';
+  const d = S.demand.find(x => x.day === 1 && x.par && x.outlet === outlet && x.item === item);
+  return { key: outlet + ':' + item, outlet, item, at, hist, soldOut, m, w, f, fc, U, L, par, risk, planned: d ? d.q : null, d };
+}
+const pars = () => memo('pars', () => PAR.lines.map(parOf));
+const parsChanged = () => pars().filter(p => p.planned != null && p.planned !== p.par);
+/* a par as a line of tomorrow's demand */
+const parLine = p => ({ day: 1, outlet: p.outlet, item: p.item, q: p.par, lo: Math.min(p.fc, p.par), hi: p.par, at: p.at, basis: 'FORECAST', par: true,
+  origin: `Par: ${p.fc} forecast from the last ${WEEKS} ${fmtWeekday(atMin(1, 0))}s and ${lc(PAR.driver.n)}, with the house buffer of ${p.U}${p.L ? ` and the outlet’s ${p.L}` : ''}.` });
+function fmtWeekday(ms) { return new Date(ms).toLocaleDateString('en-US', { weekday: 'long' }); }
+
+/* send the pars to tomorrow's plan: the par lines take the new numbers, tomorrow's work that has not started is
+   planned again on what today leaves free, and the orders follow on their own. Work already started is kept. */
+function replanTomorrow(by) {
+  const ch = parsChanged();
+  ch.forEach(p => { Object.assign(p.d, { q: p.par, lo: Math.min(p.fc, p.par), hi: p.par, origin: parLine(p).origin });
+    emit('par.set', { actor: actorOf(by), place: OUTLETS[p.outlet].place, payload: { item: p.item, from: p.planned, to: p.par, forecast: p.fc, buffer_all: p.U, buffer_local: p.L } }); });
+  S.rev = (S.rev || 0) + 1;                                          // tomorrow's runs are fitted again on the new numbers
+  const drop = S.wos.filter(w => w.day === 1 && w.batches.every(b => b.state === 'planned'));
+  S.wos = S.wos.filter(w => !drop.includes(w));
+  drop.forEach(w => emit('workorder.cancelled', { actor: actorOf(by), place: KITCHENS[w.kitchen].place, thing: w.id, payload: { recipe: w.rid, reason: 'replanned from pars' } }));
+  /* what is already booked on each resource, what today's open work will still draw, and what kept work will make */
+  const cals = {};
+  Object.keys(RESOURCES).forEach(k => { const c = busyOf(k, 0); S.wos.forEach(w => w.batches.forEach(b => { const r = R(w.rid), p = primaryOf(r); if (p === k && b.state !== 'done') c.list.push({ u: b.unit || 0, a: b.start, b: b.start + r.res[p] * MIN }); })); cals[k] = c; });
+  const used = {};
+  S.wos.forEach(w => { const r = R(w.rid);
+    w.batches.filter(b => b.state === 'planned' || b.state === 'released').forEach(b => (r.lines || []).filter(l => l.r).forEach(l => used[l.r] = (used[l.r] || 0) + l.q * b.q / r.out));
+    if (w.day === 1 && r.kind === 'prep') used[w.rid] = (used[w.rid] || 0) - w.q; });
+  const keptItems = {};
+  S.wos.filter(w => w.day === 1 && R(w.rid).kind === 'item').forEach(w => w.pegs.forEach(p => keptItems[p.id] = (keptItems[p.id] || 0) + w.q));
+  const lines = S.demand.filter(d => d.day === 1).map(d => ({ ...d, q: Math.max(0, d.q - (keptItems[d.id] || 0)) })).filter(d => d.q > 0);
+  const p1 = plan(lines, { day: 0, cals, used });
+  p1.wos.sort((a, b) => a.start - b.start).forEach(w => {
+    w.id = nextId('wo', 'WO-'); w.day = 1; w.state = 'planned'; w.kitchen = R(w.rid).kitchen;
+    w.pegs = w.pegs.map(p => S.demand.find(d => d.id === p.id) || p);
+    S.wos.push(w);
+    emit('workorder.planned', { place: KITCHENS[w.kitchen].place, thing: w.id, payload: { recipe: w.rid, version: R(w.rid).v, qty: r2(w.q), unit: R(w.rid).u, batches: w.batches.length, due: isoAt(w.due) } });
+  });
+  return { changed: ch.length, dropped: drop.length, added: p1.wos.length };
+}
+
+/* the register's part: pars that no longer match tomorrow's plan */
+function parRegister(add, t) {
+  const ch = parsChanged();
+  if (!ch.length) return;
+  add({ id: 'pars:' + ch.map(p => p.key + '=' + p.par).join(','), cls: 'waste', by: atMin(0, 14 * 60), who: ['sous', 'exec'],
+    title: `Send ${plural(ch.length, 'changed par')} to tomorrow’s plan`,
+    why: `${ch.slice(0, 3).map(p => `${lc(R(p.item).n)} at ${OUTLETS[p.outlet].n}, ${p.planned} to ${p.par}`).join('; ')}${ch.length > 3 ? ` and ${plural(ch.length - 3, 'more')}` : ''}. The board and the orders still carry the old numbers.`,
+    tag: 'FORECAST', act: ['parsGo', 'See the pars', ''] });
 }
 
 /* ==========================================================================
@@ -2223,9 +2780,9 @@ function irdView() {
 TABS.make = () => {
   const t = now(), v = ui.makeView, open = S.wos.filter(w => woState(w) !== 'done' && dayOf(nextBatch(w).start) <= 0).length;
   return page(`<div class="scroll" data-scroll="main">
-    ${head(`${KITCHENS.main.n} · ${KITCHENS.pastry.n} · ${KITCHENS.comm.n}`, 'Make', { sub: `<span class="asof">${plural(open, 'work order')} open today</span>` })}
-    ${tabsRow('makeView', v, [['board', 'Board'], ['cap', 'Capacity'], ['net', 'Network'], ['ird', 'In-room']])}
-    ${v === 'cap' ? capView() : v === 'net' ? networkView() : v === 'ird' ? irdView() : board()}
+    ${head(FLOW ? `${VENUE.name} · ${plural(Object.keys(KITCHENS).length, 'kitchen')} · ${plural(Object.keys(OUTLETS).length, 'outlet')}` : Object.values(KITCHENS).map(K => K.n).join(' · '), 'Make', { sub: `<span class="asof">${plural(open, 'work order')} open today</span>` })}
+    ${tabsRow('makeView', v, SITE.makeTabs)}
+    ${v === 'cap' ? capView() : v === 'net' ? networkView() : v === 'ird' && S.ird ? irdView() : v === 'flow' && FLOW ? flowView() : v === 'pars' ? parsView() : board()}
   </div>`);
 };
 
@@ -2299,16 +2856,18 @@ const WHATIF_ITEMS = ['bowlconf', 'bowlplant', 'wrap', 'salad', 'granolacup'];
 const WHATIF_AT = [11 * 60 + 30, 12 * 60 + 30, 14 * 60, 17 * 60, 19 * 60];
 SHEETS.whatif = () => {
   const s = ui.sheet, x = whatIf(s.item, s.q, s.at), past = atMin(0, s.at) <= now();
-  const alt = past || x.verdict === 'no' || x.verdict === 'late' ? earliestFit(s.item, s.q, WHATIF_AT) : null;
-  const words = { fits: ['It fits.', 'sage', 'Every resource it needs keeps its floor.'], floor: ['It fits, inside the floor.', 'amber', 'It uses the reserve floor. A sous chef or the executive chef decides.'], no: ['It does not fit.', 'coral', 'At least one resource runs out of minutes today.'], late: ['Too late to make in time.', 'coral', 'Its first batch would have to start before now.'] }[past ? 'late' : x.verdict];
+  const bad = past || ['no', 'late', 'lift'].includes(x.verdict), alt = bad ? earliestFit(s.item, s.q, WHATIF_AT) : null, L = x.lift;
+  const words = { fits: ['It fits.', 'sage', `Every resource it needs keeps its floor${L ? ', and lift A has a run for it' : ''}.`], floor: ['It fits, inside the floor.', 'amber', 'It uses the reserve floor. A sous chef or the executive chef decides.'], no: ['It does not fit.', 'coral', 'At least one resource runs out of minutes today.'], late: ['Too late to make in time.', 'coral', 'Its first batch would have to start before now.'],
+    lift: ['The lift cannot take it.', 'coral', `No run on lift A gets ${L ? plural(L.carts, 'cart') : 'it'} to ${L ? floorWord(OUTLETS[L.outlet].floor) : 'its floor'} in time: in the peak only one cart rides at a time, and the earlier runs are taken.`] }[past ? 'late' : x.verdict];
   return sheetHead('What if we add an event', 'Planned on the board as it stands, without netting stock: what is on hand is already promised.', 'Capacity') + `<div class="sh-b" data-scroll="swi">
     <div class="sec-l"><span class="eyebrow">Item</span></div><div class="chips">${WHATIF_ITEMS.map(id => `<button class="chip" data-a="wiSet" data-k="item" data-v="${id}" aria-pressed="${s.item === id}">${esc(R(id).n)}</button>`).join('')}</div>
     <div class="setrow"><div><b>Portions</b><span>${esc(R(s.item).n)}</span></div>${stepper('wiQ', 'q', s.q, { step: 10 })}</div>
     <div class="sec-l"><span class="eyebrow">Served at</span></div><div class="chips">${WHATIF_AT.map(m => `<button class="chip" data-a="wiSet" data-k="at" data-v="${m}" aria-pressed="${s.at === m}">${fmtTime(atMin(0, m))}</button>`).join('')}</div>
-    <div class="callout ${words[1] === 'sage' ? 'quiet' : words[1] === 'amber' ? 'amber' : ''}" style="margin-top:21px"><b>${words[0]}</b> ${words[2]}${alt != null ? ` The earliest it fits today is ${fmtTime(atMin(0, alt))}.` : past || x.verdict === 'no' || x.verdict === 'late' ? ' Nothing later today fits either.' : ''}</div>
+    <div class="callout ${words[1] === 'sage' ? 'quiet' : words[1] === 'amber' ? 'amber' : ''}" style="margin-top:21px"><b>${words[0]}</b> ${words[2]}${alt != null ? ` The earliest it fits today is ${fmtTime(atMin(0, alt))}.` : bad ? ' Nothing later today fits either.' : ''}</div>
+    ${L && !L.bad && !past ? `<div class="row"><div class="row-main"><span class="b"><span class="name">${FLOW.lifts.A.n}</span><span class="meta">${L.runs.map(r => `Leaves ${fmtTime(r.depart)} with ${plural(r.carts, 'cart')}, lands ${fmtTime(r.land)}`).join('; ')} · needed on ${floorWord(OUTLETS[L.outlet].floor)} by ${fmtTime(L.landBy)}</span></span></div></div>` : ''}
     ${x.rows.map(c => `<div class="row"><div class="row-main"><span class="b"><span class="name">${esc(c.n)}</span><span class="meta">Needs ${Math.round(c.extra)} min · ${c.head >= 0 ? `${Math.round(c.head)} left above the floor` : c.reserve - c.extra >= 0 ? `${Math.round(c.floor + c.head)} of the floor’s ${Math.round(c.floor)} left` : `${Math.round(c.extra - c.reserve)} min short`}</span></span></div></div>`).join('')}
     ${x.p.wos.length ? `<div class="sec-l" style="margin-top:21px"><span class="eyebrow">It would add</span></div>${x.p.wos.map(w => `<div class="ln"><span class="lq">${fmtTime(w.start)}</span><span class="lnn">${esc(R(w.rid).n)}<small>${qtyOf(w.rid, w.q)}${w.batches.length > 1 ? ' in ' + w.batches.length + ' batches' : ''}</small></span></div>`).join('')}` : ''}
-  </div><div class="sh-f">${can('reserve') && !past && x.verdict !== 'no' && x.verdict !== 'late' ? `<button class="btn primary grow" data-a="reserve">Reserve it</button>` : `<p class="small grow">${!can('reserve') ? 'A sous chef or the executive chef reserves capacity.' : 'Change the event to find a fit.'}</p>`}</div>`;
+  </div><div class="sh-f">${can('reserve') && !bad ? `<button class="btn primary grow" data-a="reserve">Reserve it</button>` : `<p class="small grow">${!can('reserve') ? 'A sous chef or the executive chef reserves capacity.' : 'Change the event to find a fit.'}</p>`}</div>`;
 };
 
 SHEETS.tr = () => {
@@ -2364,7 +2923,7 @@ function mapTree(id, mult, depth) {
   return (r.lines || []).map(l => {
     const q = l.q * mult, sub = l.r ? R(l.r) : null, swapped = r.swap && Object.values(r.swap).some(x => x.r === l.r);
     const brings = l.m ? MATERIALS[l.m].al : allergenList(l.r);
-    return `<div class="node" style="--d:${depth}"><button class="nd" data-a="${l.m ? 'matOpen' : 'recipeOpen'}" data-id="${lineId(l)}"><span class="lq">${fmtQty(q, lineUnit(l), lineId(l))}</span>
+    return `<div class="node" style="--d:${depth}"><button class="nd" data-a="${l.m ? 'matOpen' : 'recipeOpen'}" data-id="${lineId(l)}"><span class="lq">${l.scale === 'chef' && /^0 /.test(fmtQty(q, lineUnit(l), lineId(l))) ? 'To taste' : fmtQty(q, lineUnit(l), lineId(l))}</span>
       <span class="lnn">${esc(lineName(l))}<small>${l.m ? matCost(l.m) : `${KIND[sub.kind]} · version ${sub.v}`}${l.scale === 'chef' ? ' · set by the chef per batch' : ''}</small></span>
       ${swapped ? pill('Swapped in', 'signal') : ''}${brings.map(a => pill(a, 'coral')).join('')}</button></div>${sub && depth < 3 ? mapTree(l.r, q / sub.out, depth + 1) : ''}`;
   }).join('');
@@ -2377,8 +2936,12 @@ SCREENS.recipe = () => {
   if (v === 'map') body = `${r.master ? `<div class="callout quiet" style="margin-top:21px"><b>A variant of ${esc(R(r.master).n)}.</b> ${esc(r.changes)}. Everything else follows the master, so a change there reaches this.</div>` : ''}
     <div class="sec-l" style="margin-top:21px"><span class="eyebrow">${r.kind === 'item' ? 'One portion' : 'One batch, ' + qtyOf(id, r.out)}</span><span class="small">tap a line to follow it</span></div>
     <div class="tree">${mapTree(id, 1, 0)}</div>
+    ${r.adds ? `<div class="sec-l" style="margin-top:34px"><span class="eyebrow">Add-ons a guest can choose</span><span class="small">of every 100 sold, the last ${WEEKS} weeks</span></div>
+      ${addAllergens(r).map(({ a, al: xs }) => `<div class="row"><button class="row-main" data-a="recipeOpen" data-id="${a.r}"><span class="t">${a.rate}<small>OF 100</small></span><span class="b"><span class="name">${esc(a.n)} <span class="qty">${fmtQty(a.q, R(a.r).u, a.r)}</span></span>
+        <span class="meta">${esc(R(a.r).n)} · ${money(a.q * costOf(a.r))} a portion · planned into production at this rate</span><span class="flags">${tag('OBSERVED')}${xs.map(x => pill(x, 'coral')).join('')}</span></span>${I.chev}</button></div>`).join('')}` : ''}
     <div class="sec-l" style="margin-top:34px"><span class="eyebrow">Allergens, and where they come from</span></div>
     ${Object.keys(als).length ? Object.entries(als).sort().map(([a, paths]) => `<div class="rule"><b>${a}</b>${paths.map(p => p.map(esc).join(' › ')).join('<br>')}</div>`).join('') : `<div class="rule"><b>None of the fourteen</b>No line in the graph carries one. Cross-contact is managed on the line, not here.</div>`}
+    ${r.adds && addAllergens(r).some(x => x.al.length) ? `<div class="rule"><b>Only with an add-on</b>${addAllergens(r).filter(x => x.al.length).map(x => `${esc(x.a.n)}: ${x.al.join(', ')}`).join('<br>')}<br>Not the dish’s own. Asked for at the counter, and printed on the label when chosen.</div>` : ''}
     ${r.steps ? `<div class="sec-l" style="margin-top:34px"><span class="eyebrow">Method</span><span class="small">${esc(r.commit)} commits the inputs</span></div><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}`;
   else if (v === 'scale') {
     const q = ui.scaleQ ?? (r.kind === 'item' ? 120 : r.out * 2), sc = scale(id, q), step = r.kind === 'item' ? 10 : r.u === 'kg' ? r.out / 2 : r.round || 1;
@@ -2640,6 +3203,9 @@ SCREENS.os = () => {
     <div class="setrow"><div><b>The house default</b><span>For every resource without its own</span></div>${stepper('floorStep', 'all', S.floor.all, { step: 5, lock: !can('floorAll') })}</div>
     ${local.map(([k, v]) => `<div class="setrow"><div><b>${esc(RESOURCES[k].n)}</b><span>Set for this resource</span></div>${stepper('floorStep', k, v, { step: 5, lock: !can('floorLocal') })}</div>`).join('')}
     <p class="small" style="margin-top:8px">${can('floorAll') ? 'You set the house default. An executive chef sets a resource’s own.' : can('floorLocal') ? 'You set a resource’s own floor, from its capacity sheet. The culinary director sets the house default.' : 'The culinary director sets the house default; an executive chef, a resource’s own.'}</p>
+    <div class="gh"><span class="eyebrow">Sample site</span><b>${Object.keys(SITES).length} on this device</b></div>
+    <div class="setrow"><div><b>${SITE.label}</b><span>${esc(SITE.line)}</span></div>${pill('Running', 'sage')}</div>
+    <div class="list">${Object.values(SITES).filter(x => x.id !== SITE_ID).map(x => `<button data-a="siteOpen" data-v="${x.id}"><span class="lb"><b>${x.label}</b><span>${esc(x.line)}</span></span>${I.chev}</button>`).join('')}</div>
     <div class="gh"><span class="eyebrow">Record</span><b>${S.ledger.length} events</b></div>
     <div class="list"><button data-a="ledgerOpen"><span class="lb"><b>Ledger</b><span>Append-only and hash-chained. Nothing is edited.</span></span>${I.chev}</button>
       <button data-a="resetDemo"><span class="lb"><b>Restart the morning</b><span>Back to 9:10 AM with a fresh plan</span></span>${I.chev}</button></div>
@@ -2662,7 +3228,7 @@ SHEETS.you = () => {
     <p class="small">${Object.entries(MAY_WORDS).filter(([k]) => can(k)).map(([, w]) => w).join(', ')}.</p>
   </div><div class="sh-f"><button class="btn grow" data-a="settingsOpen">Your settings</button><button class="btn" data-a="signout">Sign out</button></div>`;
 };
-const MAY_WORDS = { batch: 'Start and finish batches, log temperatures, record waste', release: 'release work orders', hold: 'hold and release lots', receive: 'receive deliveries', approve: 'approve orders', place: 'send orders', recipe: 'approve recipe versions', reserve: 'reserve capacity', floorLocal: 'set a resource’s floor', floorAll: 'set the house floor' };
+const MAY_WORDS = { batch: 'Start and finish batches, log temperatures, record waste', release: 'release work orders', hold: 'hold and release lots', receive: 'receive deliveries', approve: 'approve orders', place: 'send orders', recipe: 'approve recipe versions', reserve: 'reserve capacity', floorLocal: 'set a resource’s floor', floorAll: 'set the house floor', pars: 'send pars to tomorrow’s plan', bufLocal: 'set an outlet’s par buffer', bufAll: 'set the house par buffer' };
 
 SHEETS.settings = () => {
   const row = (label, k, opts, cur) => `<div class="sec-l"><span class="eyebrow">${label}</span></div><div class="chips">${opts.map(([v, l]) => `<button class="chip" data-a="${k === 'look' ? 'look' : 'pref'}" data-k="${k}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
@@ -2690,24 +3256,168 @@ const ASK = {
   binding: { q: 'What limits us today?', a: () => Object.keys(RESOURCES).map(k => capacity(k)).filter(c => c.available > 0).sort((a, b) => a.ratio - b.ratio).slice(0, 3).map((c, i) =>
     [`${i === 0 ? 'First: ' : ''}${c.n}, ${Math.round(Math.max(0, c.head))} minutes free above the floor`, `${Math.round(c.committed)} of ${Math.round(c.available)} minutes left today are committed. The floor holds ${Math.round(c.floor)}.`, 'CALCULATED']) },
   fit: { q: 'Can we add 30 conference bowls at 12:30?', a: () => { const x = whatIf('bowlconf', 30, 12 * 60 + 30), w = x.worst;
-    const say = { fits: 'Yes. Every resource keeps its floor.', floor: 'Yes, inside the reserve floor. A chef decides.', no: 'No. At least one resource runs out today.', late: 'Not in time. A batch would have to start before now.' }[x.verdict];
-    const alt = x.verdict === 'late' || x.verdict === 'no' ? earliestFit('bowlconf', 30, WHATIF_AT) : null;
-    return [[say, alt != null ? `The earliest it fits today is ${fmtTime(atMin(0, alt))}. Roasted chicken takes ${fmtDur(R('roastchix').dur)} from raw.` : w ? `${w.n} would have ${Math.round(w.head)} minutes above the floor after it.` : 'No resource is touched.', 'CALCULATED'], ...(x.late.length ? x.late : x.p.wos).slice(0, 3).map(o => [`${R(o.rid).n}: ${qtyOf(o.rid, o.q)}`, `${o.start < now() ? 'Would have had to start' : 'Starts'} ${when(o.start)}`, 'CALCULATED'])]; } },
+    const say = { fits: 'Yes. Every resource keeps its floor.', floor: 'Yes, inside the reserve floor. A chef decides.', no: 'No. At least one resource runs out today.', late: 'Not in time. A batch would have to start before now.', lift: 'Not by lift. No run on lift A gets it upstairs in time.' }[x.verdict];
+    const alt = ['late', 'no', 'lift'].includes(x.verdict) ? earliestFit('bowlconf', 30, WHATIF_AT) : null;
+    const L = x.lift && !x.lift.bad ? [[`${FLOW.lifts.A.n} at ${fmtTime(x.lift.depart)}`, `${plural(x.lift.carts, 'cart')} to ${floorWord(OUTLETS[x.lift.outlet].floor)}, landing by ${fmtTime(x.lift.landBy)}.`, 'CALCULATED']] : [];
+    return [[say, alt != null ? `The earliest it fits today is ${fmtTime(atMin(0, alt))}. Roasted chicken takes ${fmtDur(R('roastchix').dur)} from raw.` : w ? `${w.n} would have ${Math.round(w.head)} minutes above the floor after it.` : 'No resource is touched.', 'CALCULATED'], ...L, ...(x.late.length ? x.late : x.p.wos).slice(0, 3).map(o => [`${R(o.rid).n}: ${qtyOf(o.rid, o.q)}`, `${o.start < now() ? 'Would have had to start' : 'Starts'} ${when(o.start)}`, 'CALCULATED'])]; } },
   short: { q: 'What are we short of?', a: () => { const xs = requirements().filter(x => x.short > 1e-6), low = requirements().filter(x => x.short <= 1e-6 && x.net > 1e-6).slice(0, 3);
     return [...(xs.length ? xs.map(x => [`${x.M.n}: short ${fmtQty(x.short, x.M.u, x.m)} for today`, `Needed by ${when(x.due)}. No delivery lands in time.`, 'CALCULATED']) : [['Nothing for today', 'Every material called for today is on hand and safe, or arriving in time.', 'CALCULATED']]),
       ...low.map(x => [`To order: ${lc(x.M.n)}`, `${fmtQty(x.net, x.M.u, x.m)} by ${when(x.needBy)}.`, x.forecast ? 'FORECAST' : 'CALCULATED'])]; } },
   sesame: { q: 'Which dishes carry sesame, and from where?', a: () => SERVED.filter(r => allergensOf(r.id).Sesame).map(r => [r.n, allergensOf(r.id).Sesame.map(p => p.join(' › ')).join('; '), 'CALCULATED']) },
   chicken: { q: 'Why are we ordering chicken?', a: () => { const x = requirements().find(y => y.m === 'chix'), l = proposals().flatMap(g => g.lines).find(y => y.m === 'chix');
     if (!x || !l) return [['We are not, today', 'Stock and what is coming cover the plan.', 'CALCULATED']];
-    return [[`${l.cases} cases, ${money(l.cost)}, by ${fmtTime(l.del.cutoff)}`, `${fmtQty(x.gross, 'kg')} called for, ${fmtQty(x.have, 'kg')} on hand and safe, ${fmtQty(x.safety, 'kg')} safety stock, ${Math.round(l.p.yld * 100)} of every 100 kg usable.`, 'FORECAST'],
-      [`${l.loCases} to ${l.hiCases} cases across the range`, 'Most of it is tomorrow’s conference lunch, forecast at 111 to 150 bowls until the guarantee arrives.', 'FORECAST']]; } },
+    return [[`${plural(l.cases, 'case')}, ${money(l.cost)}, by ${fmtTime(l.del.cutoff)}`, `${fmtQty(x.gross, 'kg')} called for, ${fmtQty(x.have, 'kg')} on hand and safe, ${fmtQty(x.safety, 'kg')} safety stock, ${Math.round(l.p.yld * 100)} of every 100 kg usable.`, 'FORECAST'],
+      [l.loCases === l.hiCases ? `${plural(l.hiCases, 'case')} across the range` : `${l.loCases} to ${l.hiCases} cases across the range`, (d => d ? `Most of it is tomorrow’s ${OUTLETS[d.outlet].n.toLowerCase()} order, forecast at ${d.lo} to ${d.hi} portions${d.outlet === 'conf' ? ' until the guarantee arrives' : ''}.` : 'Tomorrow’s forecast sets the range.')(
+        S.demand.filter(y => y.day === 1 && y.basis === 'FORECAST' && y.lo !== y.hi && uses(y.item, 'chix')).sort((a, b) => b.q - a.q)[0]), 'FORECAST']]; } },
   waste: { q: 'What did we throw away this week?', a: () => { const wk = S.waste.filter(x => now() - x.at < 7 * DAY), by = {};
     wk.forEach(x => by[x.reason] = (by[x.reason] || 0) + x.value);
     return [[`${money(sum(wk, x => x.value))} in ${plural(wk.length, 'record')}`, 'At cost, as recorded.', 'OBSERVED'], ...Object.entries(by).sort((a, b) => b[1] - a[1]).map(([r, v]) => [r, money(v), 'OBSERVED'])]; } },
   ird: { q: 'How long for eggs Benedict to floor 14?', a: () => { const p = irdPromise('benedict', 14);
     return [[`${p.total} minutes`, `${p.ready} to cook and plate, ${p.runner ? `a runner back in ${p.runner}` : 'a runner free'}, ${p.travel} in the lift. ${p.bound === 'runner' ? 'The runner sets the time.' : 'The kitchen sets the time.'}`, 'CALCULATED'], [`${p.trays} clean trays`, `${S.ird.trays.filter(x => x.state === 'out').length} in rooms.`, 'OBSERVED']]; } },
+  lift: { q: 'Will lunch be on its floors by 11?', a: () => { const b = buildShare(), late = liftPlan(0).filter(r => runProj(r).late && !runTr(r));
+    if (!b) return [['Nothing rides up today', 'Every order is made on the floor it is served on.', 'CALCULATED']];
+    return [[`${b.proj} of every 100 portions, as the board now runs`, `The target is ${FLOW.buildShare}. Planned: ${b.planned}.`, 'CALCULATED'],
+      ...(late.length ? late.slice(0, 3).map(r => [`Late: ${runTo(r)}`, `The ${fmtTime(r.depart)} run lands about ${fmtTime(runProj(r).land)}. Needed by ${fmtTime(r.landBy)}.`, 'CALCULATED']) : [['No run lands late', `${plural(liftPlan(0).length, 'run')} on ${FLOW.lifts.A.n} today.`, 'CALCULATED']])]; } },
+  pars: { q: 'What should the counters start with tomorrow?', a: () => { const ps = pars(), ch = parsChanged();
+    return [[`${sum(ps, p => p.par)} portions across ${plural(new Set(ps.map(p => p.outlet)).size, 'counter')}`, `${PAR.driver.n}: ${PAR.driver.now.toLocaleString('en-US')} against a usual ${PAR.driver.avg.toLocaleString('en-US')}. House buffer ${bufAll()}.${ch.length ? ` ${plural(ch.length, 'par')} not yet sent to the plan.` : ''}`, 'FORECAST'],
+      ...ps.filter(p => p.risk !== 'normal').sort((a, b) => (a.risk === 'stockout' ? 0 : 1) - (b.risk === 'stockout' ? 0 : 1)).slice(0, 3).map(p => [`${R(p.item).n} at ${OUTLETS[p.outlet].n}: ${p.par}`, `${PAR_RISK[p.risk][0]}. ${p.fc} forecast; the last ${WEEKS} averaged ${Math.round(p.m)}.`, 'FORECAST'])]; } },
   cost: { q: 'What does a conference bowl cost to make?', a: () => [[money(costOf('bowlconf')), 'A portion, from the cheapest usable supply of each material.', 'CALCULATED'],
     ...R('bowlconf').lines.map(l => [lineName(l), money(l.q * (l.m ? effCost(bestProduct(l.m)) : costOf(l.r))), 'CALCULATED'])] },
+};
+/* a recipe that reaches a material, through its lines or an add-on */
+const uses = (id, m, depth = 0) => { const r = R(id); return !!r && depth < 6 && ((r.lines || []).some(l => l.m === m || (l.r && uses(l.r, m, depth + 1))) || (r.adds || []).some(a => uses(a.r, m, depth + 1))); };
+if (!SITE.ird) delete ASK.ird;
+if (!FLOW) delete ASK.lift;
+
+/* the sample sites: each keeps its own record on this device */
+SHEETS.site = () => {
+  const x = SITES[ui.sheet.id];
+  return sheetHead(`Switch to the ${x.label.toLowerCase()}`, esc(x.line), 'Sample site') + `<div class="sh-b">
+    <p class="small">Each sample keeps its own record on this device. The ${SITE.label.toLowerCase()} stays as you leave it until its morning has passed. You sign in again there.</p>
+  </div><div class="sh-f"><button class="btn grow" data-a="closeSheet">Stay here</button><button class="btn primary grow" data-a="siteGo" data-v="${x.id}">Switch</button></div>`;
+};
+
+/* ==========================================================================
+   OUI CHEF, Make › Flow: the building's day on its lifts. What rides lift A up, when, with how many carts,
+   and whether lunch is on its floors before the peak; what lift B brings down. Only where a site has a flow.
+   ========================================================================== */
+const FLOW_RULES = [
+  ['Clean up, dirty down', 'Finished food and supplies ride lift A up. Wares, waste and empties ride lift B down. The two never share a car.'],
+  ['Hubs make, floors finish', 'Bulk work is done in the hubs. A service kitchen upstairs finishes and cooks to order. A protected kitchen is never given bulk prep: the plan refuses it.'],
+  ['Build before demand', 'Lunch is on its floor before the peak. The peak carries one cart at a time, to top up and to bring returns down.'],
+  ['Every run is planned backward', 'From the moment its food is needed on its floor, through the lift, to the kitchen that makes it, to the batch that starts it.'],
+];
+
+function runRow(run) {
+  const p = runProj(run), st = runState(run);
+  const send = canSend(run) ? `<button class="btn sm" data-a="runSend" data-id="${esc(run.id)}">Send</button>` : '';
+  return `<div class="row ${p.received ? 'done' : ''}"><button class="row-main" data-a="runOpen" data-id="${esc(run.id)}">${tcol(p.sent ? p.depart : run.depart)}
+    <span class="b"><span class="name">${esc(runTo(run))} <span class="qty">${plural(run.carts, 'cart')}</span></span>
+    <span class="meta">${cap(floorWord(run.fromFloor))} to ${floorWord(run.to)}${run.stops > 1 ? `, ${run.stops} stops` : ''} · needed by ${fmtTime(run.landBy)}</span>
+    <span class="meta">${esc(cap(runWhat(run)))}</span>
+    <span class="flags">${pill(st[0], st[1])}${run.mise ? pill('Mise en place') : ''}${!p.sent && p.slipped ? pill('Now leaves ' + fmtTime(p.depart), 'amber') : ''}${run.parts > 1 ? pill(`Part ${run.part} of ${run.parts}`) : ''}</span></span></button>${send}</div>`;
+}
+
+function flowView() {
+  const t = now(), runs = liftPlan(0), b = buildShare(), cur = phaseAt(minOf(t)), sent = runs.filter(r => runTr(r)).length;
+  const next = runs.filter(r => !runTr(r) && runProj(r).depart >= t - 5 * MIN)[0];
+  const d0 = atMin(0, FLOW.phases[0].from), span = atMin(0, FLOW.phases[FLOW.phases.length - 1].to) - d0;
+  const tomorrow = liftPlan(1);
+  return `${b ? `<div class="promise"><b>${b.proj}<small>of 100</small></b><span>portions on their floor by ${fmtTime(b.by)}, ${t < b.by ? 'as the board now runs' : 'as it ran'}. The target is ${FLOW.buildShare}.</span>${tag('CALCULATED')}</div>` : ''}
+    <div class="figs"><div><b>${b ? b.planned : 0}<small>of 100</small></b><span class="l">Planned by ${fmtTime(atMin(0, FLOW.buildBy))}</span>${tag('CALCULATED')}</div>
+      <div><b>${sent}<small>of ${runs.length}</small></b><span class="l">Runs sent</span>${tag('OBSERVED')}</div>
+      <div><b>${next ? fmtT(runProj(next).depart)[0] : 'None'}${next ? `<small>${fmtT(runProj(next).depart)[1]}</small>` : ''}</b><span class="l">Next run up</span>${tag('CALCULATED')}</div></div>
+    ${b && b.proj < FLOW.buildShare && t < b.by ? `<div class="callout" style="margin-top:21px"><b>The build slips.</b> ${b.late.length ? `Late: ${esc(b.late.map(r => `${lc(runWhat(r))} for ${OUTLETS[r.outlet].n}`).join('; '))}. ` : ''}Start what they wait on, or send them on an earlier lift.</div>` : ''}
+    <div class="lane" role="img" aria-label="The day on lift A, by phase">${FLOW.phases.map(p => `<i class="c${p.carts}" style="width:${((p.to - p.from) * MIN / span * 100).toFixed(2)}%"></i>`).join('')}<b class="now" style="left:${Math.max(0, Math.min(100, (t - d0) / span * 100)).toFixed(2)}%"></b></div>
+    <p class="small">${cur ? `Now: ${esc(cur.n.toLowerCase())}. ${esc(cur.note)}` : 'Before the first phase. Nothing rides yet.'}</p>
+    <div class="gh"><span class="eyebrow">${FLOW.lifts.A.n}</span><b>${plural(runs.length, 'run')} up today</b></div>
+    ${runs.map(runRow).join('') || `<div class="empty"><b>Nothing rides up today</b>Every order is made on the floor it is served on.</div>`}
+    ${tomorrow.length ? `<p class="small" style="margin-top:8px">Tomorrow: ${plural(tomorrow.length, 'run')}, the first at ${fmtTime(tomorrow[0].depart)}.</p>` : ''}
+    <div class="gh"><span class="eyebrow">${FLOW.lifts.B.n}</span><b>returns, down</b></div>
+    ${returnsPlan().map(x => `<div class="row"><div class="row-main">${tcol(x.at)}<span class="b"><span class="name">${esc(x.what)}</span><span class="meta">${x.from == null ? 'Every floor' : cap(floorWord(x.from))} to the dock · lift B only</span></span></div></div>`).join('')}
+    <p class="small" style="margin-top:8px">Planned from when each service ends. The dock records what comes down.</p>
+    ${fold('phases', 'The day on lift A', `<b>${plural(FLOW.phases.length, 'phase')}</b>`, FLOW.phases.map(p => `<div class="row"><div class="row-main">${tcol(atMin(0, p.from))}<span class="b"><span class="name">${esc(p.n)}</span>
+      <span class="meta">${esc(p.note)}</span><span class="meta">${p.carts ? `Up to ${plural(p.carts, 'cart')} a run up${p.gap ? `, ${p.gap} minutes apart` : ''}` : 'Nothing goes up'} · until ${fmtTime(atMin(0, p.to))}</span>
+      ${cur === p ? `<span class="flags">${pill('Now', 'signal')}</span>` : ''}</span></div></div>`).join(''))}
+    <div class="gh"><span class="eyebrow">How the building moves</span><b>${FLOW_RULES.length} rules</b></div>
+    ${FLOW_RULES.map(([h, d]) => `<div class="rule"><b>${h}</b>${d}</div>`).join('')}`;
+}
+
+/* one run: what it carries, when it leaves and lands, and what it is waiting on */
+SHEETS.run = () => {
+  const run = runById(ui.sheet.id);
+  if (!run) return sheetHead('This run has changed', 'The plan moved since it was opened. Open it again from the flow.', 'Lift A') + `<div class="sh-pad"></div>`;
+  const p = runProj(run), tr = runTr(run), ws = runWos(run), ph = FLOW.phases.find(x => x.id === run.phase), t = now();
+  const built = !run.mise && run.at >= FLOW.buildBy && run.landBy <= atMin(run.day, FLOW.buildBy);
+  return sheetHead(`The ${fmtTime(run.depart)} lift to ${esc(runTo(run))}`, `${KITCHENS[run.from].n}, ${floorWord(run.fromFloor)} to ${floorWord(run.to)}${run.parts > 1 ? ` · part ${run.part} of ${run.parts}` : ''}`, runState(run)[0]) + `<div class="sh-b" data-scroll="srun">
+    <div class="kv">
+      ${kvf('Leaves', `<span>${tr ? `Sent ${when(tr.at)}` : p.slipped ? `${fmtTime(run.depart)} planned, now about ${fmtTime(p.depart)}` : when(run.depart)}</span>`)}
+      ${kvf('Lands', `<span>${p.received ? `Received ${when(p.received)}` : `About ${fmtTime(p.land)}`}</span>${tag(p.received ? 'OBSERVED' : 'CALCULATED')}`)}
+      ${kvf('Needed', `<span>On ${floorWord(run.to)} by ${fmtTime(run.landBy)}: ${run.mise ? `an hour before service at ${fmtTime(atMin(run.day, run.at))}` : built ? `lunch is built by ${fmtTime(atMin(run.day, FLOW.buildBy))}` : `${FLOW.stage} minutes before service at ${fmtTime(atMin(run.day, run.at))}`}</span>`)}
+      ${kvf('Carts', `<span>${run.carts} of ${MAX_CARTS} a car holds${ph ? ` · ${lc(ph.n)}, up to ${ph.carts}` : ''}</span>`)}
+      ${kvf('Ride', `<span>${run.off} min: ${LOAD} to load, ${ride(run.fromFloor, run.to)} up, ${STOP} at ${run.stops > 1 ? `each of ${run.stops} stops` : 'the stop'}</span>`)}
+    </div>
+    ${p.late && !tr ? `<div class="callout" style="margin-top:21px"><b>It lands late.</b> ${p.micro ? `Inside the peak only one cart rides at a time, so ${run.carts} carts land by ${fmtTime(p.land)}.` : `About ${fmtTime(p.land)}, ${Math.round((p.land - run.landBy) / MIN)} minutes after it is needed.`} Start what it waits on, or send part of it earlier.</div>` : ''}
+    ${run.bad ? `<div class="callout" style="margin-top:21px"><b>No run fits on lift A.</b> Every phase that lets ${plural(run.carts, 'cart')} ride is taken or past. Split it, or carry it by hand with a chef’s decision.</div>` : ''}
+    <div class="sec-l" style="margin-top:21px"><span class="eyebrow">${run.mise ? 'Mise en place for' : 'Carries'}</span><span class="small">${run.mise ? 'components, by weight' : plural(run.portions, 'portion')}</span></div>
+    ${run.lines.map(([i, q]) => `<div class="ln"><span class="lq">${q}</span><span class="lnn">${esc(R(i).n)}<small>${allergenList(i).join(', ') || 'No listed allergens'}</small></span></div>`).join('')}
+    ${ws.length ? `<div class="sec-l" style="margin-top:21px"><span class="eyebrow">Waiting on</span><span class="small">${p.ready && p.ready > t && !tr ? `ready about ${fmtTime(p.ready)}` : 'made'}</span></div>${ws.map(woRow).join('')}` : ''}
+  </div><div class="sh-f">${tr ? `<button class="btn grow" data-a="trOpen" data-id="${tr.id}">Open the transfer</button>` : canSend(run) ? `<button class="btn primary grow" data-a="runSend" data-id="${esc(run.id)}">Send it on lift A</button>`
+    : `<p class="small grow">${!can('batch') ? 'The line sends a run.' : runReady(run) > t ? 'It is sent once what it carries is made.' : run.depart - t > 60 * MIN ? 'It is sent within the hour before it leaves.' : 'Nothing goes up on the lift now.'}</p>`}</div>`;
+};
+
+/* ==========================================================================
+   OUI CHEF, Make › Pars: what each counter starts tomorrow with. The forecast, the driver that moves it, and
+   the two buffers on top of it, compounded. A sous chef sends changed pars to tomorrow's plan.
+   ========================================================================== */
+const xf = f => '× ' + f.toFixed(2);
+
+function parRow(p) {
+  const r = PAR_RISK[p.risk], moved = p.planned != null && p.planned !== p.par;
+  return `<div class="row"><button class="row-main" data-a="parOpen" data-id="${p.key}"><span class="t">${p.par}<small>PAR</small></span>
+    <span class="b"><span class="name">${esc(R(p.item).n)}</span>
+    <span class="meta">${p.fc} forecast · the last ${WEEKS} averaged ${Math.round(p.m)}${p.soldOut ? ` · sold out ${p.soldOut === 1 ? 'once' : p.soldOut === 2 ? 'twice' : p.soldOut + ' times'}` : ''}</span>
+    ${moved ? `<span class="meta">Tomorrow’s plan still says ${p.planned}</span>` : ''}
+    <span class="flags">${r[0] !== 'Normal' ? pill(r[0], r[1]) : ''}${moved ? pill('Not sent', 'amber') : ''}${tag('FORECAST')}</span></span>${I.chev}</button></div>`;
+}
+
+function parsView() {
+  const ps = pars(), ch = parsChanged(), D = PAR.driver, U = bufAll(), day = fmtWeekday(atMin(1, 0));
+  const outs = [...new Set(PAR.lines.map(l => l[0]))], withOwn = outs.find(o => bufOf(o));
+  return `<div class="callout quiet" style="margin-top:21px"><b>${esc(D.n)}: ${D.now.toLocaleString('en-US')}.</b> A usual ${day} has ${D.avg.toLocaleString('en-US')}, so each forecast is moved ${xf(driverF())}. ${tag('FORECAST')}</div>
+    ${ch.length ? `<div class="callout amber" style="margin-top:13px"><b>${plural(ch.length, 'par')} differ${ch.length === 1 ? 's' : ''} from tomorrow’s plan.</b> The board and the orders carry the old numbers until they are sent.</div>
+      ${can('pars') ? `<div class="links" style="margin-top:8px"><button class="link" data-a="parsSend">Send the pars to tomorrow’s plan</button></div>` : `<p class="small" style="margin-top:8px">A sous chef or the executive chef sends the pars.</p>`}` : ''}
+    <div class="gh"><span class="eyebrow">Buffers</span><b>on top of the forecast, compounded</b></div>
+    <div class="setrow"><div><b>The house</b><span>Every outlet, of every 100 forecast</span></div>${stepper('bufStep', 'all', U, { step: 5, lock: !can('bufAll') })}</div>
+    ${outs.map(o => `<div class="setrow"><div><b>${OUTLETS[o].n}</b><span>${bufOf(o) ? 'Its own, on top of the house’s' : 'None of its own'}</span></div>${stepper('bufStep', o, bufOf(o), { step: 5, lock: !can('bufLocal') })}</div>`).join('')}
+    <p class="small" style="margin-top:8px">${withOwn ? `Compounded: the house’s ${U} and ${OUTLETS[withOwn].n}’s ${bufOf(withOwn)} make 100 into ${Math.ceil(100 * (1 + U / 100) * (1 + bufOf(withOwn) / 100) - 1e-9)}, not ${100 + U + bufOf(withOwn)}. ` : ''}${can('bufAll') ? 'You set the house buffer and each outlet’s.' : can('bufLocal') ? 'You set an outlet’s buffer. The culinary director sets the house’s.' : 'The culinary director sets the house buffer; an executive chef, an outlet’s.'}</p>
+    ${outs.map(o => { const list = ps.filter(p => p.outlet === o);
+      return `<div class="gh"><span class="eyebrow">${OUTLETS[o].n}</span><b>${sum(list, p => p.par)} for ${fmtTime(atMin(1, list[0].at))} tomorrow</b></div>${list.map(parRow).join('')}`; }).join('')}`;
+}
+
+/* one par: eight weeks of the same weekday, and the arithmetic from them to the number */
+SHEETS.par = () => {
+  const p = pars().find(x => x.key === ui.sheet.id);
+  if (!p) return sheetHead('This par has changed', 'Open it again from the pars.', 'Pars') + `<div class="sh-pad"></div>`;
+  const day = fmtWeekday(atMin(1, 0)), mx = Math.max(p.fc, p.par, ...p.hist), h = v => (v / mx * 100).toFixed(1);
+  const steps = [
+    [`Average of the last ${WEEKS} ${day}s`, 'Every week counts the same', r1(p.m)],
+    ['Weighted', 'The most recent week counts eight times the oldest', r1(p.w)],
+    [`${xf(p.f)}, ${lc(PAR.driver.n)}`, `${PAR.driver.now.toLocaleString('en-US')} against a usual ${PAR.driver.avg.toLocaleString('en-US')}`, p.fc],
+    [`${xf(1 + p.U / 100)}, the house buffer`, `${p.U} of every 100`, r1(p.fc * (1 + p.U / 100))],
+    ...(p.L ? [[`${xf(1 + p.L / 100)}, ${OUTLETS[p.outlet].n}’s own`, `${p.L} more, on top of the house’s`, r1(p.fc * (1 + p.U / 100) * (1 + p.L / 100))]] : []),
+    ['Par', 'Rounded up to a whole portion', p.par],
+  ];
+  return sheetHead(esc(R(p.item).n), `${OUTLETS[p.outlet].n} · from ${fmtTime(atMin(1, p.at))} tomorrow`, PAR_RISK[p.risk][0]) + `<div class="sh-b" data-scroll="spar">
+    <div class="sec-l"><span class="eyebrow">Sold on the last ${WEEKS} ${day}s</span><span class="small">oldest first</span></div>
+    <div class="weeks" role="img" aria-label="Sold on each of the last ${WEEKS} ${day}s, then tomorrow’s forecast and par">${p.hist.map((v, i) => `<div><b style="bottom:calc(${h(v)}% + 3px)">${v}</b><i style="height:${h(v)}%"></i><span>${WEEKS - i}w</span></div>`).join('')}
+      <div class="fc"><b style="bottom:calc(${h(p.fc)}% + 3px)">${p.fc}</b><i style="height:${h(p.fc)}%"></i><span>Fcst</span></div>
+      <div class="par"><b style="bottom:calc(${h(p.par)}% + 3px)">${p.par}</b><i style="height:${h(p.par)}%"></i><span>Par</span></div></div>
+    ${p.soldOut ? `<div class="callout amber" style="margin-top:13px"><b>Sold out on ${p.soldOut === 1 ? 'one' : numWord(p.soldOut)} of the ${WEEKS}.</b> On those days the count is what there was, not what was wanted, so the history reads low.</div>` : ''}
+    <div class="sec-l" style="margin-top:21px"><span class="eyebrow">How the par is made</span>${tag('FORECAST')}</div>
+    ${steps.map(([b, s, v], i) => `<div class="seq"><span class="sn">${i + 1}</span><span class="sb"><b>${b}</b><span>${s}</span></span><span class="sv">${v}</span></div>`).join('')}
+    <div class="kv" style="margin-top:13px">${kvf('Tomorrow’s plan', p.planned == null ? '<span class="blank">Not in the plan</span>' : `<span>${p.planned}</span>${p.planned !== p.par ? pill('Not sent', 'amber') : pill('Matches', 'sage')}`)}</div>
+  </div>${p.planned != null && p.planned !== p.par && can('pars') ? `<div class="sh-f"><button class="btn primary grow" data-a="parsSend">Send ${plural(parsChanged().length, 'par')} to tomorrow’s plan</button></div>` : '<div class="sh-pad"></div>'}`;
 };
 
 /* ==========================================================================
@@ -2746,7 +3456,7 @@ Object.assign(A, {
   scan() { openSheet('scan'); },
   settingsOpen() { openSheet('settings', {}, true); },
   resetDemo() { openSheet('confirmReset'); },
-  resetDemoGo() { const u = S.user, look = S.settings.look, prefs = S.prefs, floor = S.floor; S = seed(); S.user = u; S.settings.look = look; S.prefs = prefs || {}; S.floor = floor; save(); ui.verify = null; ui.tab = pref('home'); go('main'); toast('A fresh morning. It is 9:10 AM.'); },
+  resetDemoGo() { const u = S.user, look = S.settings.look, prefs = S.prefs, floor = S.floor, buffer = S.buffer; S = seed(); S.user = u; S.settings.look = look; S.prefs = prefs || {}; S.floor = floor; if (buffer) S.buffer = buffer; save(); ui.verify = null; ui.tab = pref('home'); go('main'); toast('A fresh morning. It is 9:10 AM.'); },
 
   /* ----- Today ----- */
   regAll(d) { ui.regAll = d.v === '1'; render(); },
@@ -2817,9 +3527,10 @@ Object.assign(A, {
   reserve() {
     if (!can('reserve')) return;
     const s = ui.sheet, x = whatIf(s.item, s.q, s.at);
-    if (x.verdict === 'no' || x.verdict === 'late') return;
-    const dm = { id: 'D' + (++S.seq.dm), day: 0, outlet: 'conf', item: s.item, q: s.q, lo: s.q, hi: s.q, at: s.at, basis: 'COMMITTED', origin: `Added by ${me().name}, checked against capacity.`, made: false };
+    if (x.verdict === 'no' || x.verdict === 'late' || x.verdict === 'lift') return;
+    const dm = { id: 'D' + (++S.seq.dm), day: 0, outlet: 'conf', item: s.item, q: s.q, lo: s.q, hi: s.q, at: s.at, basis: 'COMMITTED', origin: `Added by ${me().name}, checked against capacity${FLOW ? ' and the lift' : ''}.`, made: false };
     S.demand.push(dm);
+    S.rev = (S.rev || 0) + 1;                                          // the lift plan is fitted again with it
     const cals = {};
     Object.keys(RESOURCES).forEach(k => { const c = busyOf(k, 0); S.wos.forEach(w => w.batches.forEach(b => { const r = R(w.rid), p = primaryOf(r); if (p === k && b.state !== 'done') c.list.push({ u: b.unit || 0, a: b.start, b: b.start + r.res[p] * MIN }); })); cals[k] = c; });
     const p = plan([dm], { net: false, cals, day: 0 });
@@ -2831,6 +3542,35 @@ Object.assign(A, {
     changed(); ui.sheet = null; ui.tab = 'make'; ui.makeView = 'board'; go('main'); toast(`Reserved. ${plural(p.wos.length, 'work order')} added to the board.`);
   },
   trOpen(d) { openSheet('tr', { id: d.id }, !!ui.sheet); },
+
+  /* ----- the flow and the pars ----- */
+  flowOpen() { ui.tab = 'make'; ui.makeView = FLOW ? 'flow' : 'board'; ui.sheet = null; resetScroll.add('main'); go('main'); },
+  runOpen(d) { openSheet('run', { id: d.id }, !!ui.sheet); },
+  runSend(d) {
+    const run = runById(d.id); if (!run || !canSend(run)) return;
+    const tr = { id: nextId('tr', 'TR-0'), run: run.id, lift: 'A', carts: run.carts, from: run.from, to: run.outlet, lines: run.lines.map(x => [...x]), at: now(), received: null, by: S.user };
+    S.transfers.push(tr);
+    emit('transfer.dispatched', { actor: sign(), place: KITCHENS[run.from].place, thing: tr.id, payload: { to: OUTLETS[run.outlet].place, lines: tr.lines, lift: 'A', carts: run.carts } });
+    changed(); if (ui.sheet && ui.sheet.type === 'run') ui.sheet = ui.sheet.back || null;
+    toast(`${tr.id} on lift A. ${OUTLETS[run.outlet].n} records it when it lands.`); render();
+  },
+  parsGo() { ui.tab = 'make'; ui.makeView = 'pars'; ui.sheet = null; resetScroll.add('main'); go('main'); },
+  parOpen(d) { openSheet('par', { id: d.id }); },
+  bufStep(d) {
+    const all = d.k === 'all';
+    if (all ? !can('bufAll') : !can('bufLocal') || !OUTLETS[d.k]) return;
+    const v = Math.max(0, Math.min(30, (all ? bufAll() : bufOf(d.k)) + +d.d));
+    if (all) S.buffer.all = v; else if (v) S.buffer.local[d.k] = v; else delete S.buffer.local[d.k];
+    emit('buffer.changed', { actor: sign(), place: all ? VENUE.place : OUTLETS[d.k].place, payload: { scope: all ? 'house' : d.k, buffer: v } });
+    changed(); render();
+  },
+  parsSend() {
+    if (!can('pars') || !parsChanged().length) return;
+    const x = replanTomorrow(S.user); changed(); if (ui.sheet && ui.sheet.type === 'par') ui.sheet = null;
+    toast(`${plural(x.changed, 'par')} sent. Tomorrow is planned again: ${plural(x.added, 'work order')}, and the orders follow.`); render();
+  },
+  siteOpen(d) { if (SITES[d.v] && d.v !== SITE_ID) openSheet('site', { id: d.v }); },
+  siteGo(d) { if (!SITES[d.v]) return; try { localStorage.setItem(SITE_KEY, d.v); } catch (e) { return; } location.reload(); },
   trReceive(d) { const x = S.transfers.find(y => y.id === d.id); x.received = now(); x.recBy = S.user;
     emit('transfer.received', { actor: sign(), place: OUTLETS[x.to].place, thing: x.id, payload: { lines: x.lines, by_outlet: false } }); changed(); ui.sheet = ui.sheet.back || null; toast(`${x.id} recorded as received, signed by you.`); render(); },
   irdOpen() { ui.tab = 'make'; ui.makeView = 'ird'; go('main'); },

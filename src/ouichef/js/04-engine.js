@@ -15,7 +15,7 @@ function fmtQ(q, u) {
   return fmtNum(q);
 }
 /* a quantity with the thing it counts, so a count of eggs reads "24 eggs", not "24" */
-const COUNT_NOUN = { eggs: 'eggs', salmon: 'portions', muffin: 'muffins', flatbread: 'flatbreads', brioche: 'loaves', croissant: 'croissants' };
+const COUNT_NOUN = { eggs: 'eggs', salmon: 'portions', muffin: 'muffins', flatbread: 'flatbreads', brioche: 'loaves', croissant: 'croissants', sourdough: 'loaves' };
 const fmtQty = (q, u, id) => u === 'ea' ? `${fmtNum(q)} ${COUNT_NOUN[id] || 'pieces'}` : fmtQ(q, u);
 const D0 = () => S.day0;                                         // midnight that opens today's service day
 const atMin = (day, min) => S.day0 + day * DAY + min * MIN;
@@ -49,13 +49,13 @@ const ORDER = (() => {
   const visit = (id, path) => {
     if (path.includes(id)) throw new Error('recipe cycle: ' + [...path, id].join(' > '));
     if (seen[id]) return; seen[id] = 1;
-    (R(id).lines || []).filter(l => l.r).forEach(l => visit(l.r, [...path, id]));
+    [...(R(id).lines || []), ...(R(id).adds || [])].filter(l => l.r).forEach(l => visit(l.r, [...path, id]));
     out.push(id);
   };
   Object.keys(RECIPES).forEach(id => visit(id, []));
   return out.reverse();
 })();
-const LEVEL = (() => { const lv = {}; ORDER.forEach(id => { const r = R(id); if (!(id in lv)) lv[id] = 0; (r.lines || []).filter(l => l.r).forEach(l => { lv[l.r] = Math.max(lv[l.r] || 0, lv[id] + 1); }); }); return lv; })();
+const LEVEL = (() => { const lv = {}; ORDER.forEach(id => { const r = R(id); if (!(id in lv)) lv[id] = 0; [...(r.lines || []), ...(r.adds || [])].filter(l => l.r).forEach(l => { lv[l.r] = Math.max(lv[l.r] || 0, lv[id] + 1); }); }); return lv; })();
 
 /* allergens, each with the path it arrives by: "Sesame · Garnish › Sesame seeds" */
 function allergensOf(id) {
@@ -85,10 +85,13 @@ function costOf(id) {
 function leadOf(id) {
   return memo('lead:' + id, () => { const r = R(id); return (r.dur || 0) + Math.max(0, ...(r.lines || []).filter(l => l.r).map(l => leadOf(l.r))); });
 }
-/* where a material or a recipe is used, directly and all the way up to what is served */
+/* where a material or a recipe is used, directly and all the way up to what is served. An add-on counts. */
 function usedIn(id) {
-  return Object.values(RECIPES).filter(r => (r.lines || []).some(l => lineId(l) === id));
+  return Object.values(RECIPES).filter(r => (r.lines || []).some(l => lineId(l) === id) || (r.adds || []).some(a => a.r === id));
 }
+const addOf = (r, id) => (r.adds || []).find(a => a.r === id);
+/* the allergens a guest can add with an add-on: never the dish's own */
+const addAllergens = r => (r.adds || []).map(a => ({ a, al: Object.keys(allergensOf(a.r)).filter(x => !allergensOf(r.id)[x]).sort() }));
 function servedFrom(id) {
   const out = new Set(), walk = x => usedIn(x).forEach(r => { if (r.kind === 'item') out.add(r.id); walk(r.id); });
   if (R(id) && R(id).kind === 'item') out.add(id);
@@ -140,7 +143,7 @@ function lotWindow(l, t = now()) {
    Demand by origin and commitment, exploded level by level. At each component the gross requirement is netted
    against what is on hand and still safe when it is needed, rounded to a batch the kitchen has validated, and
    scheduled backward from the moment it is needed on the one resource that limits it.                       */
-const KITCHEN_HOURS = { main: [6 * 60, 20 * 60], pastry: [5 * 60, 17 * 60], comm: [5 * 60, 15 * 60] };
+const KITCHEN_HOURS = SITE.HOURS;
 const primaryOf = r => { const e = Object.entries(r.res || {}).filter(([k]) => k !== 'cooks' && k !== 'blast').sort((a, b) => b[1] - a[1])[0]; return e ? e[0] : null; };
 function busyOf(rid, dayFrom) {
   const res = RESOURCES[rid], out = [];
@@ -163,7 +166,7 @@ function fitBackward(cal, s, len) {
 }
 /* a start before the kitchen opens moves to the evening before: cook-chill components keep */
 function openStart(s, dur, kitchen) {
-  const [open, close] = KITCHEN_HOURS[kitchen] || KITCHEN_HOURS.main;
+  const [open, close] = KITCHEN_HOURS[kitchen] || Object.values(KITCHEN_HOURS)[0];
   const m = ((Math.round((s - S.day0) / MIN) % 1440) + 1440) % 1440;
   if (m >= open && m <= close) return s;
   const day = Math.floor((s - S.day0) / DAY) - (m < open ? 1 : 0);
@@ -181,13 +184,17 @@ function plan(lines, o = {}) {
   };
   const addNeed = (id, q, due, peg) => { if (q > 1e-9) (need[id] = need[id] || []).push({ q, due, peg }); };
   const addMat = (m, q, due, peg) => { if (q <= 1e-9) return; const x = mats[m] = mats[m] || { q: 0, due, pegs: [] }; x.q += q; x.due = Math.min(x.due, due); x.pegs.push(peg); };
-  lines.forEach(d => addNeed(d.item, d[pick] ?? d.q, atMin(d.day, d.at) - 30 * MIN, { d }));
+  /* when an order must leave its kitchen: thirty minutes before service, or, in a tower, before its lift run */
+  lines.forEach(d => addNeed(d.item, d[pick] ?? d.q, shipDue(d), { d }));
   const cal = rid => cals[rid] = cals[rid] || busyOf(rid, o.day || 0);
   for (const id of ORDER) {
     const reqs = need[id]; if (!reqs) continue;
     const r = R(id);
-    if (r.mto) {                                                  // made to order: its components must be ready at service
-      reqs.forEach(q => (r.lines || []).forEach(l => { const v = q.q * l.q / r.out; l.r ? addNeed(l.r, v, q.due - 15 * MIN, q.peg) : addMat(l.m, v, q.due, q.peg); }));
+    /* add-ons are made ahead at the rate guests choose them, and are ready with the dish */
+    if (r.adds) reqs.forEach(q => r.adds.forEach(a => addNeed(a.r, q.q * a.q * a.rate / 100, q.due - 15 * MIN, q.peg)));
+    if (r.mto) {                                                  // made to order: its components must be ready at service, or at the lift that takes them there
+      reqs.forEach(q => { const due = q.peg && q.peg.d ? miseDue(q.peg.d, q.due) : q.due - 15 * MIN;
+        (r.lines || []).forEach(l => { const v = q.q * l.q / r.out; l.r ? addNeed(l.r, v, due, q.peg) : addMat(l.m, v, due, q.peg); }); });
       continue;
     }
     /* one work order per day the work would start: tomorrow morning's chicken is not tonight's */
@@ -203,7 +210,10 @@ function plan(lines, o = {}) {
       const batches = [];
       for (let i = sizes.length - 1; i >= 0; i--) {              // the last batch is placed first, as close to due as it fits
         let s = openStart(due - r.dur * MIN, r.dur, r.kitchen), u = 0;
-        if (prim) { [s, u] = fitBackward(cal(prim), s, plen * MIN); cal(prim).list.push({ u, a: s, b: s + plen * MIN }); }
+        if (prim) {                                               // a batch pushed before the kitchen opens moves to the evening before, and is fitted again
+          for (let k = 0; k < 4; k++) { [s, u] = fitBackward(cal(prim), s, plen * MIN); const s2 = openStart(s, r.dur, r.kitchen); if (s2 === s) break; s = s2; }
+          cal(prim).list.push({ u, a: s, b: s + plen * MIN });
+        }
         batches.unshift({ n: 0, q: sizes[i], start: s, unit: u, state: 'planned' });
       }
       batches.sort((a, b) => a.start - b.start).forEach((b, i) => b.n = i + 1);
@@ -274,14 +284,15 @@ const earliestFit = (item, q, times) => times.find(m => atMin(0, m) > now() && [
 function whatIf(item, q, atM) {
   const cals = {};
   Object.keys(RESOURCES).forEach(k => { const c = busyOf(k, 0); S.wos.forEach(w => w.batches.forEach(b => { const r = R(w.rid), p = primaryOf(r); if (p === k && b.state !== 'done') c.list.push({ u: b.unit || 0, a: b.start, b: b.start + r.res[p] * MIN }); })); cals[k] = c; });
-  const p = plan([{ day: 0, item, q, at: atM, basis: 'COMMITTED' }], { net: false, cals });
+  const lift = liftFit(item, q, atM);
+  const p = plan([{ day: 0, item, q, at: atM, basis: 'COMMITTED', ...(lift && !lift.bad ? { shipAt: lift.depart - 10 * MIN } : {}) }], { net: false, cals });
   const add = {};
   p.wos.forEach(w => { const r = R(w.rid); Object.entries(r.res || {}).forEach(([k, m]) => add[k] = (add[k] || 0) + m * w.batches.length); });
   const rows = Object.entries(add).map(([k, m]) => capacity(k, m)).sort((a, b) => a.head / Math.max(1, a.available) - b.head / Math.max(1, b.available));
   const late = p.wos.filter(w => w.start < now()).sort((a, b) => a.start - b.start);
   const worst = rows[0];
-  const verdict = late.length ? 'late' : !worst || worst.head >= 0 ? 'fits' : worst.reserve - worst.extra >= 0 ? 'floor' : 'no';
-  return { p, rows, worst, late, verdict };
+  const verdict = late.length ? 'late' : lift && lift.bad ? 'lift' : !worst || worst.head >= 0 ? 'fits' : worst.reserve - worst.extra >= 0 ? 'floor' : 'no';
+  return { p, rows, worst, late, verdict, lift };
 }
 
 /* ---------- ordering: the resolution sequence ----------
@@ -464,13 +475,16 @@ function register() {
       id: 'qual:' + l.id, cls: 'waste', by: l.qualBy, who: ['cook', 'sous', 'exec'],
       title: `Use ${lc(lotName(l))} first`, why: `${fmtQty(l.q, lotUnit(l), l.m || l.r)}. Best quality ends ${when(l.qualBy)}; safe until ${when(l.safeBy)}.`, tag: 'OBSERVED', act: ['lotOpen', 'Open the lot', l.id] }));
     /* waste: trays out too long */
-    const late = S.ird.trays.filter(x => x.state === 'out' && t - x.out > TRAY_LIMIT * MIN);
+    const late = S.ird ? S.ird.trays.filter(x => x.state === 'out' && t - x.out > TRAY_LIMIT * MIN) : [];
     if (late.length) add({ id: 'trays:' + late.map(x => x.id).join(','), cls: 'waste', by: t, who: ['sous', 'exec', 'cook'],
       title: `Collect ${plural(late.length, 'tray')}`, why: `Out more than ${TRAY_LIMIT} minutes, on floors ${[...new Set(late.map(x => x.floor))].sort((a, b) => a - b).join(', ')}. ${S.ird.trays.filter(x => x.state === 'clean').length} of ${S.ird.trays.length} are clean.`, tag: 'OBSERVED', act: ['irdOpen', 'See the trays', ''] });
     /* waste: a batch that yielded short */
     S.wos.forEach(w => w.batches.filter(b => b.state === 'done' && b.yieldQ != null && b.yieldQ < b.q * 0.95).forEach(b => add({
       id: 'yield:' + w.id + ':' + b.n, cls: 'waste', by: b.doneAt, who: ['sous', 'exec', 'director'],
       title: `${R(w.rid).n} yielded short`, why: `Batch ${b.n}: ${fmtQ(b.yieldQ, R(w.rid).u)} of ${fmtQ(b.q, R(w.rid).u)} planned. The recipe’s yield may need a new test.`, tag: 'OBSERVED', act: ['woOpen', 'Open the work order', w.id] })));
+    /* the vertical flow and tomorrow's pars, where the site has them */
+    if (FLOW) flowRegister(add, t);
+    parRegister(add, t);
     /* the record: a recipe version waiting for approval */
     Object.entries(VERSIONS).forEach(([id, vs]) => vs.filter(v => S.recipeState[id + ':' + v[0]] === 'draft' || (!S.recipeState[id + ':' + v[0]] && v[2] === 'draft')).forEach(v => add({
       id: 'ver:' + id + ':' + v[0], cls: 'record', by: Infinity, who: ['director', 'exec'],

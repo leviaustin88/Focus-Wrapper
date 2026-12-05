@@ -30,6 +30,9 @@ SCREENS.os = () => {
     <div class="setrow"><div><b>The house default</b><span>For every resource without its own</span></div>${stepper('floorStep', 'all', S.floor.all, { step: 5, lock: !can('floorAll') })}</div>
     ${local.map(([k, v]) => `<div class="setrow"><div><b>${esc(RESOURCES[k].n)}</b><span>Set for this resource</span></div>${stepper('floorStep', k, v, { step: 5, lock: !can('floorLocal') })}</div>`).join('')}
     <p class="small" style="margin-top:8px">${can('floorAll') ? 'You set the house default. An executive chef sets a resource’s own.' : can('floorLocal') ? 'You set a resource’s own floor, from its capacity sheet. The culinary director sets the house default.' : 'The culinary director sets the house default; an executive chef, a resource’s own.'}</p>
+    <div class="gh"><span class="eyebrow">Sample site</span><b>${Object.keys(SITES).length} on this device</b></div>
+    <div class="setrow"><div><b>${SITE.label}</b><span>${esc(SITE.line)}</span></div>${pill('Running', 'sage')}</div>
+    <div class="list">${Object.values(SITES).filter(x => x.id !== SITE_ID).map(x => `<button data-a="siteOpen" data-v="${x.id}"><span class="lb"><b>${x.label}</b><span>${esc(x.line)}</span></span>${I.chev}</button>`).join('')}</div>
     <div class="gh"><span class="eyebrow">Record</span><b>${S.ledger.length} events</b></div>
     <div class="list"><button data-a="ledgerOpen"><span class="lb"><b>Ledger</b><span>Append-only and hash-chained. Nothing is edited.</span></span>${I.chev}</button>
       <button data-a="resetDemo"><span class="lb"><b>Restart the morning</b><span>Back to 9:10 AM with a fresh plan</span></span>${I.chev}</button></div>
@@ -52,7 +55,7 @@ SHEETS.you = () => {
     <p class="small">${Object.entries(MAY_WORDS).filter(([k]) => can(k)).map(([, w]) => w).join(', ')}.</p>
   </div><div class="sh-f"><button class="btn grow" data-a="settingsOpen">Your settings</button><button class="btn" data-a="signout">Sign out</button></div>`;
 };
-const MAY_WORDS = { batch: 'Start and finish batches, log temperatures, record waste', release: 'release work orders', hold: 'hold and release lots', receive: 'receive deliveries', approve: 'approve orders', place: 'send orders', recipe: 'approve recipe versions', reserve: 'reserve capacity', floorLocal: 'set a resource’s floor', floorAll: 'set the house floor' };
+const MAY_WORDS = { batch: 'Start and finish batches, log temperatures, record waste', release: 'release work orders', hold: 'hold and release lots', receive: 'receive deliveries', approve: 'approve orders', place: 'send orders', recipe: 'approve recipe versions', reserve: 'reserve capacity', floorLocal: 'set a resource’s floor', floorAll: 'set the house floor', pars: 'send pars to tomorrow’s plan', bufLocal: 'set an outlet’s par buffer', bufAll: 'set the house par buffer' };
 
 SHEETS.settings = () => {
   const row = (label, k, opts, cur) => `<div class="sec-l"><span class="eyebrow">${label}</span></div><div class="chips">${opts.map(([v, l]) => `<button class="chip" data-a="${k === 'look' ? 'look' : 'pref'}" data-k="${k}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
@@ -80,22 +83,43 @@ const ASK = {
   binding: { q: 'What limits us today?', a: () => Object.keys(RESOURCES).map(k => capacity(k)).filter(c => c.available > 0).sort((a, b) => a.ratio - b.ratio).slice(0, 3).map((c, i) =>
     [`${i === 0 ? 'First: ' : ''}${c.n}, ${Math.round(Math.max(0, c.head))} minutes free above the floor`, `${Math.round(c.committed)} of ${Math.round(c.available)} minutes left today are committed. The floor holds ${Math.round(c.floor)}.`, 'CALCULATED']) },
   fit: { q: 'Can we add 30 conference bowls at 12:30?', a: () => { const x = whatIf('bowlconf', 30, 12 * 60 + 30), w = x.worst;
-    const say = { fits: 'Yes. Every resource keeps its floor.', floor: 'Yes, inside the reserve floor. A chef decides.', no: 'No. At least one resource runs out today.', late: 'Not in time. A batch would have to start before now.' }[x.verdict];
-    const alt = x.verdict === 'late' || x.verdict === 'no' ? earliestFit('bowlconf', 30, WHATIF_AT) : null;
-    return [[say, alt != null ? `The earliest it fits today is ${fmtTime(atMin(0, alt))}. Roasted chicken takes ${fmtDur(R('roastchix').dur)} from raw.` : w ? `${w.n} would have ${Math.round(w.head)} minutes above the floor after it.` : 'No resource is touched.', 'CALCULATED'], ...(x.late.length ? x.late : x.p.wos).slice(0, 3).map(o => [`${R(o.rid).n}: ${qtyOf(o.rid, o.q)}`, `${o.start < now() ? 'Would have had to start' : 'Starts'} ${when(o.start)}`, 'CALCULATED'])]; } },
+    const say = { fits: 'Yes. Every resource keeps its floor.', floor: 'Yes, inside the reserve floor. A chef decides.', no: 'No. At least one resource runs out today.', late: 'Not in time. A batch would have to start before now.', lift: 'Not by lift. No run on lift A gets it upstairs in time.' }[x.verdict];
+    const alt = ['late', 'no', 'lift'].includes(x.verdict) ? earliestFit('bowlconf', 30, WHATIF_AT) : null;
+    const L = x.lift && !x.lift.bad ? [[`${FLOW.lifts.A.n} at ${fmtTime(x.lift.depart)}`, `${plural(x.lift.carts, 'cart')} to ${floorWord(OUTLETS[x.lift.outlet].floor)}, landing by ${fmtTime(x.lift.landBy)}.`, 'CALCULATED']] : [];
+    return [[say, alt != null ? `The earliest it fits today is ${fmtTime(atMin(0, alt))}. Roasted chicken takes ${fmtDur(R('roastchix').dur)} from raw.` : w ? `${w.n} would have ${Math.round(w.head)} minutes above the floor after it.` : 'No resource is touched.', 'CALCULATED'], ...L, ...(x.late.length ? x.late : x.p.wos).slice(0, 3).map(o => [`${R(o.rid).n}: ${qtyOf(o.rid, o.q)}`, `${o.start < now() ? 'Would have had to start' : 'Starts'} ${when(o.start)}`, 'CALCULATED'])]; } },
   short: { q: 'What are we short of?', a: () => { const xs = requirements().filter(x => x.short > 1e-6), low = requirements().filter(x => x.short <= 1e-6 && x.net > 1e-6).slice(0, 3);
     return [...(xs.length ? xs.map(x => [`${x.M.n}: short ${fmtQty(x.short, x.M.u, x.m)} for today`, `Needed by ${when(x.due)}. No delivery lands in time.`, 'CALCULATED']) : [['Nothing for today', 'Every material called for today is on hand and safe, or arriving in time.', 'CALCULATED']]),
       ...low.map(x => [`To order: ${lc(x.M.n)}`, `${fmtQty(x.net, x.M.u, x.m)} by ${when(x.needBy)}.`, x.forecast ? 'FORECAST' : 'CALCULATED'])]; } },
   sesame: { q: 'Which dishes carry sesame, and from where?', a: () => SERVED.filter(r => allergensOf(r.id).Sesame).map(r => [r.n, allergensOf(r.id).Sesame.map(p => p.join(' › ')).join('; '), 'CALCULATED']) },
   chicken: { q: 'Why are we ordering chicken?', a: () => { const x = requirements().find(y => y.m === 'chix'), l = proposals().flatMap(g => g.lines).find(y => y.m === 'chix');
     if (!x || !l) return [['We are not, today', 'Stock and what is coming cover the plan.', 'CALCULATED']];
-    return [[`${l.cases} cases, ${money(l.cost)}, by ${fmtTime(l.del.cutoff)}`, `${fmtQty(x.gross, 'kg')} called for, ${fmtQty(x.have, 'kg')} on hand and safe, ${fmtQty(x.safety, 'kg')} safety stock, ${Math.round(l.p.yld * 100)} of every 100 kg usable.`, 'FORECAST'],
-      [`${l.loCases} to ${l.hiCases} cases across the range`, 'Most of it is tomorrow’s conference lunch, forecast at 111 to 150 bowls until the guarantee arrives.', 'FORECAST']]; } },
+    return [[`${plural(l.cases, 'case')}, ${money(l.cost)}, by ${fmtTime(l.del.cutoff)}`, `${fmtQty(x.gross, 'kg')} called for, ${fmtQty(x.have, 'kg')} on hand and safe, ${fmtQty(x.safety, 'kg')} safety stock, ${Math.round(l.p.yld * 100)} of every 100 kg usable.`, 'FORECAST'],
+      [l.loCases === l.hiCases ? `${plural(l.hiCases, 'case')} across the range` : `${l.loCases} to ${l.hiCases} cases across the range`, (d => d ? `Most of it is tomorrow’s ${OUTLETS[d.outlet].n.toLowerCase()} order, forecast at ${d.lo} to ${d.hi} portions${d.outlet === 'conf' ? ' until the guarantee arrives' : ''}.` : 'Tomorrow’s forecast sets the range.')(
+        S.demand.filter(y => y.day === 1 && y.basis === 'FORECAST' && y.lo !== y.hi && uses(y.item, 'chix')).sort((a, b) => b.q - a.q)[0]), 'FORECAST']]; } },
   waste: { q: 'What did we throw away this week?', a: () => { const wk = S.waste.filter(x => now() - x.at < 7 * DAY), by = {};
     wk.forEach(x => by[x.reason] = (by[x.reason] || 0) + x.value);
     return [[`${money(sum(wk, x => x.value))} in ${plural(wk.length, 'record')}`, 'At cost, as recorded.', 'OBSERVED'], ...Object.entries(by).sort((a, b) => b[1] - a[1]).map(([r, v]) => [r, money(v), 'OBSERVED'])]; } },
   ird: { q: 'How long for eggs Benedict to floor 14?', a: () => { const p = irdPromise('benedict', 14);
     return [[`${p.total} minutes`, `${p.ready} to cook and plate, ${p.runner ? `a runner back in ${p.runner}` : 'a runner free'}, ${p.travel} in the lift. ${p.bound === 'runner' ? 'The runner sets the time.' : 'The kitchen sets the time.'}`, 'CALCULATED'], [`${p.trays} clean trays`, `${S.ird.trays.filter(x => x.state === 'out').length} in rooms.`, 'OBSERVED']]; } },
+  lift: { q: 'Will lunch be on its floors by 11?', a: () => { const b = buildShare(), late = liftPlan(0).filter(r => runProj(r).late && !runTr(r));
+    if (!b) return [['Nothing rides up today', 'Every order is made on the floor it is served on.', 'CALCULATED']];
+    return [[`${b.proj} of every 100 portions, as the board now runs`, `The target is ${FLOW.buildShare}. Planned: ${b.planned}.`, 'CALCULATED'],
+      ...(late.length ? late.slice(0, 3).map(r => [`Late: ${runTo(r)}`, `The ${fmtTime(r.depart)} run lands about ${fmtTime(runProj(r).land)}. Needed by ${fmtTime(r.landBy)}.`, 'CALCULATED']) : [['No run lands late', `${plural(liftPlan(0).length, 'run')} on ${FLOW.lifts.A.n} today.`, 'CALCULATED']])]; } },
+  pars: { q: 'What should the counters start with tomorrow?', a: () => { const ps = pars(), ch = parsChanged();
+    return [[`${sum(ps, p => p.par)} portions across ${plural(new Set(ps.map(p => p.outlet)).size, 'counter')}`, `${PAR.driver.n}: ${PAR.driver.now.toLocaleString('en-US')} against a usual ${PAR.driver.avg.toLocaleString('en-US')}. House buffer ${bufAll()}.${ch.length ? ` ${plural(ch.length, 'par')} not yet sent to the plan.` : ''}`, 'FORECAST'],
+      ...ps.filter(p => p.risk !== 'normal').sort((a, b) => (a.risk === 'stockout' ? 0 : 1) - (b.risk === 'stockout' ? 0 : 1)).slice(0, 3).map(p => [`${R(p.item).n} at ${OUTLETS[p.outlet].n}: ${p.par}`, `${PAR_RISK[p.risk][0]}. ${p.fc} forecast; the last ${WEEKS} averaged ${Math.round(p.m)}.`, 'FORECAST'])]; } },
   cost: { q: 'What does a conference bowl cost to make?', a: () => [[money(costOf('bowlconf')), 'A portion, from the cheapest usable supply of each material.', 'CALCULATED'],
     ...R('bowlconf').lines.map(l => [lineName(l), money(l.q * (l.m ? effCost(bestProduct(l.m)) : costOf(l.r))), 'CALCULATED'])] },
+};
+/* a recipe that reaches a material, through its lines or an add-on */
+const uses = (id, m, depth = 0) => { const r = R(id); return !!r && depth < 6 && ((r.lines || []).some(l => l.m === m || (l.r && uses(l.r, m, depth + 1))) || (r.adds || []).some(a => uses(a.r, m, depth + 1))); };
+if (!SITE.ird) delete ASK.ird;
+if (!FLOW) delete ASK.lift;
+
+/* the sample sites: each keeps its own record on this device */
+SHEETS.site = () => {
+  const x = SITES[ui.sheet.id];
+  return sheetHead(`Switch to the ${x.label.toLowerCase()}`, esc(x.line), 'Sample site') + `<div class="sh-b">
+    <p class="small">Each sample keeps its own record on this device. The ${SITE.label.toLowerCase()} stays as you leave it until its morning has passed. You sign in again there.</p>
+  </div><div class="sh-f"><button class="btn grow" data-a="closeSheet">Stay here</button><button class="btn primary grow" data-a="siteGo" data-v="${x.id}">Switch</button></div>`;
 };

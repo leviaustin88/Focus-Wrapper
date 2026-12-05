@@ -34,7 +34,7 @@ Object.assign(A, {
   scan() { openSheet('scan'); },
   settingsOpen() { openSheet('settings', {}, true); },
   resetDemo() { openSheet('confirmReset'); },
-  resetDemoGo() { const u = S.user, look = S.settings.look, prefs = S.prefs, floor = S.floor; S = seed(); S.user = u; S.settings.look = look; S.prefs = prefs || {}; S.floor = floor; save(); ui.verify = null; ui.tab = pref('home'); go('main'); toast('A fresh morning. It is 9:10 AM.'); },
+  resetDemoGo() { const u = S.user, look = S.settings.look, prefs = S.prefs, floor = S.floor, buffer = S.buffer; S = seed(); S.user = u; S.settings.look = look; S.prefs = prefs || {}; S.floor = floor; if (buffer) S.buffer = buffer; save(); ui.verify = null; ui.tab = pref('home'); go('main'); toast('A fresh morning. It is 9:10 AM.'); },
 
   /* ----- Today ----- */
   regAll(d) { ui.regAll = d.v === '1'; render(); },
@@ -105,9 +105,10 @@ Object.assign(A, {
   reserve() {
     if (!can('reserve')) return;
     const s = ui.sheet, x = whatIf(s.item, s.q, s.at);
-    if (x.verdict === 'no' || x.verdict === 'late') return;
-    const dm = { id: 'D' + (++S.seq.dm), day: 0, outlet: 'conf', item: s.item, q: s.q, lo: s.q, hi: s.q, at: s.at, basis: 'COMMITTED', origin: `Added by ${me().name}, checked against capacity.`, made: false };
+    if (x.verdict === 'no' || x.verdict === 'late' || x.verdict === 'lift') return;
+    const dm = { id: 'D' + (++S.seq.dm), day: 0, outlet: 'conf', item: s.item, q: s.q, lo: s.q, hi: s.q, at: s.at, basis: 'COMMITTED', origin: `Added by ${me().name}, checked against capacity${FLOW ? ' and the lift' : ''}.`, made: false };
     S.demand.push(dm);
+    S.rev = (S.rev || 0) + 1;                                          // the lift plan is fitted again with it
     const cals = {};
     Object.keys(RESOURCES).forEach(k => { const c = busyOf(k, 0); S.wos.forEach(w => w.batches.forEach(b => { const r = R(w.rid), p = primaryOf(r); if (p === k && b.state !== 'done') c.list.push({ u: b.unit || 0, a: b.start, b: b.start + r.res[p] * MIN }); })); cals[k] = c; });
     const p = plan([dm], { net: false, cals, day: 0 });
@@ -119,6 +120,35 @@ Object.assign(A, {
     changed(); ui.sheet = null; ui.tab = 'make'; ui.makeView = 'board'; go('main'); toast(`Reserved. ${plural(p.wos.length, 'work order')} added to the board.`);
   },
   trOpen(d) { openSheet('tr', { id: d.id }, !!ui.sheet); },
+
+  /* ----- the flow and the pars ----- */
+  flowOpen() { ui.tab = 'make'; ui.makeView = FLOW ? 'flow' : 'board'; ui.sheet = null; resetScroll.add('main'); go('main'); },
+  runOpen(d) { openSheet('run', { id: d.id }, !!ui.sheet); },
+  runSend(d) {
+    const run = runById(d.id); if (!run || !canSend(run)) return;
+    const tr = { id: nextId('tr', 'TR-0'), run: run.id, lift: 'A', carts: run.carts, from: run.from, to: run.outlet, lines: run.lines.map(x => [...x]), at: now(), received: null, by: S.user };
+    S.transfers.push(tr);
+    emit('transfer.dispatched', { actor: sign(), place: KITCHENS[run.from].place, thing: tr.id, payload: { to: OUTLETS[run.outlet].place, lines: tr.lines, lift: 'A', carts: run.carts } });
+    changed(); if (ui.sheet && ui.sheet.type === 'run') ui.sheet = ui.sheet.back || null;
+    toast(`${tr.id} on lift A. ${OUTLETS[run.outlet].n} records it when it lands.`); render();
+  },
+  parsGo() { ui.tab = 'make'; ui.makeView = 'pars'; ui.sheet = null; resetScroll.add('main'); go('main'); },
+  parOpen(d) { openSheet('par', { id: d.id }); },
+  bufStep(d) {
+    const all = d.k === 'all';
+    if (all ? !can('bufAll') : !can('bufLocal') || !OUTLETS[d.k]) return;
+    const v = Math.max(0, Math.min(30, (all ? bufAll() : bufOf(d.k)) + +d.d));
+    if (all) S.buffer.all = v; else if (v) S.buffer.local[d.k] = v; else delete S.buffer.local[d.k];
+    emit('buffer.changed', { actor: sign(), place: all ? VENUE.place : OUTLETS[d.k].place, payload: { scope: all ? 'house' : d.k, buffer: v } });
+    changed(); render();
+  },
+  parsSend() {
+    if (!can('pars') || !parsChanged().length) return;
+    const x = replanTomorrow(S.user); changed(); if (ui.sheet && ui.sheet.type === 'par') ui.sheet = null;
+    toast(`${plural(x.changed, 'par')} sent. Tomorrow is planned again: ${plural(x.added, 'work order')}, and the orders follow.`); render();
+  },
+  siteOpen(d) { if (SITES[d.v] && d.v !== SITE_ID) openSheet('site', { id: d.v }); },
+  siteGo(d) { if (!SITES[d.v]) return; try { localStorage.setItem(SITE_KEY, d.v); } catch (e) { return; } location.reload(); },
   trReceive(d) { const x = S.transfers.find(y => y.id === d.id); x.received = now(); x.recBy = S.user;
     emit('transfer.received', { actor: sign(), place: OUTLETS[x.to].place, thing: x.id, payload: { lines: x.lines, by_outlet: false } }); changed(); ui.sheet = ui.sheet.back || null; toast(`${x.id} recorded as received, signed by you.`); render(); },
   irdOpen() { ui.tab = 'make'; ui.makeView = 'ird'; go('main'); },

@@ -1,27 +1,11 @@
 /* ==========================================================================
-   OUI CHEF: the sample hotel, its kitchens, people, materials, supplier products, recipes and resources.
+   OUI CHEF: what every sample site shares. People, suppliers, materials, supplier products and the recipe book.
+   Each site (02a the hotel, 02b the tower) brings its own places, resources, demand and flow; 02c picks one.
    Everything here is sample data. No name, id or place below is in any Lilli register. People carry only the
    safe fields: first name and last initial, role, proficiency and availability.
    ========================================================================== */
 
 const APP = 'OUI CHEF';
-const VENUE = { tenant: 'tnt_sample', node: 'NODE-BOH-000', name: 'Sample Hotel', place: 'plc_hotel', rooms: 400 };
-
-/* ---------- places: three kitchens make, six outlets serve ---------- */
-const KITCHENS = {
-  main: { n: 'Main kitchen', place: 'plc_hotel.main' },
-  pastry: { n: 'Pastry kitchen', place: 'plc_hotel.pastry' },
-  comm: { n: 'Commissary', place: 'plc_hotel.comm' },
-};
-const OUTLETS = {
-  rest: { n: 'Restaurant', place: 'plc_hotel.rest', line: 'Sample House, on TABLESIDE' },
-  ird: { n: 'In-room dining', place: 'plc_hotel.ird', line: 'From the main kitchen, to 400 rooms' },
-  conf: { n: 'Conference lunch', place: 'plc_hotel.conf', line: 'Ballroom B, from banquet event orders' },
-  market: { n: 'Lobby market', place: 'plc_hotel.market', line: 'Grab and go, from the commissary' },
-  cafeN: { n: 'North café', place: 'plc_hotel.cafen', line: 'Grab and go, from the commissary' },
-  cafeS: { n: 'South café', place: 'plc_hotel.cafes', line: 'Grab and go, from the commissary' },
-};
-const placeName = p => { if (p === VENUE.place) return 'Stores'; const k = Object.values(KITCHENS).find(x => x.place === p) || Object.values(OUTLETS).find(x => x.place === p); return k ? k.n : p; };
 
 /* ---------- seats ---------- */
 const LEVELS = { cook: 'Cook', sous: 'Sous chef', exec: 'Executive chef', purchasing: 'Purchasing', director: 'Culinary director' };
@@ -102,6 +86,12 @@ const MATERIAL_LIST = [
   ['berries', 'Mixed berries', 'Produce', 'kg', [], 'cold', null, 1, 'Blueberries and raspberries, no mould.'],
   ['muffin', 'English muffins', 'Bakery', 'ea', ['Wheat'], 'dry', null, 24, 'Split, 70 g.'],
   ['flatbread', 'Flatbread', 'Bakery', 'ea', ['Wheat'], 'dry', null, 12, 'Soft, 25 cm.'],
+  ['shrimp', 'Shrimp, peeled and deveined', 'Fish', 'kg', ['Crustacean Shellfish'], 'cold', 3, 1, '26 to 30 a pound, tail off. 3 °C or colder at receipt.'],
+  ['tofu', 'Tofu, extra firm', 'Protein', 'kg', ['Soy'], 'cold', 4, 1.5, 'Extra firm, in water, 500 g blocks.'],
+  ['soy', 'Soy sauce', 'Dry goods', 'L', ['Soy', 'Wheat'], 'dry', null, 0.5, 'Naturally brewed.'],
+  ['romaine', 'Romaine hearts', 'Produce', 'kg', [], 'cold', null, 2, 'Crisp, pale hearts, no rust.'],
+  ['parm', 'Parmesan', 'Dairy and eggs', 'kg', ['Milk'], 'cold', 4, 1, 'Aged 24 months, in wedges.'],
+  ['sourdough', 'Sourdough loaves', 'Bakery', 'ea', ['Wheat'], 'dry', null, 4, 'Day-old is fine for crumb, 800 g.'],
 ];
 const MATERIALS = {};
 MATERIAL_LIST.forEach(([id, n, cat, u, al, store, limit, safety, spec]) => MATERIALS[id] = { id, n, cat, u, al, store, limit, safety, spec });
@@ -139,36 +129,23 @@ const PRODUCTS = [
   ['berries-b', 'berries', 'prodB', 'Mixed berries, 2 kg flat', 2, 11, 0.95],
   ['muffin-k', 'muffin', 'bake', 'English muffins, 24', 24, 0.42, 1],
   ['flatbread-k', 'flatbread', 'bake', 'Flatbread, 12', 12, 0.65, 1],
+  ['shrimp-f', 'shrimp', 'fish', 'Shrimp, 2 kg bag', 2, 18.5, 0.97],
+  ['tofu-b', 'tofu', 'prodB', 'Tofu, extra firm, 6 blocks', 3, 3.2, 1],
+  ['soy-y', 'soy', 'dry', 'Soy sauce, 2 L', 2, 4.5, 1],
+  ['romaine-a', 'romaine', 'prodA', 'Romaine, whole heads, 9 kg case', 9, 2.4, 0.78],
+  ['romaine-b', 'romaine', 'prodB', 'Romaine hearts, trimmed, 5 kg', 5, 3.3, 0.96],
+  ['parm-d', 'parm', 'dairy', 'Parmesan, 2 kg wedge', 2, 19, 0.92],
+  ['sourdough-k', 'sourdough', 'bake', 'Sourdough loaves, 6', 6, 3.1, 1],
 ].map(([id, m, sup, n, pack, price, yld]) => ({ id, m, sup, n, pack, price, yld }));
 const PRODUCT = Object.fromEntries(PRODUCTS.map(p => [p.id, p]));
 const productsOf = m => PRODUCTS.filter(p => p.m === m);
-
-/* ---------- resources: what limits how much can be made ----------
-   units at once, the window they run, and the share of rated time the house has validated (cycle times,
-   batch limits, cooling curves), written as minutes kept of every 100. Cooks are counted from the roster.    */
-const RESOURCES = {
-  combi: { n: 'Combi ovens', kitchen: 'main', units: 2, from: 6 * 60, to: 20 * 60, valid: 90, why: 'Loading, probing and cleaning between cycles', relief: 'Move a batch to a quieter hour, or roast it on the range.' },
-  range: { n: 'Range and kettles', kitchen: 'main', units: 3, from: 6 * 60, to: 20 * 60, valid: 90, why: 'Bringing kettles to the boil' },
-  blast: { n: 'Blast chiller', kitchen: 'main', units: 2, from: 6 * 60, to: 22 * 60, valid: 85, why: 'Cooling curve: 25 kg a shelf, 90 minutes to 5 °C', relief: 'Stagger a batch, or cool it in shallow pans in the walk-in with its curve logged.' },
-  coldprep: { n: 'Cold prep tables', kitchen: 'main', units: 4, from: 6 * 60, to: 20 * 60, valid: 90, why: 'Sanitizing between allergens' },
-  cooks: { n: 'Cooks, main kitchen', kitchen: 'main', units: 0, from: 6 * 60, to: 22 * 60, valid: 85, why: 'Breaks and handovers', roster: [[6 * 60, 14 * 60, 6], [14 * 60, 22 * 60, 4]] },
-  mixer: { n: 'Spiral mixer', kitchen: 'pastry', units: 1, from: 5 * 60, to: 17 * 60, valid: 90, why: 'Bowl changes and cleaning' },
-  deck: { n: 'Deck oven', kitchen: 'pastry', units: 2, from: 5 * 60, to: 17 * 60, valid: 85, why: 'Recovery between loads' },
-  pack: { n: 'Packing tables', kitchen: 'comm', units: 2, from: 5 * 60, to: 15 * 60, valid: 90, why: 'Labeling and checks' },
-};
-/* time a resource is not there today: maintenance, cleaning, absence. Minutes from midnight; units taken. */
-const DOWN = [
-  { r: 'combi', from: 14 * 60, to: 15 * 60, units: 1, why: 'Descaling, oven 2' },
-  { r: 'cooks', from: 6 * 60, to: 14 * 60, units: 1, why: 'One cook out today' },
-  { r: 'blast', from: 16 * 60, to: 17 * 60, units: 1, why: 'Defrost cycle' },
-];
 
 /* ---------- recipes: a graph, from purchased materials through components to what is served ----------
    out: what one batch makes. lines: per batch for a component, per portion for a served item; m is a material
    (usable quantity, before the supplier's yield), r another recipe. scale: linear unless the line is chef-validated.
    res: resource minutes per batch. dur: minutes from start to ready. life: hours of best quality and of safety.
    commit: the step after which the inputs can only become this. Served items made to order have mto: true.     */
-const RECIPES = {
+const BOOK = {
   roastchix: { n: 'Roasted chicken', kind: 'prep', kitchen: 'main', out: 7.7, u: 'kg', v: 3, maxBatch: 7.7, minBatch: 2,
     lines: [{ m: 'chix', q: 10 }, { m: 'oil', q: 0.2 }, { m: 'lemon', q: 0.3 }, { m: 'herbs', q: 0.1 }, { m: 'salt', q: 0.12, scale: 'chef' }],
     res: { combi: 60, cooks: 25, blast: 90 }, dur: 150, life: [48, 72], cool: true, commit: 'Marinate',
@@ -197,11 +174,11 @@ const RECIPES = {
     lines: [{ m: 'onion', q: 0.8 }, { m: 'sesame', q: 0.4 }, { m: 'herbs', q: 0.3 }],
     res: { coldprep: 15, cooks: 15 }, dur: 30, life: [48, 72], commit: 'Toast',
     steps: ['Slice and quick-pickle the onion', 'Toast the sesame', 'Pick the herbs', 'Combine at service, label'] },
-  hollandaise: { n: 'Hollandaise', kind: 'prep', kitchen: 'main', out: 1.5, u: 'kg', v: 2, maxBatch: 3, minBatch: 1.5, round: 1.5,
+  hollandaise: { n: 'Hollandaise', kind: 'prep', sites: ['hotel'], kitchen: 'main', out: 1.5, u: 'kg', v: 2, maxBatch: 3, minBatch: 1.5, round: 1.5,
     lines: [{ m: 'eggs', q: 12 }, { m: 'butter', q: 1 }, { m: 'lemon', q: 0.1 }, { m: 'salt', q: 0.01, scale: 'chef' }],
     res: { range: 15, cooks: 15 }, dur: 20, life: [4, 4], hot: true, commit: 'Emulsify',
     steps: ['Clarify the butter', 'Whisk yolks over heat', 'Mount with butter', 'Hold at 60 to 63 °C, four hours at most'] },
-  brioche: { n: 'Brioche loaves', kind: 'prep', kitchen: 'pastry', out: 6, u: 'ea', v: 4, maxBatch: 12, minBatch: 6, round: 6,
+  brioche: { n: 'Brioche loaves', kind: 'prep', sites: ['hotel'], kitchen: 'pastry', out: 6, u: 'ea', v: 4, maxBatch: 12, minBatch: 6, round: 6,
     lines: [{ m: 'flour', q: 2.4 }, { m: 'butter', q: 0.9 }, { m: 'eggs', q: 12 }, { m: 'milk', q: 0.4 }, { m: 'sugar', q: 0.3 }, { m: 'yeast', q: 0.08, scale: 'chef' }, { m: 'salt', q: 0.04, scale: 'chef' }],
     res: { mixer: 20, deck: 40, cooks: 40 }, dur: 14 * 60, life: [48, 96], commit: 'Mix', lead: 'Proofs overnight',
     steps: ['Mix to full development', 'Bulk ferment cold overnight', 'Shape into loaves', 'Proof two hours', 'Bake at 180 °C, 35 minutes', 'Cool, label'] },
@@ -224,10 +201,10 @@ const RECIPES = {
   salmonplate: { n: 'Salmon plate', kind: 'item', kitchen: 'main', out: 1, u: 'portion', v: 2, mto: true, cook: 18, assemble: 4,
     lines: [{ m: 'salmon', q: 1 }, { r: 'roastveg', q: 0.12 }, { r: 'cfarro', q: 0.1 }, { r: 'herbdress', q: 0.03 }],
     res: {}, dur: 22, life: [1, 1], commit: 'Fire' },
-  benedict: { n: 'Eggs Benedict', kind: 'item', kitchen: 'main', out: 1, u: 'portion', v: 2, mto: true, cook: 12, assemble: 4,
+  benedict: { n: 'Eggs Benedict', kind: 'item', sites: ['hotel'], kitchen: 'main', out: 1, u: 'portion', v: 2, mto: true, cook: 12, assemble: 4,
     lines: [{ m: 'muffin', q: 1 }, { m: 'eggs', q: 2 }, { r: 'hollandaise', q: 0.06 }, { m: 'bacon', q: 0.06 }],
     res: {}, dur: 16, life: [1, 1], commit: 'Fire' },
-  ftoast: { n: 'Brioche French toast', kind: 'item', kitchen: 'main', out: 1, u: 'portion', v: 2, mto: true, cook: 10, assemble: 3,
+  ftoast: { n: 'Brioche French toast', kind: 'item', sites: ['hotel'], kitchen: 'main', out: 1, u: 'portion', v: 2, mto: true, cook: 10, assemble: 3,
     lines: [{ r: 'brioche', q: 0.25 }, { m: 'eggs', q: 1 }, { m: 'milk', q: 0.05 }, { m: 'butter', q: 0.015 }, { m: 'berries', q: 0.04 }],
     res: {}, dur: 13, life: [1, 1], commit: 'Fire' },
   croiss: { n: 'Butter croissant', kind: 'item', kitchen: 'pastry', out: 1, u: 'portion', v: 1, mto: true, cook: 0, assemble: 1,
@@ -244,23 +221,39 @@ const RECIPES = {
     lines: [{ m: 'yogurt', q: 0.15 }, { r: 'granola', q: 0.04 }, { m: 'berries', q: 0.05 }],
     res: { pack: 15, cooks: 15 }, dur: 20, life: [24, 48], commit: 'Fill',
     steps: ['Fill yogurt', 'Granola in the lid cup', 'Berries on top', 'Lid, label'] },
+
+  /* made for the tower's counters and its add-ons */
+  pshrimp: { n: 'Poached shrimp', kind: 'prep', kitchen: 'main', sites: ['tower'], out: 2, u: 'kg', v: 1, maxBatch: 4, minBatch: 1, round: 0.5,
+    lines: [{ m: 'shrimp', q: 2.1 }, { m: 'lemon', q: 0.2 }, { m: 'salt', q: 0.03, scale: 'chef' }],
+    res: { range: 20, cooks: 15, blast: 30 }, dur: 50, life: [48, 72], cool: true, commit: 'Poach',
+    steps: ['Court bouillon: water, lemon, salt', 'Poach to 63 °C at the core, about 3 minutes', 'Shock in ice water', 'Blast chill to 5 °C', 'Label with lot, time and use-by'] },
+  gtofu: { n: 'Grilled sesame tofu', kind: 'prep', kitchen: 'main', sites: ['tower'], out: 2.5, u: 'kg', v: 1, maxBatch: 5, minBatch: 1.25, round: 1.25,
+    lines: [{ m: 'tofu', q: 2.6 }, { m: 'soy', q: 0.15 }, { m: 'sesame', q: 0.05 }, { m: 'oil', q: 0.08 }],
+    res: { combi: 25, cooks: 20, blast: 45 }, dur: 80, life: [48, 72], cool: true, commit: 'Marinate',
+    steps: ['Press and cut into slabs', 'Marinate: soy, sesame, oil', 'Grill in the combi at 230 °C, 15 minutes', 'Blast chill to 5 °C', 'Label'] },
+  caesardress: { n: 'Caesar dressing', kind: 'prep', kitchen: 'main', sites: ['tower'], out: 2, u: 'kg', v: 2, maxBatch: 4, minBatch: 1, round: 0.5,
+    lines: [{ m: 'eggs', q: 6 }, { m: 'oil', q: 1.1 }, { m: 'lemon', q: 0.25 }, { m: 'parm', q: 0.3 }, { m: 'salt', q: 0.02, scale: 'chef' }],
+    res: { coldprep: 15, cooks: 15 }, dur: 25, life: [48, 72], commit: 'Emulsify',
+    steps: ['Yolks and lemon in the bowl', 'Mount with oil', 'Fold in grated parmesan', 'Season, taste, label'] },
+  croutons: { n: 'Sourdough crumb', kind: 'prep', kitchen: 'pastry', sites: ['tower'], out: 1.5, u: 'kg', v: 1, maxBatch: 3, minBatch: 1.5, round: 1.5,
+    lines: [{ m: 'sourdough', q: 3 }, { m: 'oil', q: 0.15 }, { m: 'salt', q: 0.01, scale: 'chef' }],
+    res: { deck: 20, cooks: 15 }, dur: 45, life: [96, 168], commit: 'Toast',
+    steps: ['Tear the loaves into crumb', 'Toss with oil and salt', 'Toast at 180 °C until golden, 15 minutes', 'Cool, store airtight'] },
+  caesar: { n: 'Caesar salad', kind: 'item', kitchen: 'comm', sites: ['tower'], out: 1, u: 'portion', v: 2, maxBatch: 36,
+    lines: [{ m: 'romaine', q: 0.12 }, { r: 'caesardress', q: 0.035 }, { m: 'parm', q: 0.015 }, { r: 'croutons', q: 0.02 }],
+    res: { pack: 25, cooks: 25 }, dur: 35, life: [24, 24], commit: 'Assemble',
+    steps: ['Cut the hearts, wash, spin dry', 'Dress to order at the counter: dressing on the side here', 'Parmesan and crumb on top', 'Lid, label with allergens'] },
+  protbox: { n: 'Protein box', kind: 'item', kitchen: 'comm', sites: ['tower'], out: 1, u: 'portion', v: 1, maxBatch: 30,
+    lines: [{ r: 'roastchix', q: 0.1 }, { r: 'cfarro', q: 0.12 }, { r: 'roastveg', q: 0.1 }, { r: 'herbdress', q: 0.03 }],
+    res: { pack: 25, cooks: 25 }, dur: 35, life: [24, 48], commit: 'Pack',
+    steps: ['Farro in the large well', 'Chicken and vegetables beside it', 'Dressing in the small cup', 'Lid, label'] },
 };
-Object.entries(RECIPES).forEach(([id, r]) => { r.id = id; if (MATERIALS[id]) throw new Error('a recipe and a material share the id ' + id); });
-/* a variant inherits its master and records only what changes */
-Object.values(RECIPES).filter(r => r.master).forEach(r => {
-  const m = RECIPES[r.master];
-  ['lines', 'res', 'dur', 'life', 'commit', 'steps'].forEach(k => { if (r[k] === undefined) r[k] = m[k]; });
-  if (r.swap) r.lines = m.lines.map(l => r.swap[l.r] ? { ...r.swap[l.r] } : l);
-});
 /* versions: who changed what. The newest approved version is the one the kitchen makes. */
 const VERSIONS = {
   herbdress: [[1, 'First written', 'approved'], [2, 'Dill added for the salmon', 'approved'], [3, 'Salt down from 30 g to 20 g a batch', 'approved'], [4, 'Lemon zest added; yogurt from 1.4 to 1.3 kg', 'draft']],
   roastchix: [[1, 'First written', 'retired'], [2, 'Roast at 200 °C, not 180 °C', 'approved'], [3, 'Marinate before portioning', 'approved']],
   bowl: [[1, 'First written', 'retired'], [2, 'Farro up from 120 g to 150 g', 'approved'], [3, 'Garnish of pickled onion and sesame', 'approved']],
 };
-
-/* which outlets each served item reaches */
-const SERVED_AT = { bowl: [], bowlconf: ['conf'], bowlplant: ['conf'], salmonplate: ['rest', 'ird'], benedict: ['ird'], ftoast: ['rest', 'ird'], croiss: ['ird', 'market', 'cafeN', 'cafeS'], wrap: ['market', 'cafeN', 'cafeS'], salad: ['market', 'cafeN', 'cafeS'], granolacup: ['ird', 'market', 'cafeN', 'cafeS'] };
 
 /* ---------- event types: object.verb, past tense ----------
    Identity, door, place.registered and event.reversed are the platform's. These are the back of house's,
@@ -276,6 +269,8 @@ Object.assign(EV, {
   'waste.recorded': { group: 'material', carries: 'actor + place + thing' },
   'workorder.planned': { group: 'production', carries: 'place + thing', by: 'planner' },
   'workorder.released': { group: 'production', carries: 'actor + place + thing' },
+  'workorder.cancelled': { group: 'production', carries: 'actor + place + thing' },
+  'par.set': { group: 'production', carries: 'actor + place + payload' },
   'batch.started': { group: 'production', carries: 'actor + place + thing' },
   'batch.completed': { group: 'production', carries: 'actor + place + thing' },
   'batch.failed': { group: 'production', carries: 'actor + place + thing' },
@@ -284,6 +279,7 @@ Object.assign(EV, {
   'resource.down': { group: 'capacity', carries: 'place + payload' },
   'resource.restored': { group: 'capacity', carries: 'actor + place + payload' },
   'reserve.changed': { group: 'capacity', carries: 'actor + payload' },
+  'buffer.changed': { group: 'capacity', carries: 'actor + payload' },
   'temp.logged': { group: 'quality', carries: 'actor + place + thing' },
   'control.failed': { group: 'quality', carries: 'actor + place + thing' },
   'action.corrected': { group: 'quality', carries: 'actor + place + thing' },
@@ -310,6 +306,9 @@ Object.assign(EV, {
   'decision.recorded': { group: 'house', carries: 'actor + payload' },
 });
 const EV_GROUPS = ['identity', 'door', 'place', 'material', 'production', 'capacity', 'quality', 'procurement', 'fulfillment', 'house', 'correction'];
+
+/* who may set a par buffer: an outlet's own, or the house default */
+Object.assign(MAY, { bufLocal: ['exec', 'director'], bufAll: ['director'], pars: ['sous', 'exec'] });
 
 /* each person's own views */
 const PREF_DEFAULT = { home: 'today', density: 'comfortable', board: 'time' };

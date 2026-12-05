@@ -88,9 +88,9 @@ function irdView() {
 TABS.make = () => {
   const t = now(), v = ui.makeView, open = S.wos.filter(w => woState(w) !== 'done' && dayOf(nextBatch(w).start) <= 0).length;
   return page(`<div class="scroll" data-scroll="main">
-    ${head(`${KITCHENS.main.n} · ${KITCHENS.pastry.n} · ${KITCHENS.comm.n}`, 'Make', { sub: `<span class="asof">${plural(open, 'work order')} open today</span>` })}
-    ${tabsRow('makeView', v, [['board', 'Board'], ['cap', 'Capacity'], ['net', 'Network'], ['ird', 'In-room']])}
-    ${v === 'cap' ? capView() : v === 'net' ? networkView() : v === 'ird' ? irdView() : board()}
+    ${head(FLOW ? `${VENUE.name} · ${plural(Object.keys(KITCHENS).length, 'kitchen')} · ${plural(Object.keys(OUTLETS).length, 'outlet')}` : Object.values(KITCHENS).map(K => K.n).join(' · '), 'Make', { sub: `<span class="asof">${plural(open, 'work order')} open today</span>` })}
+    ${tabsRow('makeView', v, SITE.makeTabs)}
+    ${v === 'cap' ? capView() : v === 'net' ? networkView() : v === 'ird' && S.ird ? irdView() : v === 'flow' && FLOW ? flowView() : v === 'pars' ? parsView() : board()}
   </div>`);
 };
 
@@ -164,16 +164,18 @@ const WHATIF_ITEMS = ['bowlconf', 'bowlplant', 'wrap', 'salad', 'granolacup'];
 const WHATIF_AT = [11 * 60 + 30, 12 * 60 + 30, 14 * 60, 17 * 60, 19 * 60];
 SHEETS.whatif = () => {
   const s = ui.sheet, x = whatIf(s.item, s.q, s.at), past = atMin(0, s.at) <= now();
-  const alt = past || x.verdict === 'no' || x.verdict === 'late' ? earliestFit(s.item, s.q, WHATIF_AT) : null;
-  const words = { fits: ['It fits.', 'sage', 'Every resource it needs keeps its floor.'], floor: ['It fits, inside the floor.', 'amber', 'It uses the reserve floor. A sous chef or the executive chef decides.'], no: ['It does not fit.', 'coral', 'At least one resource runs out of minutes today.'], late: ['Too late to make in time.', 'coral', 'Its first batch would have to start before now.'] }[past ? 'late' : x.verdict];
+  const bad = past || ['no', 'late', 'lift'].includes(x.verdict), alt = bad ? earliestFit(s.item, s.q, WHATIF_AT) : null, L = x.lift;
+  const words = { fits: ['It fits.', 'sage', `Every resource it needs keeps its floor${L ? ', and lift A has a run for it' : ''}.`], floor: ['It fits, inside the floor.', 'amber', 'It uses the reserve floor. A sous chef or the executive chef decides.'], no: ['It does not fit.', 'coral', 'At least one resource runs out of minutes today.'], late: ['Too late to make in time.', 'coral', 'Its first batch would have to start before now.'],
+    lift: ['The lift cannot take it.', 'coral', `No run on lift A gets ${L ? plural(L.carts, 'cart') : 'it'} to ${L ? floorWord(OUTLETS[L.outlet].floor) : 'its floor'} in time: in the peak only one cart rides at a time, and the earlier runs are taken.`] }[past ? 'late' : x.verdict];
   return sheetHead('What if we add an event', 'Planned on the board as it stands, without netting stock: what is on hand is already promised.', 'Capacity') + `<div class="sh-b" data-scroll="swi">
     <div class="sec-l"><span class="eyebrow">Item</span></div><div class="chips">${WHATIF_ITEMS.map(id => `<button class="chip" data-a="wiSet" data-k="item" data-v="${id}" aria-pressed="${s.item === id}">${esc(R(id).n)}</button>`).join('')}</div>
     <div class="setrow"><div><b>Portions</b><span>${esc(R(s.item).n)}</span></div>${stepper('wiQ', 'q', s.q, { step: 10 })}</div>
     <div class="sec-l"><span class="eyebrow">Served at</span></div><div class="chips">${WHATIF_AT.map(m => `<button class="chip" data-a="wiSet" data-k="at" data-v="${m}" aria-pressed="${s.at === m}">${fmtTime(atMin(0, m))}</button>`).join('')}</div>
-    <div class="callout ${words[1] === 'sage' ? 'quiet' : words[1] === 'amber' ? 'amber' : ''}" style="margin-top:21px"><b>${words[0]}</b> ${words[2]}${alt != null ? ` The earliest it fits today is ${fmtTime(atMin(0, alt))}.` : past || x.verdict === 'no' || x.verdict === 'late' ? ' Nothing later today fits either.' : ''}</div>
+    <div class="callout ${words[1] === 'sage' ? 'quiet' : words[1] === 'amber' ? 'amber' : ''}" style="margin-top:21px"><b>${words[0]}</b> ${words[2]}${alt != null ? ` The earliest it fits today is ${fmtTime(atMin(0, alt))}.` : bad ? ' Nothing later today fits either.' : ''}</div>
+    ${L && !L.bad && !past ? `<div class="row"><div class="row-main"><span class="b"><span class="name">${FLOW.lifts.A.n}</span><span class="meta">${L.runs.map(r => `Leaves ${fmtTime(r.depart)} with ${plural(r.carts, 'cart')}, lands ${fmtTime(r.land)}`).join('; ')} · needed on ${floorWord(OUTLETS[L.outlet].floor)} by ${fmtTime(L.landBy)}</span></span></div></div>` : ''}
     ${x.rows.map(c => `<div class="row"><div class="row-main"><span class="b"><span class="name">${esc(c.n)}</span><span class="meta">Needs ${Math.round(c.extra)} min · ${c.head >= 0 ? `${Math.round(c.head)} left above the floor` : c.reserve - c.extra >= 0 ? `${Math.round(c.floor + c.head)} of the floor’s ${Math.round(c.floor)} left` : `${Math.round(c.extra - c.reserve)} min short`}</span></span></div></div>`).join('')}
     ${x.p.wos.length ? `<div class="sec-l" style="margin-top:21px"><span class="eyebrow">It would add</span></div>${x.p.wos.map(w => `<div class="ln"><span class="lq">${fmtTime(w.start)}</span><span class="lnn">${esc(R(w.rid).n)}<small>${qtyOf(w.rid, w.q)}${w.batches.length > 1 ? ' in ' + w.batches.length + ' batches' : ''}</small></span></div>`).join('')}` : ''}
-  </div><div class="sh-f">${can('reserve') && !past && x.verdict !== 'no' && x.verdict !== 'late' ? `<button class="btn primary grow" data-a="reserve">Reserve it</button>` : `<p class="small grow">${!can('reserve') ? 'A sous chef or the executive chef reserves capacity.' : 'Change the event to find a fit.'}</p>`}</div>`;
+  </div><div class="sh-f">${can('reserve') && !bad ? `<button class="btn primary grow" data-a="reserve">Reserve it</button>` : `<p class="small grow">${!can('reserve') ? 'A sous chef or the executive chef reserves capacity.' : 'Change the event to find a fit.'}</p>`}</div>`;
 };
 
 SHEETS.tr = () => {
