@@ -73,7 +73,7 @@ function hallView() {
 function buildSection(id) {
   const r = R(id);
   if (!r || !r.build || !SITE.builds || !SITE.builds[r.build]) return '';
-  const b = buildCheck(id), g = x => `${esc(cap(labelName(x.m)))}, ${Math.round(x.kg * 1000)} g`;
+  const b = buildCheck(id), g = (x, i) => `${esc(i ? labelName(x.m) : cap(labelName(x.m)))} ${Math.round(x.kg * 1000)} g`;
   return `<div class="sec-l" style="margin-top:34px"><span class="eyebrow">The build rule</span><span class="small">${esc(b.B.n.replace(/^The /, '').toLowerCase())}</span></div>
     ${b.rows.map(x => `<div class="rule"><b>${cap(numWord(x.n))} ${esc(lc(x.label))}${x.n > 1 ? 's' : ''} ${x.ok ? pill('Holds', 'sage') : pill('Breaks', 'coral')}</b>${x.have.length ? x.have.map(g).join(', ') : 'None in the recipe'}${x.ok ? '' : `. ${esc(x.why)}`}.</div>`).join('')}
     ${b.opt.map(x => `<div class="rule"><b>${esc(x.label)}, if wanted ${pill(x.have.length ? 'In the recipe' : 'Left out')}</b>${x.have.length ? x.have.map(g).join(', ') : 'Not used'}.</div>`).join('')}
