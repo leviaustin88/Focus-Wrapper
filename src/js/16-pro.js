@@ -75,7 +75,7 @@ function serviceTimes() {
   const ed = can('standard'), L = periodList(), cur0 = periodNow(), menuWhen = c => !c.when || c.when === 'all' ? 'All day' : L.filter(p => c.when.includes(p.id)).map(p => p.n).join(', ');
   const step = (p, i) => ed && i > 0 ? `<span class="stepper"><button class="ib" data-a="periodMove" data-p="${p.id}" data-d="-1" aria-label="${p.n} begins earlier">${I.minus}</button><span>${hhmm(p.s)}</span><button class="ib" data-a="periodMove" data-p="${p.id}" data-d="1" aria-label="${p.n} begins later">${I.plus}</button></span>` : hhmm(p.s);
   return `<div class="gh"><span class="eyebrow">Service times</span><b>${L.filter(p => p.open).length} of ${L.length} open · universal</b></div>
-    <p class="small" style="margin-top:8px">The service day runs from ${hhmm(300)} to ${hhmm(300)}. Late night belongs to the evening it follows.</p>
+    <p class="small" style="margin-top:8px">The service day runs from ${hhmm(300)} to ${hhmm(300)}. Late night belongs to the evening it follows. On weekends brunch runs heavy, through to the afternoon, in place of lunch. Midweek it is limited, with its own prices.</p>
     ${L.map((p, i) => `<div class="st"><span class="sn">${p.n}${p.id === cur0.id ? pill('Now', 'sage') : ''}<small>${hhmm(p.s)} to ${hhmm(p.e)}${p.open ? '' : ' · closed in this house'}</small></span>${ed ? `<button class="btn sm" data-a="periodOpen" data-p="${p.id}">${p.open ? 'Close' : 'Open'}</button>` : `<span class="sr">${p.open ? 'Open' : 'Closed'}</span>`}</div>
       ${ed && i > 0 ? `<div class="st wide"><span class="sn"><small>${p.n} begins</small></span><span class="sr">${step(p, i)}</span></div>` : ''}`).join('')}
     <p class="small" style="margin-top:8px">${ed ? 'The first period always opens the day. Others move by half an hour.' : 'A GM or admin seat opens a period and moves when it begins.'} Choosing an operation type opens its usual periods.</p>
@@ -85,9 +85,9 @@ function serviceTimes() {
       <p class="title" style="margin-top:13px">${esc(g.n)}</p><p class="body2" style="margin-top:5px">${esc(g.line)}</p>
       <div class="kv">${g.hours.map(([n, a, b]) => `<div class="f"><span class="eyebrow">${n}</span><span class="v col"><span>${hhmm(a)} to ${hhmm(b)}</span><span class="small">${programRuns(a, b)}</span></span></div>`).join('')}
         <div class="f"><span class="eyebrow">Specials</span><span class="v col">${Object.entries(g.specials).filter(([id]) => ITEMS[id]).map(([id, p]) => `<span>${esc(ITEMS[id].n)} · <s>${money(ITEMS[id].p)}</s> ${money(p)}</span>`).join('')}</span></div>
-        <div class="f"><span class="eyebrow">The look</span><span class="v col"><span>${LOOKS.find(l => l[0] === g.look)[1]} during its hours</span><span class="small">On the guest’s screens always. For the team, when their style follows the device.</span></span></div></div>
-      ${ed ? `<div class="chips" style="margin-top:13px">${LOOKS.filter(l => l[0] !== 'auto').map(([k, l]) => `<button class="chip" data-a="programSet" data-g="${g.id}" data-k="look" data-v="${k}" aria-pressed="${g.look === k}">${l}</button>`).join('')}</div>` : ''}
-      <div class="links" style="margin-top:8px"><button class="link plain" data-a="lookPreview" data-g="${g.id}">${ui.lookPreview === g.id ? 'End the preview' : 'Preview the look'}</button>${ed ? `<button class="link plain" data-a="programSet" data-g="${g.id}" data-k="on">${g.on ? 'Turn it off' : 'Turn it on'}</button>` : ''}</div>`).join('')}`;
+        <div class="f"><span class="eyebrow">The look</span><span class="v col"><span>${g.look ? LOOKS.find(l => l[0] === g.look)[1] + ' during its hours' : 'The house look'}</span><span class="small">${g.look ? 'On the guest’s screens always. For the team, when their style follows the device.' : 'This program changes the menu, not the look.'}</span></span></div>${g.days ? `<div class="f"><span class="eyebrow">Days</span><span class="v">${g.days.length === 5 && !g.days.includes(0) && !g.days.includes(6) ? 'Monday to Friday' : g.days.map(x => WD[x]).join(', ')}</span></div>` : ''}</div>
+      ${ed && g.look ? `<div class="chips" style="margin-top:13px">${LOOKS.filter(l => l[0] !== 'auto').map(([k, l]) => `<button class="chip" data-a="programSet" data-g="${g.id}" data-k="look" data-v="${k}" aria-pressed="${g.look === k}">${l}</button>`).join('')}</div>` : ''}
+      <div class="links" style="margin-top:8px">${g.look ? `<button class="link plain" data-a="lookPreview" data-g="${g.id}">${ui.lookPreview === g.id ? 'End the preview' : 'Preview the look'}</button>` : ''}${ed ? `<button class="link plain" data-a="programSet" data-g="${g.id}" data-k="on">${g.on ? 'Turn it off' : 'Turn it on'}</button>` : ''}</div>`).join('')}`;
 }
 
 const PRO_BODY = {
@@ -117,6 +117,9 @@ const PRO_BODY = {
     <div class="chips" style="margin-top:13px">${OP_TYPES.map(([k, l]) => `<button class="chip" data-a="opType" data-v="${k}" aria-pressed="${k === cur[0]}" ${ed ? '' : 'disabled'}>${l}</button>`).join('')}</div>
     <div class="gh"><span class="eyebrow">Usually open</span><b>${cur[3].length === PERIODS.length ? 'around the clock' : plural(cur[3].length, 'meal period')}</b></div>
     <p class="body2" style="margin-top:13px">${PERIODS.filter(p => cur[3].includes(p[0])).map(p => p[1]).join(', ')}. Service times are set under Service.</p>
+    <div class="gh"><span class="eyebrow">The door</span><b>${DOOR_POLICY.find(x => x[0] === doorPolicy())[1]}</b></div>
+    <div class="opts" style="margin-top:13px">${DOOR_POLICY.map(([k, l, d]) => `<button class="opt" data-a="doorPolicySet" data-v="${k}" aria-pressed="${doorPolicy() === k}" ${ed ? '' : 'disabled'}>${l}<small>${d}</small></button>`).join('')}</div>
+    <p class="small" style="margin-top:8px">Either way, nobody is seated before the check at the door, and it comes with a human greeting.</p>
     <div class="gh"><span class="eyebrow">Usually runs</span><b>${plural(cur[2].length, 'service')}</b></div>
     <div class="list">${cur[2].map(s => `<button data-a="proSvc" data-s="${s}"><span class="lb"><b>${SVC[s].n}</b><span>${SVC[s].where}</span></span>${I.chev}</button>`).join('')}</div>
     <div class="gh"><span class="eyebrow">This house</span><b>${esc(VENUE.name)}</b></div>
@@ -170,7 +173,7 @@ SCREENS.proch = () => {
 /* ---------- pre-shift: the room is confirmed line by line, then approved by a seat ---------- */
 SCREENS.preshift = () => {
   const n = now(), tomorrow = ui.preDay === 'tomorrow', key = dayKey(n + (tomorrow ? DAY : 0)), p = preshiftFor(key), T = SVC[p.svc] || SVC.alacarte;
-  const items = preItems(p.svc), [a, b] = preCount(key), [ps, pt] = preState(key), open = SERVICE.open * MIN + dayStart(n + (tomorrow ? DAY : 0));
+  const items = preItems(p.svc), [a, b] = preCount(key), [ps, pt] = preState(key), open = serviceSpan(n + (tomorrow ? DAY : 0))[0] * MIN + dayStart(n + (tomorrow ? DAY : 0));
   const secs = [...new Set(items.map(x => x.sec))];
   const mid = p.approved ? `<button class="btn primary" data-a="${ui.preFrom === 'pro' ? 'proHome' : 'osOpen'}">Done</button>`
     : `<button class="btn primary" data-a="preApprove" data-k="${key}" ${a === b && can('approve') ? '' : 'disabled'}>${a < b ? `${a} of ${b} ready` : can('approve') ? 'Approve the room' : 'Needs a seat'}</button>`;

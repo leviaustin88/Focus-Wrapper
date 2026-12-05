@@ -274,8 +274,8 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .callout.amber{border-color:var(--amber)}
 .callout.quiet{border-color:var(--line2);color:var(--ink2)}
 .callout b{font-weight:600}
-#toast{position:absolute;left:var(--m);right:var(--m);bottom:calc(var(--sb) + 97px);z-index:30;display:flex;align-items:center;gap:13px;min-height:50px;padding:8px 8px 8px 21px;border-radius:25px;background:var(--toast);color:var(--toast-ink);font-size:14.5px;line-height:1.3;opacity:0;transform:translateY(8px);transition:opacity .28s ease,transform .28s ease;pointer-events:none;box-shadow:0 21px 34px -21px rgba(15,21,56,.6)}
-#toast.show{opacity:1;transform:none}
+#toast{position:absolute;left:var(--m);right:var(--m);bottom:calc(var(--sb) + 97px);z-index:30;display:flex;align-items:center;gap:13px;min-height:50px;padding:8px 8px 8px 21px;border-radius:25px;background:var(--toast);color:var(--toast-ink);font-size:14.5px;line-height:1.3;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .28s ease,transform .28s ease,visibility 0s linear .28s;pointer-events:none;box-shadow:0 21px 34px -21px rgba(15,21,56,.6)}
+#toast.show{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 #toast span{flex:1;padding:5px 13px 5px 0}
 #toast button{position:relative;flex:none;min-height:34px;padding:0 13px;border-radius:17px;border:1px solid currentColor;font:500 13px/1 var(--sans);pointer-events:auto;opacity:.92}
 #toast button::after{content:'';position:absolute;inset:-5px -4px}
@@ -507,8 +507,11 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 :root[data-look=nacre]{--flat:#f7f7fb;--bg:radial-gradient(1000px 640px at 84% -8%,rgba(244,201,226,.6) 0,transparent 60%),radial-gradient(900px 620px at -10% 36%,rgba(191,235,214,.55) 0,transparent 60%),radial-gradient(900px 560px at 60% 106%,rgba(188,208,250,.65) 0,transparent 62%),#f7f7fb;--ink:#171a2b;--text:#171a2b;--ink2:#454a63;--ink3:#656a81;--eyebrow:#3a3f58;--line:rgba(75,31,166,.14);--line2:rgba(75,31,166,.3);--violet:#4b1fa6;--violet-anon:#7564b8;--action:linear-gradient(100deg,#2a0e66,#4b1fa6 52%,#7a4fd0);--action-sh:inset 0 1px 0 rgba(255,255,255,.4),0 12px 26px -12px rgba(75,31,166,.7);--link:#4b1fa6;--blue-ink:#2f6b5e;--neutral-bg:#ecebf4;--neutral-t:#454a63;--pearl:radial-gradient(circle at 34% 30%,#fff 0 10%,#f4c9e2 34%,#bfebd6 58%,#bcd0fa 82%,#8e9fd6 100%);--pearl-sh:0 5px 13px -5px rgba(75,31,166,.45),inset 0 0 0 1px rgba(255,255,255,.6);--scrim:rgba(23,26,43,.3);--toast:#171a2b}
 :root[data-look=papyrus]{--violet-anon:#695da6;--flat:#f0e9d6;--bg:radial-gradient(1000px 640px at 84% -8%,rgba(246,226,192,.8) 0,transparent 60%),radial-gradient(900px 600px at -10% 40%,rgba(160,127,44,.12) 0,transparent 60%),#f0e9d6;--ink:#241c14;--text:#241c14;--ink2:#4d4132;--ink3:#6b604e;--eyebrow:#5a4c3a;--line:rgba(36,28,20,.14);--line2:rgba(36,28,20,.32);--glass:rgba(255,250,238,.55);--glass-b:rgba(255,250,238,.8);--glass-sh:inset 0 1px 0 rgba(255,252,244,.9),0 14px 34px -20px rgba(90,66,30,.35);--raised:rgba(247,241,226,.97);--solid:#f8f2e2;--sec:rgba(255,250,238,.78);--sec-b:rgba(36,28,20,.18);--violet:#4b1fa6;--action:linear-gradient(100deg,#8a3c1a,#a8572c 52%,#a07f2c);--action-ink:#fff8ea;--action-b:rgba(255,248,234,.45);--action-sh:inset 0 1px 0 rgba(255,255,255,.35),0 12px 26px -12px rgba(138,60,26,.6);--link:#8a3c1a;--blue-ink:#4a5530;--sage:#4a5530;--sage-bg:rgba(74,85,48,.14);--sage-t:#3c4627;--amber:#a07f2c;--amber-bg:rgba(160,127,44,.18);--amber-t:#6f5516;--coral:#9a3a2a;--coral-bg:rgba(154,58,42,.13);--coral-t:#8a3122;--signal:#3f5f9a;--signal-bg:rgba(63,95,154,.13);--signal-t:#2f4a7d;--neutral-bg:rgba(36,28,20,.07);--neutral-t:#5a4c3a;--dash:#b3a688;--nacre:linear-gradient(120deg,#e6d3a8,#c2a468,#e6d3a8);--pearl:radial-gradient(circle at 34% 30%,#fff 0 9%,#fbf3df 20%,#e6d3a8 48%,#c2a468 76%,#8a6a2c 100%);--pearl-sh:0 5px 13px -5px rgba(90,66,30,.55),inset 0 0 0 1px rgba(255,255,255,.5);--leaf-sh:drop-shadow(0 0 .5px rgba(36,28,20,.8)) drop-shadow(0 3px 5px rgba(90,66,30,.3));--scrim:rgba(36,28,20,.32);--toast:#241c14;--toast-ink:#f0e9d6;--paper:rgba(255,250,238,.55)}
 :root[data-look=chromium]{--violet-anon:#6f60af;--flat:#eef0f3;--bg:radial-gradient(1000px 600px at 80% -10%,#fff 0,transparent 60%),linear-gradient(165deg,#eceef2,#dfe3e9 45%,#f2f3f6 70%,#e3e6eb);--ink:#14171c;--text:#171a20;--ink2:#434a55;--ink3:#616874;--eyebrow:#3a4049;--line:rgba(20,23,28,.13);--line2:rgba(20,23,28,.3);--glass:rgba(255,255,255,.55);--raised:rgba(245,246,248,.97);--sec:rgba(255,255,255,.78);--sec-b:rgba(20,23,28,.16);--violet:#4b1fa6;--action:linear-gradient(100deg,#23272e,#4e5661 52%,#8a93a0);--action-b:rgba(255,255,255,.5);--action-sh:inset 0 1px 0 rgba(255,255,255,.4),0 12px 26px -12px rgba(20,23,28,.6);--link:#2f3742;--blue-ink:#4e5661;--neutral-bg:#e3e6eb;--neutral-t:#434a55;--dash:#a5acb7;--nacre:linear-gradient(120deg,#fff,#b9c0ca,#fff,#8a93a0);--pearl:radial-gradient(circle at 34% 30%,#fff 0 10%,#eef1f4 22%,#b9c0ca 50%,#6f7884 76%,#2b3038 100%);--pearl-sh:0 5px 13px -5px rgba(20,23,28,.55),inset 0 0 0 1px rgba(255,255,255,.6);--leaf-sh:drop-shadow(0 0 .5px rgba(20,23,28,.8)) drop-shadow(0 3px 5px rgba(20,23,28,.25));--scrim:rgba(20,23,28,.32);--toast:#14171c}
-:root[data-look=beyond] .pw-day,:root[data-look=mariana] .pw-day{display:none}
-:root[data-look=beyond] .pw-pearl,:root[data-look=mariana] .pw-pearl{display:block}
+/* Old Money and Ivory & Champagne: two of the five Lilli styles in the Lilli OS BEYOND style guide (section 04). Ground, ink, mute, dim, line, accent, gold and leaf are the guide's values. */
+:root[data-look=oldmoney]{--flat:#06191b;--bg:radial-gradient(900px 620px at 82% -8%,rgba(231,214,178,.1) 0,transparent 62%),radial-gradient(800px 560px at -8% 62%,rgba(13,44,47,.8) 0,transparent 60%),#06191b;--ink:#f3ece0;--text:#f3ece0;--ink2:rgba(243,236,224,.86);--ink3:rgba(243,236,224,.62);--eyebrow:rgba(243,236,224,.74);--line:rgba(231,214,178,.16);--line2:rgba(231,214,178,.34);--glass:rgba(9,32,35,.72);--glass-b:rgba(231,214,178,.16);--glass-sh:inset 0 1px 0 rgba(243,236,224,.05),0 14px 34px -20px rgba(0,0,0,.8);--raised:rgba(9,32,35,.97);--solid:#092023;--sec:rgba(13,44,47,.85);--sec-b:rgba(231,214,178,.26);--violet:#c9b7f2;--violet-anon:#a99ad4;--action:linear-gradient(100deg,#e7d6b2,#c9b182);--action-ink:#06191b;--action-b:rgba(243,236,224,.3);--action-sh:0 12px 26px -12px rgba(231,214,178,.45);--link:#e7d6b2;--blue-ink:#9fd8c9;--neutral-bg:#0d2c2f;--neutral-t:rgba(243,236,224,.78);--dash:rgba(231,214,178,.32);--pearl:radial-gradient(circle at 34% 30%,#fff 0 8%,#f3ece0 18%,#e7d6b2 46%,#8a7a52 74%,#0d2c2f 100%);--pearl-sh:0 0 21px rgba(231,214,178,.3),inset 0 0 0 1px rgba(255,255,255,.3);--scrim:rgba(6,25,27,.7);--toast:#f3ece0;--toast-ink:#06191b;--paper:rgba(9,32,35,.72);--sage:#7fbf98;--sage-bg:rgba(79,154,110,.16);--sage-t:#9fd8c9;--amber:#d9a94e;--amber-bg:rgba(196,138,42,.16);--amber-t:#f2c97d;--coral:#e08a7a;--coral-bg:rgba(196,96,79,.18);--coral-t:#ff9d8a;--signal:#8ea4ee;--signal-bg:rgba(79,111,216,.18);--signal-t:#a9baf3;--chart:#7f96ea;--chart-over:#d47362;--leaf-sh:drop-shadow(0 2px 3px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(243,236,224,.4));color-scheme:dark}
+:root[data-look=ivory]{--flat:#f6f1e7;--bg:radial-gradient(1000px 640px at 84% -8%,rgba(253,249,242,.9) 0,transparent 60%),radial-gradient(900px 600px at -10% 40%,rgba(160,135,82,.12) 0,transparent 60%),#f6f1e7;--ink:#1a1815;--text:#1a1815;--ink2:#4a443b;--ink3:#5e574d;--eyebrow:#5e574d;--line:rgba(160,135,82,.24);--line2:rgba(26,24,21,.3);--glass:rgba(253,249,242,.62);--glass-b:rgba(253,249,242,.85);--glass-sh:inset 0 1px 0 rgba(255,253,248,.9),0 14px 34px -20px rgba(90,70,30,.32);--raised:rgba(253,249,242,.97);--solid:#fdf9f2;--sec:rgba(253,249,242,.8);--sec-b:rgba(160,135,82,.3);--violet:#4b1fa6;--violet-anon:#6b5aa8;--action:linear-gradient(100deg,#6f5a2e,#8a7240 52%,#a08752);--action-ink:#fdf9f2;--action-b:rgba(253,249,242,.45);--action-sh:inset 0 1px 0 rgba(255,255,255,.35),0 12px 26px -12px rgba(138,114,64,.55);--link:#6f5a2e;--blue-ink:#4a6346;--sage:#5d7a58;--sage-bg:rgba(93,122,88,.14);--sage-t:#43593f;--amber:#9a6a12;--amber-bg:rgba(154,106,18,.15);--amber-t:#7a530c;--coral:#b8513e;--coral-bg:rgba(184,81,62,.12);--coral-t:#963f2f;--signal:#3f5f9a;--signal-bg:rgba(63,95,154,.12);--signal-t:#2f4a7d;--neutral-bg:#efe7d8;--neutral-t:#4a443b;--dash:#b5a684;--nacre:linear-gradient(120deg,#efe7d8,#c9b38a,#efe7d8);--pearl:radial-gradient(circle at 34% 30%,#fff 0 9%,#fdf9f2 20%,#efe7d8 48%,#c9b38a 76%,#8a7240 100%);--pearl-sh:0 5px 13px -5px rgba(90,70,30,.5),inset 0 0 0 1px rgba(255,255,255,.5);--leaf-sh:drop-shadow(0 0 .5px rgba(26,24,21,.8)) drop-shadow(0 3px 5px rgba(90,70,30,.28));--scrim:rgba(26,24,21,.32);--toast:#1a1815;--toast-ink:#f6f1e7;--paper:rgba(253,249,242,.6)}
+:root[data-look=beyond] .pw-day,:root[data-look=mariana] .pw-day,:root[data-look=oldmoney] .pw-day{display:none}
+:root[data-look=beyond] .pw-pearl,:root[data-look=mariana] .pw-pearl,:root[data-look=oldmoney] .pw-pearl{display:block}
 
 /* ---------- counts and waste: an item block, the four figures under a counted item, bars by weekday, the food and labor split ---------- */
 .cwit{padding-bottom:8px;border-bottom:1px solid var(--line)}
@@ -836,30 +839,34 @@ const CAN = {
 };
 const CAN_LABEL = [['approve', 'Approve the room before opening'], ['staff', 'Mark someone off, and see the schedule refill'], ['standard', 'Change a step window or the kitchen pace'], ['rooms', 'Choose the service a room runs'], ['vendors', 'Add a vendor'], ['payroll', 'See payroll figures'], ['seats', 'Assign seats']];
 const OP_TYPES = [
-  ['single', 'Single unit', ['alacarte', 'counter', 'lounge'], ['lunch', 'dinner']],
-  ['multi', 'Multi-unit', ['alacarte', 'counter', 'lounge', 'event'], ['lunch', 'dinner']],
+  ['single', 'Single unit', ['alacarte', 'counter', 'lounge'], ['brunch', 'lunch', 'dinner']],
+  ['multi', 'Multi-unit', ['alacarte', 'counter', 'lounge', 'event'], ['brunch', 'lunch', 'dinner']],
   ['campus', 'Campus or corporate dining', ['alacarte', 'edr', 'meeting', 'event', 'onfloor', 'counter', 'coffee', 'market', 'lounge'], ['breakfast', 'lunch', 'afternoon', 'dinner']],
-  ['hotel', 'Hotel or resort', ['alacarte', 'edr', 'meeting', 'event', 'lounge', 'coffee', 'market'], ['breakfast', 'lunch', 'afternoon', 'dinner', 'late']],
-  ['club', 'Private club', ['alacarte', 'edr', 'event', 'lounge'], ['lunch', 'dinner', 'late']],
-  ['pub', 'Pub or late-night bar', ['lounge', 'alacarte', 'counter'], ['lunch', 'afternoon', 'dinner', 'late']],
-  ['allday', 'Around the clock', ['counter', 'coffee', 'market'], ['breakfast', 'lunch', 'afternoon', 'dinner', 'late']],
+  ['hotel', 'Hotel or resort', ['alacarte', 'edr', 'meeting', 'event', 'lounge', 'coffee', 'market'], ['breakfast', 'brunch', 'lunch', 'afternoon', 'dinner', 'late']],
+  ['club', 'Private or members club', ['alacarte', 'edr', 'event', 'lounge'], ['brunch', 'lunch', 'dinner', 'late']],
+  ['pub', 'Pub or late-night bar', ['lounge', 'alacarte', 'counter'], ['brunch', 'lunch', 'afternoon', 'dinner', 'late']],
+  ['allday', 'Around the clock', ['counter', 'coffee', 'market'], ['breakfast', 'brunch', 'lunch', 'afternoon', 'dinner', 'late']],
   ['health', 'Healthcare', ['counter', 'coffee', 'market', 'onfloor'], ['breakfast', 'lunch', 'afternoon', 'dinner', 'late']],
   ['edu', 'Education', ['counter', 'coffee', 'market', 'event'], ['breakfast', 'lunch', 'dinner']],
   ['venue', 'Stadium or venue', ['counter', 'lounge', 'event', 'market'], ['afternoon', 'dinner', 'late']],
 ];
 /* The meal periods, universal: together they cover the whole service day, 5:00 AM to 5:00 AM. Each runs until the next begins.
    A house opens the ones it serves. Minutes are counted from the midnight that opens the service day, so late night ends at 1740, 5:00 AM. */
-const PERIODS = [['breakfast', 'Breakfast', 300], ['lunch', 'Lunch', 660], ['afternoon', 'Afternoon', 900], ['dinner', 'Dinner', 1020], ['late', 'Late night', 1380]];
+const PERIODS = [['breakfast', 'Breakfast', 300], ['brunch', 'Brunch', 600], ['lunch', 'Lunch', 660], ['afternoon', 'Afternoon', 900], ['dinner', 'Dinner', 1020], ['late', 'Late night', 1380]];
 const PERIOD_END = 1740;
 /* A program runs over chosen hours with its own specials, and its own look: a theme change, not only a menu change. */
 const PROGRAMS = [{ id: 'noshnom', n: 'Noshnom LATENIGHT', line: 'Late night and happy hour, with their own menu and their own look.', look: 'beyond',
-  hours: [['Happy hour', 960, 1080], ['Late night', 1380, 1740]], specials: { sspritz: 7, spetnat: 9, saioli: 6, olives: 5, oysters: 18, lnburger: 13 } }];
+  hours: [['Happy hour', 960, 1080], ['Late night', 1380, 1740]], specials: { sspritz: 7, spetnat: 9, saioli: 6, olives: 5, oysters: 18, lnburger: 13 } },
+  { id: 'midbrunch', n: 'Midweek brunch', line: 'Brunch, limited, Monday to Friday, with its own prices. Weekends run the full brunch.', look: null, days: [1, 2, 3, 4, 5],
+  hours: [['Brunch', 600, 660]], specials: { ftoast: 12, avotoast: 11, granola: 8 } }];
 const CUES = [['Timing', 'Anticipate needs. Act before being asked. Protect the flow of the guest experience.'], ['Awareness', 'Stay aware of the room at all times. See it. Own it. Solve it.'], ['Presence', 'Be calm, confident and approachable. Your energy sets the tone.'], ['Discretion', 'Conversations stay at the table. Respect privacy and confidentiality.'], ['Excellence', 'Execute the details with pride. Consistency builds trust.']];
 const PRE_GENERIC = ['Space walked from the guest’s side', 'Stations stocked and tested', 'Menus, labels and allergen notes current', 'Team briefed on the day and its guests', 'Manager approval before opening'];
 /* Every guest journey has at least three points: the door, the arrival and experience, and the exit.
    The door is a checkpoint: the QUID scanned on arrival, with a human greeting. The host then greets properly. */
 const JOURNEY = [['door', 'Door', 'A checkpoint on arrival: the QUID scanned, with a human greeting'], ['exp', 'Arrival and experience', 'The host’s proper welcome, and every touchpoint after it'], ['exit', 'Exit', 'The farewell, and the way out']];
-const CHECKPOINT = ['Checkpoint', 'On arrival', 'Door', 'Scan the QUID, or confirm the reservation, with a human greeting. A checkpoint, not the welcome.'];
+const CHECKPOINT = ['Checkpoint', 'On arrival', 'Door', 'A check at the door, with a human greeting: the QUID scanned, or the reservation or the party’s host confirmed. A checkpoint, not the welcome.'];
+/* The door policy: an open door names every walk-in party's host at the door; a members club admits members by QUID, and their guests with them. */
+const DOOR_POLICY = [['open', 'Open door', 'Walk-ins welcome. The person hosting is named at the door, or their QUID scanned'], ['members', 'Members club', 'Members enter by QUID, and their guests with them. Bookings are made by members']];
 const SERVICE_TYPES = [
   { id: 'alacarte', n: 'À la carte dining', where: 'Dining rooms, conference center dining', card: 1, line: 'Seamless. Intentional. Memorable.',
     door: ['Welcome', '30 seconds from the door', 'Host', 'A warm welcome. Confirm the reservation. Escort to the table, never point.'], beats: {},
@@ -910,7 +917,7 @@ const RUN_PHASE = { meeting: ['before', 'before', 'door', 'exp', 'exp', 'exp', '
 const SVC = Object.fromEntries(SERVICE_TYPES.map(s => [s.id, s]));
 const LIVE_SVC = SERVICE_TYPES.filter(s => s.beats).map(s => s.id);
 /* styles a person may wear. Daylight is the Lilli Lab pearl; the rest follow the brand sources named in styles.css */
-const LOOKS = [['auto', 'Follow the device'], ['day', 'Daylight'], ['pearl', 'Black Pearl'], ['beyond', 'Beyond'], ['mariana', 'Mariana'], ['chromium', 'Chromium'], ['nacre', 'Nacre'], ['papyrus', 'Papyrus']];
+const LOOKS = [['auto', 'Follow the device'], ['day', 'Daylight'], ['pearl', 'Black Pearl'], ['beyond', 'Beyond'], ['mariana', 'Mariana'], ['chromium', 'Chromium'], ['nacre', 'Nacre'], ['papyrus', 'Papyrus'], ['oldmoney', 'Old Money'], ['ivory', 'Ivory & Champagne']];
 const VENDOR_CATS = ['Produce', 'Dairy and eggs', 'Fish', 'Bakery', 'Wine and spirits', 'Coffee and tea', 'Linen', 'Other'];
 /* what a guest asked for, and how long the house gives itself to bring it */
 const PROMISES = { water: ['Water', 2], bread: ['Bread', 3], answer: ['An answer', 5], manager: ['A manager', 5] };
@@ -1011,6 +1018,14 @@ const MENU = [
     { id: 'pot', n: 'Chocolate Pot de Crème', p: 12, al: ['Coconut'] },
     { id: 'sorbet', n: 'Seasonal Sorbet', p: 9, g: ['sorbet'] },
     { id: 'cheese', n: 'Cheese Plate', p: 18, al: ['Milk', 'Tree Nuts', 'Wheat'] },
+  ] }] },
+  { id: 'brunch', n: 'Brunch', c: 2, when: ['brunch'], sections: [{ n: 'Weekends, and a few midweek', items: [
+    { id: 'shakshuka', n: 'Shakshuka', p: 17, al: ['Eggs'] },
+    { id: 'benedict', n: 'Mushroom Benedict', p: 18, al: ['Eggs', 'Wheat', 'Milk'] },
+    { id: 'ftoast', n: 'Brioche French Toast', p: 16, al: ['Wheat', 'Eggs', 'Milk'], mid: 1 },
+    { id: 'avotoast', n: 'Avocado Toast', p: 14, al: ['Wheat'], mid: 1 },
+    { id: 'granola', n: 'Granola and Yogurt', p: 11, al: ['Milk', 'Tree Nuts'], mid: 1 },
+    { id: 'mimosa', n: 'Mimosa', p: 12, bev: 1, c: 0 },
   ] }] },
   { id: 'late', n: 'Late night', c: 2, when: ['late'], sections: [{ n: 'After eleven', items: [
     { id: 'lnburger', n: 'Late Night Smash Burger', p: 16, al: ['Wheat', 'Milk'] },
@@ -1563,7 +1578,7 @@ function suggestTables(party, start, dur, o = {}) {
 function slotInfo(dayMs, party, ignoreId) {
   const base = dayStart(dayMs), key = dayKey(dayMs), n = now(), out = [];
   const dayRes = S.res.filter(r => dayKey(r.at) === key && LIVE.includes(r.status) && r.id !== ignoreId);
-  for (let m = SERVICE.open; m <= SERVICE.lastSeat; m += SERVICE.slot) {
+  for (const m of seatMinutes(dayMs)) {
     const at = base + m * MIN;
     const covers = sum(dayRes.filter(r => r.at >= at && r.at < at + SERVICE.slot * MIN), r => r.party);
     let state = 'past', fits = 0;
@@ -1576,9 +1591,10 @@ function slotInfo(dayMs, party, ignoreId) {
   return out;
 }
 /* covers arriving per slot, for the pacing chart */
-function pacing(dayMs) {
-  const base = dayStart(dayMs), list = resOn(dayKey(dayMs)).filter(r => !['cancelled', 'noshow'].includes(r.status)), out = [];
-  for (let m = SERVICE.open; m <= SERVICE.lastSeat; m += SERVICE.slot) {
+// Covers arriving per 15 minutes: across the day, or within one period (the pace chart shows one at a time).
+function pacing(dayMs, pid) {
+  const base = dayStart(dayMs), list = resOn(dayKey(dayMs)).filter(r => !['cancelled', 'noshow'].includes(r.status)), out = [], per = pid && periodList(dayMs).find(p => p.id === pid);
+  for (const m of seatMinutes(dayMs).filter(m => !per || (m >= per.s && m < per.e))) {
     const at = base + m * MIN;
     out.push({ at, covers: sum(list.filter(r => r.at >= at && r.at < at + SERVICE.slot * MIN), r => r.party) });
   }
@@ -1638,22 +1654,31 @@ function shiftStats() {
    state: done | pending | blank (a later step was marked, this one never was) | skip (not ordered) | later       */
 /* ---------- TABLESIDE PRO: who may do what, and which standard a table runs on ---------- */
 /* ---------- service times: the periods a house opens, and the program running now ---------- */
-const periodSet = () => { const p = (S.pro && S.pro.periods) || {}; return { starts: { ...Object.fromEntries(PERIODS.map(([k, , m]) => [k, m])), ...(p.starts || {}) }, open: p.open || ['dinner', 'late'] }; };
-const periodList = () => { const P = periodSet(); return PERIODS.map(([id, n], i) => ({ id, n, s: P.starts[id], open: P.open.includes(id) })).map((x, i, a) => ({ ...x, e: i + 1 < a.length ? a[i + 1].s : PERIOD_END })); };
+const periodSet = () => { const p = (S.pro && S.pro.periods) || {}; return { starts: { ...Object.fromEntries(PERIODS.map(([k, , m]) => [k, m])), ...(p.starts || {}) }, open: p.open || ['brunch', 'dinner', 'late'] }; };
+const isWeekend = ms => [0, 6].includes(new Date(dayNoon(ms)).getDay());
+// The periods of one service day. On a weekend brunch runs heavy, through to the afternoon, in place of lunch.
+const periodList = (ms = now()) => { const P = periodSet(), wk = isWeekend(ms);
+  return PERIODS.filter(([id]) => !(wk && id === 'lunch')).map(([id, n]) => ({ id, n, s: P.starts[id], open: P.open.includes(id), heavy: id === 'brunch' && wk, limited: id === 'brunch' && !wk })).map((x, i, a) => ({ ...x, e: i + 1 < a.length ? a[i + 1].s : PERIOD_END })); };
+/* Bookings cover every open period, first come, first served. Adjoining open periods are one stretch; the last seating is 75 minutes before a stretch closes. */
+const LAST_SEAT = 75;
+const spansOf = dayMs => periodList(dayMs).filter(p => p.open).reduce((acc, p) => { const l = acc[acc.length - 1]; if (l && l[1] === p.s) l[1] = p.e; else acc.push([p.s, p.e]); return acc; }, []);
+const seatMinutes = dayMs => spansOf(dayMs).flatMap(([s, e]) => { const out = []; for (let m = s; m <= Math.max(s, e - LAST_SEAT); m += SERVICE.slot) out.push(m); return out; });
+const serviceSpan = dayMs => { const sp = spansOf(dayMs); return sp.length ? [sp[0][0], sp[sp.length - 1][1]] : [SERVICE.open, SERVICE.close]; };
 const minuteOf = ms => Math.round((ms - dayStart(ms)) / MIN);                                 // minutes from the midnight that opens the service day: 300 to 1739
-const periodAt = ms => { const m = minuteOf(ms); return periodList().find(p => m >= p.s && m < p.e) || periodList()[0]; };
+const periodAt = ms => { const m = minuteOf(ms), L = periodList(ms); return L.find(p => m >= p.s && m < p.e) || L[0]; };
 const periodNow = () => periodAt(now());
 const programs = () => PROGRAMS.map(P => { const o = ((S.pro && S.pro.programs) || {})[P.id] || {}; return { ...P, on: o.on !== false, look: o.look || P.look }; });
-const programAt = ms => { const m = minuteOf(ms), per = periodAt(ms); if (!per.open) return null; return programs().find(P => P.on && P.hours.some(([, a, b]) => m >= a && m < b)) || null; };
+const programAt = ms => { const m = minuteOf(ms), per = periodAt(ms), wd = new Date(dayNoon(ms)).getDay(); if (!per.open) return null; return programs().find(P => P.on && (!P.days || P.days.includes(wd)) && P.hours.some(([, a, b]) => m >= a && m < b)) || null; };
 const programNow = () => programAt(now());
 const hhmm = m => fmtTime(dayStart(now()) + m * MIN);
 const serviceLabel = () => { const p = periodNow(), g = programNow(); return p.open ? p.n + (g ? ' · ' + g.n : '') : 'Closed now'; };
 /* the menu, now: a part runs in its periods, or all day whenever the house is open. A program's specials price what it covers. */
-const servedAt = (it, ms) => { const per = periodAt(ms); return per.open && (it.when === 'all' || it.when.includes(per.id)); };
+const servedAt = (it, ms) => { const per = periodAt(ms); return per.open && (it.when === 'all' || it.when.includes(per.id)) && !(per.limited && it.cat === 'brunch' && !it.mid); };
 const servedNow = it => servedAt(it, now());
 const specialNow = it => { const g = programNow(); return g && g.specials[it.id] != null && g.specials[it.id] < it.p ? { price: g.specials[it.id], program: g } : null; };
 const priceNow = it => { const s = specialNow(it); return s ? s.price : it.p; };
-const servedWhen = it => { if (it.when === 'all') return 'Served all day'; const ps = periodList().filter(p => it.when.includes(p.id) && p.open); return ps.length ? 'Served at ' + ps.map(p => `${p.n.toLowerCase()}, from ${hhmm(p.s)}`).join('; ') : 'Not served in this house’s hours'; };
+const servedWhen = it => { if (it.when === 'all') return 'Served all day'; if (it.cat === 'brunch' && !it.mid && periodNow().limited) return 'Weekend brunch only'; const ps = periodList().filter(p => it.when.includes(p.id) && p.open); return ps.length ? 'Served at ' + ps.map(p => `${p.n.toLowerCase()}, from ${hhmm(p.s)}`).join('; ') : 'Not served in this house’s hours'; };
+const doorPolicy = () => (S.pro && S.pro.door === 'members') ? 'members' : 'open';
 const levelOf = id => (S.pro.levels && S.pro.levels[id]) || (STAFF[id] ? STAFF[id].level : 'associate');
 const can = what => !!S.user && CAN[what].includes(levelOf(S.user));
 /* Pay is transparent by design. Labor dollars and pay by role are shown to every seat, or, where the house chooses, to the whole team.
@@ -1680,8 +1705,8 @@ const journeyOk = id => { const J = journeyOf(id); return J.door.length > 0 && J
 /* The door checkpoint of a table: scanned, or greeted with the reservation confirmed, or a walk-in greeted. */
 function checkpointOf(ch) {
   const r = ch.resId ? S.res.find(x => x.id === ch.resId) : null, g = ch.pid ? guestOf(ch.pid) : null, k = r && r.checkpoint;
-  const method = k ? k.method : g && g.quid ? 'quid' : r ? 'greeted' : 'walkin';
-  return { at: (k && k.at) || (r && r.arrivedAt) || ch.opened, method, words: method === 'quid' ? 'QUID scanned, with a greeting' : method === 'greeted' ? 'Greeted, reservation confirmed' : 'Walk-in, greeted at the door' };
+  const k2 = ch.checkpoint || k, method = k2 ? k2.method : g && g.quid ? 'quid' : r ? 'greeted' : 'walkin';
+  return { at: (k2 && k2.at) || (r && r.arrivedAt) || ch.opened, method, words: method === 'quid' ? 'QUID scanned, with a greeting' : method === 'greeted' ? 'Greeted, reservation confirmed' : method === 'named' ? 'Walk-in, host named at the door' : 'Walk-in, greeted at the door' };
 }
 /* Only the reservationist, or a guest with a QUID, takes part: noted for next time, or paying. */
 const participates = (ch, g) => !!g && (g.pid === ch.pid || !!g.quid);
@@ -2040,8 +2065,8 @@ function bookList(key, isToday) {
 
 const TLW = 26;                                               // px per 15 minutes
 function bookTimeline(dayMs, isToday) {
-  const key = dayKey(dayMs), base = dayStart(dayMs) + SERVICE.open * MIN, n = now();
-  const slots = (SERVICE.close - SERVICE.open) / SERVICE.slot, W = slots * TLW;
+  const [s0, e0] = serviceSpan(dayMs), key = dayKey(dayMs), base = dayStart(dayMs) + s0 * MIN, n = now();
+  const slots = Math.ceil((e0 - s0) / SERVICE.slot / 4) * 4, W = slots * TLW;
   const x = ms => (ms - base) / MIN / SERVICE.slot * TLW;
   const list = resOn(key).filter(r => !['cancelled', 'noshow'].includes(r.status));
   const blk = r => {
@@ -2072,12 +2097,13 @@ function bookTimeline(dayMs, isToday) {
 
 /* Covers arriving per 15 minutes against the kitchen's pace. One series; over-pace bars carry their count. */
 function paceChart(dayMs, isToday) {
-  const pc = pacing(dayMs), lim = S.settings.pace, n = now(), max = Math.max(lim, ...pc.map(p => p.covers)) * 1.2, sel = ui.paceSel != null ? pc[ui.paceSel] : null;
+  const open = periodList(dayMs).filter(p => p.open && seatMinutes(dayMs).some(m => m >= p.s && m < p.e)), cp = periodAt(now()), pid = (open.find(p => p.id === ui.pacePeriod) || (isToday && open.find(p => p.id === cp.id)) || open.find(p => p.id === 'dinner') || open[0] || {}).id;
+  const pc = pacing(dayMs, pid), lim = S.settings.pace, n = now(), max = Math.max(lim, ...pc.map(p => p.covers)) * 1.2, sel = ui.paceSel != null ? pc[ui.paceSel] : null;
   const bars = pc.map((p, i) => {
     const over = p.covers > lim, past = isToday && p.at + 15 * MIN <= n, cur = isToday && p.at <= n && n < p.at + 15 * MIN, pct = p.covers / max * 100;
     return `<button class="pb ${over ? 'over' : ''} ${past ? 'past' : ''} ${cur ? 'cur' : ''}" data-a="paceSel" data-i="${i}" aria-pressed="${ui.paceSel === i}" title="${fmtTime(p.at)} · ${plural(p.covers, 'cover')}" aria-label="${fmtTime(p.at)}, ${plural(p.covers, 'cover')}${over ? ', over pace' : ''}${cur ? ', now' : ''}"><i style="height:${pct}%"></i>${over ? `<b style="bottom:calc(${pct}% + 3px)">${p.covers}</b>` : ''}</button>`;
   }).join('');
-  return `<div class="pacechart" role="group" aria-label="Covers arriving per 15 minutes">
+  return `${open.length > 1 ? `<div class="chips" style="margin:8px 0">${open.map(p => `<button class="chip" data-a="pacePeriod" data-v="${p.id}" aria-pressed="${p.id === pid}">${p.n}</button>`).join('')}</div>` : ''}<div class="pacechart" role="group" aria-label="Covers arriving per 15 minutes">
     <div class="pc-plot"><span class="pc-lim" style="bottom:${lim / max * 100}%"><em>Pace ${lim}</em></span>${bars}</div>
     <div class="pc-x">${['5 PM', '6', '7', '8', '9'].map(l => `<span>${l}</span>`).join('')}</div>
     <p class="small" style="margin-top:8px">${sel ? `<b style="color:var(--ink)">${fmtTime(sel.at)}</b> · ${plural(sel.covers, 'cover')} booked${sel.covers > lim ? ' · over pace' : ''}` : 'Covers arriving per 15 minutes. Touch a bar to read it.'} ${tag('COMMITTED')}</p></div>`;
@@ -2141,7 +2167,7 @@ SCREENS.newres = () => {
     ${sec('Date', fmtDay(nr.day))}
     <div class="hs days" data-scroll="nrd">${days.map(d => { const dt = new Date(d); return `<button class="dayb" data-a="nrDay" data-d="${d}" aria-pressed="${d === nr.day}"><small>${d === dayNoon(n) ? 'Today' : WD[dt.getDay()]}</small><b>${dt.getDate()}</b></button>`; }).join('')}</div>
     ${sec('Time', nr.at ? fmtTime(nr.at) : 'Choose a time')}
-    ${slots.length ? `<div class="slots">${slots.map(s => `<button class="slot ${s.state}" data-a="nrTime" data-at="${s.at}" aria-pressed="${s.at === nr.at}" ${s.state === 'full' ? 'disabled' : ''}><b>${fmtT(s.at)[0]}</b><i>${lab[s.state]}</i></button>`).join('')}</div>` : `<p class="body2">Service has ended for this day.</p>`}
+    ${slots.length ? (per => periodList(nr.day).filter(p => p.open).map(p => { const ss = slots.filter(x => { const m = minuteOf(x.at); return m >= p.s && m < p.e; }); return ss.length ? `<p class="eyebrow lh">${p.n}${p.heavy ? ' · the full brunch' : p.limited ? ' · limited, midweek' : ''}</p><div class="slots">${ss.map(s => `<button class="slot ${s.state}" data-a="nrTime" data-at="${s.at}" aria-pressed="${s.at === nr.at}" ${s.state === 'full' ? 'disabled' : ''}><b>${fmtT(s.at)[0]}</b><i>${lab[s.state]}</i></button>`).join('')}</div>` : ''; }).join(''))() + `<p class="small" style="margin-top:13px">First come, first served. Every table can be booked, in every open period.</p>` : `<p class="body2">Service has ended for this day.</p>`}
     ${sec('Guest', g ? (g.quid ? 'QUID' : 'Anon') : '')}${guestBlock}
     ${sec('Occasion')}<div class="chips">${OCCASIONS.map(o => `<button class="chip" data-a="nrOcc" data-v="${o}" aria-pressed="${nr.occasion === o}">${o}</button>`).join('')}</div>
     ${sec('Seating')}<div class="chips">${SEATING.map(([k, l]) => `<button class="chip" data-a="nrSeat" data-v="${k}" aria-pressed="${pref.includes(k)}">${l}</button>`).join('')}</div>
@@ -2702,7 +2728,7 @@ function serviceTimes() {
   const ed = can('standard'), L = periodList(), cur0 = periodNow(), menuWhen = c => !c.when || c.when === 'all' ? 'All day' : L.filter(p => c.when.includes(p.id)).map(p => p.n).join(', ');
   const step = (p, i) => ed && i > 0 ? `<span class="stepper"><button class="ib" data-a="periodMove" data-p="${p.id}" data-d="-1" aria-label="${p.n} begins earlier">${I.minus}</button><span>${hhmm(p.s)}</span><button class="ib" data-a="periodMove" data-p="${p.id}" data-d="1" aria-label="${p.n} begins later">${I.plus}</button></span>` : hhmm(p.s);
   return `<div class="gh"><span class="eyebrow">Service times</span><b>${L.filter(p => p.open).length} of ${L.length} open · universal</b></div>
-    <p class="small" style="margin-top:8px">The service day runs from ${hhmm(300)} to ${hhmm(300)}. Late night belongs to the evening it follows.</p>
+    <p class="small" style="margin-top:8px">The service day runs from ${hhmm(300)} to ${hhmm(300)}. Late night belongs to the evening it follows. On weekends brunch runs heavy, through to the afternoon, in place of lunch. Midweek it is limited, with its own prices.</p>
     ${L.map((p, i) => `<div class="st"><span class="sn">${p.n}${p.id === cur0.id ? pill('Now', 'sage') : ''}<small>${hhmm(p.s)} to ${hhmm(p.e)}${p.open ? '' : ' · closed in this house'}</small></span>${ed ? `<button class="btn sm" data-a="periodOpen" data-p="${p.id}">${p.open ? 'Close' : 'Open'}</button>` : `<span class="sr">${p.open ? 'Open' : 'Closed'}</span>`}</div>
       ${ed && i > 0 ? `<div class="st wide"><span class="sn"><small>${p.n} begins</small></span><span class="sr">${step(p, i)}</span></div>` : ''}`).join('')}
     <p class="small" style="margin-top:8px">${ed ? 'The first period always opens the day. Others move by half an hour.' : 'A GM or admin seat opens a period and moves when it begins.'} Choosing an operation type opens its usual periods.</p>
@@ -2712,9 +2738,9 @@ function serviceTimes() {
       <p class="title" style="margin-top:13px">${esc(g.n)}</p><p class="body2" style="margin-top:5px">${esc(g.line)}</p>
       <div class="kv">${g.hours.map(([n, a, b]) => `<div class="f"><span class="eyebrow">${n}</span><span class="v col"><span>${hhmm(a)} to ${hhmm(b)}</span><span class="small">${programRuns(a, b)}</span></span></div>`).join('')}
         <div class="f"><span class="eyebrow">Specials</span><span class="v col">${Object.entries(g.specials).filter(([id]) => ITEMS[id]).map(([id, p]) => `<span>${esc(ITEMS[id].n)} · <s>${money(ITEMS[id].p)}</s> ${money(p)}</span>`).join('')}</span></div>
-        <div class="f"><span class="eyebrow">The look</span><span class="v col"><span>${LOOKS.find(l => l[0] === g.look)[1]} during its hours</span><span class="small">On the guest’s screens always. For the team, when their style follows the device.</span></span></div></div>
-      ${ed ? `<div class="chips" style="margin-top:13px">${LOOKS.filter(l => l[0] !== 'auto').map(([k, l]) => `<button class="chip" data-a="programSet" data-g="${g.id}" data-k="look" data-v="${k}" aria-pressed="${g.look === k}">${l}</button>`).join('')}</div>` : ''}
-      <div class="links" style="margin-top:8px"><button class="link plain" data-a="lookPreview" data-g="${g.id}">${ui.lookPreview === g.id ? 'End the preview' : 'Preview the look'}</button>${ed ? `<button class="link plain" data-a="programSet" data-g="${g.id}" data-k="on">${g.on ? 'Turn it off' : 'Turn it on'}</button>` : ''}</div>`).join('')}`;
+        <div class="f"><span class="eyebrow">The look</span><span class="v col"><span>${g.look ? LOOKS.find(l => l[0] === g.look)[1] + ' during its hours' : 'The house look'}</span><span class="small">${g.look ? 'On the guest’s screens always. For the team, when their style follows the device.' : 'This program changes the menu, not the look.'}</span></span></div>${g.days ? `<div class="f"><span class="eyebrow">Days</span><span class="v">${g.days.length === 5 && !g.days.includes(0) && !g.days.includes(6) ? 'Monday to Friday' : g.days.map(x => WD[x]).join(', ')}</span></div>` : ''}</div>
+      ${ed && g.look ? `<div class="chips" style="margin-top:13px">${LOOKS.filter(l => l[0] !== 'auto').map(([k, l]) => `<button class="chip" data-a="programSet" data-g="${g.id}" data-k="look" data-v="${k}" aria-pressed="${g.look === k}">${l}</button>`).join('')}</div>` : ''}
+      <div class="links" style="margin-top:8px">${g.look ? `<button class="link plain" data-a="lookPreview" data-g="${g.id}">${ui.lookPreview === g.id ? 'End the preview' : 'Preview the look'}</button>` : ''}${ed ? `<button class="link plain" data-a="programSet" data-g="${g.id}" data-k="on">${g.on ? 'Turn it off' : 'Turn it on'}</button>` : ''}</div>`).join('')}`;
 }
 
 const PRO_BODY = {
@@ -2744,6 +2770,9 @@ const PRO_BODY = {
     <div class="chips" style="margin-top:13px">${OP_TYPES.map(([k, l]) => `<button class="chip" data-a="opType" data-v="${k}" aria-pressed="${k === cur[0]}" ${ed ? '' : 'disabled'}>${l}</button>`).join('')}</div>
     <div class="gh"><span class="eyebrow">Usually open</span><b>${cur[3].length === PERIODS.length ? 'around the clock' : plural(cur[3].length, 'meal period')}</b></div>
     <p class="body2" style="margin-top:13px">${PERIODS.filter(p => cur[3].includes(p[0])).map(p => p[1]).join(', ')}. Service times are set under Service.</p>
+    <div class="gh"><span class="eyebrow">The door</span><b>${DOOR_POLICY.find(x => x[0] === doorPolicy())[1]}</b></div>
+    <div class="opts" style="margin-top:13px">${DOOR_POLICY.map(([k, l, d]) => `<button class="opt" data-a="doorPolicySet" data-v="${k}" aria-pressed="${doorPolicy() === k}" ${ed ? '' : 'disabled'}>${l}<small>${d}</small></button>`).join('')}</div>
+    <p class="small" style="margin-top:8px">Either way, nobody is seated before the check at the door, and it comes with a human greeting.</p>
     <div class="gh"><span class="eyebrow">Usually runs</span><b>${plural(cur[2].length, 'service')}</b></div>
     <div class="list">${cur[2].map(s => `<button data-a="proSvc" data-s="${s}"><span class="lb"><b>${SVC[s].n}</b><span>${SVC[s].where}</span></span>${I.chev}</button>`).join('')}</div>
     <div class="gh"><span class="eyebrow">This house</span><b>${esc(VENUE.name)}</b></div>
@@ -2797,7 +2826,7 @@ SCREENS.proch = () => {
 /* ---------- pre-shift: the room is confirmed line by line, then approved by a seat ---------- */
 SCREENS.preshift = () => {
   const n = now(), tomorrow = ui.preDay === 'tomorrow', key = dayKey(n + (tomorrow ? DAY : 0)), p = preshiftFor(key), T = SVC[p.svc] || SVC.alacarte;
-  const items = preItems(p.svc), [a, b] = preCount(key), [ps, pt] = preState(key), open = SERVICE.open * MIN + dayStart(n + (tomorrow ? DAY : 0));
+  const items = preItems(p.svc), [a, b] = preCount(key), [ps, pt] = preState(key), open = serviceSpan(n + (tomorrow ? DAY : 0))[0] * MIN + dayStart(n + (tomorrow ? DAY : 0));
   const secs = [...new Set(items.map(x => x.sec))];
   const mid = p.approved ? `<button class="btn primary" data-a="${ui.preFrom === 'pro' ? 'proHome' : 'osOpen'}">Done</button>`
     : `<button class="btn primary" data-a="preApprove" data-k="${key}" ${a === b && can('approve') ? '' : 'disabled'}>${a < b ? `${a} of ${b} ready` : can('approve') ? 'Approve the room' : 'Needs a seat'}</button>`;
@@ -3291,7 +3320,7 @@ function ctTonightTab(ed) {
       <p class="small" style="margin-top:8px">Over the ${done.length} of ${rows.length} items counted so far. Waste is what came back at its food cost. Labor waste is the same units at their labor cost.</p>`
     : `<p class="small" style="margin-top:21px">${ctBlank()}</p><p class="small" style="margin-top:8px">Waste and labor waste appear as each item is counted tonight.</p>`}
     <p class="small" style="margin-top:13px">${ed ? 'Count opens an item at what the checks say is left. Step it to what is on the shelf.' : 'A manager, GM or admin seat enters the night count.'}</p>
-    ${now() < dayStart(now()) + SERVICE.close * MIN ? `<div class="callout quiet" style="margin-top:13px" data-ct-open>Service runs until ${hm(SERVICE.close)}. Counted before then, what is still being sold reads as returned.</div>` : ''}
+    ${now() < dayStart(now()) + serviceSpan(now())[1] * MIN ? `<div class="callout quiet" style="margin-top:13px" data-ct-open>Service runs until ${hm(serviceSpan(now())[1])}. Counted before then, what is still being sold reads as returned.</div>` : ''}
     ${CT_CATS.map(c => { const rs = rows.filter(r => r.it.cat === c.id), dn = rs.filter(r => r.done);
       return fold('ct:' + c.id, c.n, dn.length ? ctFr(`${ctM(sum(dn, r => r.waste))} waste`, `${ctM(sum(dn, r => r.laborWaste))} labor waste`) : ctFr('Not counted', plural(rs.length, 'item')), rs.map(item).join(''), { def: 1, sub: `${dn.length} of ${rs.length} counted · ${sum(rs, r => r.sold)} sold` }); }).join('')}
     <div class="rule" data-ct-seam style="margin-top:21px"><b>The point of sale</b>Sold is read from tonight’s checks on this device, as each order is sent to the kitchen. TABLESIDE is the point of sale here. Nothing is read from another system, and nothing is sent to one.</div>
@@ -3811,6 +3840,14 @@ SHEETS.table = () => {
   </div><div class="sh-pad"></div>`;
 };
 
+SHEETS.doorCheck = () => { const sh = ui.sheet, mem = doorPolicy() === 'members';
+  return sheetHead('At the door', `${plural(sh.party, 'guest')}. Greet them, then check who is hosting.`, 'Checkpoint') + `
+  <div class="sh-b"><div class="rule"><b>${mem ? 'Members club' : 'Open door'}</b>${mem ? 'Members enter by QUID. Their guests come in with them.' : 'Every party has a host: the person whose QUID is scanned, or who is named here. They are the one who pays.'}</div>
+    <div class="links" style="margin-top:13px"><button class="btn" data-a="quidOpen" data-mode="door">Scan their QUID</button></div>
+    ${mem ? '' : `<div class="sec-l"><span class="eyebrow">Or name the host</span><span class="small">first and last name</span></div>
+    <input class="field" data-in="doorName" data-focus="doorName" placeholder="First and last name" value="${esc(sh.name || '')}" autocomplete="off">
+    <div class="links" style="margin-top:8px"><button class="btn" data-a="doorHost">They are hosting</button></div>`}
+    <p class="small" style="margin-top:13px">First come, first served: walk-ins take whatever is free and not booked.</p></div><div class="sh-pad"></div>`; };
 SHEETS.walkin = () => sheetHead('Walk-in', 'How many guests') + `
   <div class="sh-b"><div class="numgrid">${Array.from({ length: 8 }, (_, i) => i + 1).map(i => `<button data-a="walkinParty" data-n="${i}">${i}</button>`).join('')}</div></div><div class="sh-pad"></div>`;
 
@@ -4281,7 +4318,7 @@ function seatParty(o, tableId) {
   delete S.dirty[tableId]; delete S.linger[tableId];
   const c = {
     id: ++S.seq.chk, table: tableId, guests, seats: guests, server: TABLES[tableId].server, opened: n, status: 'open', closed: null, payments: [], items: [],
-    resId: r ? r.id : null, pid: g ? g.pid : null, seatPid: g ? { 1: g.pid } : {}, printedAt: null,
+    resId: r ? r.id : null, pid: g ? g.pid : null, seatPid: g ? { 1: g.pid } : {}, printedAt: null, checkpoint: o.checkpoint || null,
     steps: {}, promises: [], hold: null, asked: null,
   };
   S.checks.push(c);
@@ -4439,10 +4476,29 @@ Object.assign(A, {
   wlSeat(d) { ui.sheet = { type: 'seat', kind: 'wait', id: d.id, k: 'w' + d.id }; hideToast(); render(); },
   wlLeft(d) { const w = waitById(d.id); w.status = 'left'; emit('waitlist.left', { thing: w.id, payload: { waited_min: Math.round((now() - w.joined) / MIN) } }); save(); ui.sheet = null; render(); toast('Removed from the waitlist.'); },
   walkinOpen() { ui.sheet = { type: 'walkin' }; render(); },
-  walkinParty(d) { ui.sheet = { type: 'seat', kind: 'walkin', party: +d.n, k: 'wi' + d.n }; render(); },
+  walkinParty(d) { ui.sheet = { type: 'doorCheck', party: +d.n, name: '', next: null, k: 'dc' + d.n }; render(); },
+  /* past the door: the host is known, and the party goes to a table */
+  doorPass(g, method) {
+    const sh = ui.sheet, next = sh.next; if (!g) return;
+    const k = { at: now(), method };
+    if (next && next.t) { ui.sheet = { type: 'seat', kind: 'walkin', party: sh.party, pid: g.pid, checkpoint: k }; return A.seatAt({ t: next.t, kind: 'walkin', party: sh.party }); }
+    ui.sheet = { type: 'seat', kind: 'walkin', party: sh.party, pid: g.pid, checkpoint: k, k: 'wi' + sh.party }; render(); toast(`${esc(firstName(g.name))} is hosting a party of ${sh.party}.`);
+  },
+  doorHost() {
+    const sh = ui.sheet; if (!sh || sh.type !== 'doorCheck' || doorPolicy() === 'members') return;
+    const n = (sh.name || '').trim(); if (n.split(/\s+/).length < 2) return toast('A first and last name.');
+    A.doorPass(addGuest(n), 'named');
+  },
+  doorPolicySet(d) {
+    if (!can('rooms') || !DOOR_POLICY.some(x => x[0] === d.v) || doorPolicy() === d.v) return;
+    S.pro.door = d.v; emit('rule.changed', { actor: me().pid, place: VENUE.place, payload: { rule: 'door', to: d.v } }); save(); render();
+    toast(d.v === 'members' ? 'Members club: members enter by QUID, and their guests with them.' : 'Open door: every walk-in party’s host is named at the door.');
+  },
+  pacePeriod(d) { ui.pacePeriod = d.v; ui.paceSel = null; render(); },
   seatAt(d) {
     if (openFor(d.t) || S.linger[d.t] || S.dirty[d.t]) return toast(`Table ${d.t} is not ready to seat.`);
-    const sh = ui.sheet || {}, o = { kind: d.kind || sh.kind, id: d.id || sh.id, party: +d.party || sh.party, pid: sh.pid };
+    const sh = ui.sheet || {}, o = { kind: d.kind || sh.kind, id: d.id || sh.id, party: +d.party || sh.party, pid: sh.pid, checkpoint: sh.checkpoint };
+    if (o.kind === 'walkin' && !o.pid) { ui.sheet = { type: 'doorCheck', party: o.party, name: '', next: { t: d.t }, k: 'dc' + d.t }; return render(); }     // nobody is seated before the door check
     const c = seatParty(o, d.t);
     save(); buzz([15, 30, 15]); ui.sheet = null;
     if (c.server === S.user) { openOrder(c); toast(`Table ${c.table} is yours. ${plural(c.guests, 'guest')} seated.`); return; }
@@ -4466,7 +4522,9 @@ Object.assign(A, {
   nrSeat(d) { ui.nr.seating = tgl(ui.nr.seating, d.v); render(); },
   nrTable(d) { ui.nr.table = d.t; render(); },
   nrSave() {
-    const nr = ui.nr, g = nr.pid ? guestOf(nr.pid) : addGuest(nr.newName.trim(), nr.newPhone.trim());
+    const nr = ui.nr;
+    if (doorPolicy() === 'members' && !(nr.pid && guestOf(nr.pid) && guestOf(nr.pid).quid)) return toast('Members club: a booking is made with the member’s QUID.');
+    const g = nr.pid ? guestOf(nr.pid) : addGuest(nr.newName.trim(), nr.newPhone.trim());
     const pref = [...new Set([...nr.seating, ...g.seating])], dur = turnFor(nr.party);
     const best = suggestTables(nr.party, nr.at, dur, { ignoreId: nr.editId, pref }).filter(x => !x.warn)[0];
     const table = nr.table === 'auto' ? (best ? best.t.id : null) : nr.table === 'none' ? null : nr.table;
@@ -4530,7 +4588,7 @@ Object.assign(A, {
   },
   opType(d) {
     if (!can('rooms')) return; const t = OP_TYPES.find(o => o[0] === d.v); if (!t || S.pro.opType === d.v) return;
-    S.pro.opType = d.v; S.pro.periods = { ...(S.pro.periods || {}), open: t[3].slice() };
+    S.pro.opType = d.v; S.pro.periods = { ...(S.pro.periods || {}), open: t[3].slice() }; if (d.v === 'club') S.pro.door = 'members';
     emit('rule.changed', { actor: me().pid, place: VENUE.place, payload: { rule: 'operation', to: d.v, periods_open: t[3].length } });
     save(); render(); toast(`${t[1]}: ${t[3].length === PERIODS.length ? 'open around the clock' : plural(t[3].length, 'meal period') + ' open'}.`);
   },
@@ -4774,12 +4832,13 @@ Object.assign(A, {
       toast(`The record is ${esc(firstName(g.name))}’s now. Everything moved with it.`);
       return;
     }
-    const purpose = { find: 'guest book', nr: 'booking', wl: 'waitlist', seat: 'table service', pay: 'table service' }[sh.mode];
+    const purpose = { find: 'guest book', nr: 'booking', wl: 'waitlist', seat: 'table service', pay: 'table service', door: 'table service' }[sh.mode];
     const { g, how } = resolveQuid(q, purpose), first = esc(firstName(g.name));
     const note = how === 'directory' ? `${first}’s first visit here. What they share came with the QUID.` : how === 'idlayer' ? 'A valid QUID. Resolved at the id layer, simulated.' : `${first} is in your guest book.`;
     if (sh.mode === 'find') { ui.sheet = null; ui.guestFrom = 'main'; ui.guestPid = g.pid; save(); go('guest'); toast(note); return; }
     if (sh.mode === 'nr') { ui.nr.pid = g.pid; ui.nr.newName = ''; ui.sheet = null; save(); render(); toast(note); return; }
     if (sh.mode === 'wl') { ui.sheet = { ...sh.prev, pid: g.pid }; save(); render(); toast(note); return; }
+    if (sh.mode === 'door') { ui.sheet = sh.prev; A.doorPass(g, 'quid'); emit('door.entered', { actor: g.pid, place: VENUE.place, payload: { method: 'quid', at: 'door', party: (sh.prev || {}).party || null } }); save(); return; }
     if (sh.mode === 'pay') {                                            // scanned at payment: they host the table and pay
       const ch = cur(); if (!ch.pid) ch.pid = g.pid;
       emit('door.entered', { actor: g.pid, place: tablePlace(ch.table), payload: { method: 'quid', check: 'chk_' + ch.id, at: 'payment' } });
@@ -5013,6 +5072,7 @@ Object.assign(IN, {
   q(v) { ui.q = v; resetScroll.add('list'); render(); },
   receiptTo(v) { ui.pay.receiptTo = v; },
   payHostName(v) { ui.pay.hostName = v; },
+  doorName(v) { ui.sheet.name = v; },
   wlName(v) { ui.sheet.name = v; const b = document.querySelector('[data-a=wlSave]'); if (b) b.disabled = !v.trim(); },
   wlPhone(v) { ui.sheet.phone = v; },
   inviteEmail(v) { ui.sheet.email = v; },
@@ -5154,7 +5214,7 @@ let lastSheet = null, lastView = null;
 function applyLook() {
   let look = (S && S.settings && S.settings.look) || 'auto';
   const g = S && S.pro ? (ui.lookPreview ? programs().find(x => x.id === ui.lookPreview) : programNow()) : null, guest = ui.screen === 'pay' && ui.pay && ui.pay.step !== 'amount';
-  if (g && (guest || look === 'auto' || ui.lookPreview)) look = g.look;
+  if (g && g.look && (guest || look === 'auto' || ui.lookPreview)) look = g.look;
   if (look === 'auto') delete document.documentElement.dataset.look; else document.documentElement.dataset.look = look;
   document.documentElement.dataset.density = S && S.user ? pref('density') : 'comfortable';
 }
@@ -5187,7 +5247,7 @@ function render() {
   resetScroll.clear();
   if (ui.screen === 'main' && ui.tab === 'book' && ui.bookView === 'time' && ui.tlInit) {
     const el = document.querySelector('[data-scroll=tl]'), n = now();
-    if (el) { el.scrollLeft = Math.max(0, (n - dayStart(n) - SERVICE.open * MIN) / MIN / SERVICE.slot * TLW - 144); ui.tlInit = false; }
+    if (el) { el.scrollLeft = Math.max(0, (n - dayStart(n) - serviceSpan(n)[0] * MIN) / MIN / SERVICE.slot * TLW - 144); ui.tlInit = false; }
   }
   if (focusKey) { const el = document.querySelector(`[data-focus="${focusKey}"]`); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(caret, caret); } catch (e) {} } }
 }

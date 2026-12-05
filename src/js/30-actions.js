@@ -102,7 +102,7 @@ function seatParty(o, tableId) {
   delete S.dirty[tableId]; delete S.linger[tableId];
   const c = {
     id: ++S.seq.chk, table: tableId, guests, seats: guests, server: TABLES[tableId].server, opened: n, status: 'open', closed: null, payments: [], items: [],
-    resId: r ? r.id : null, pid: g ? g.pid : null, seatPid: g ? { 1: g.pid } : {}, printedAt: null,
+    resId: r ? r.id : null, pid: g ? g.pid : null, seatPid: g ? { 1: g.pid } : {}, printedAt: null, checkpoint: o.checkpoint || null,
     steps: {}, promises: [], hold: null, asked: null,
   };
   S.checks.push(c);
@@ -260,10 +260,29 @@ Object.assign(A, {
   wlSeat(d) { ui.sheet = { type: 'seat', kind: 'wait', id: d.id, k: 'w' + d.id }; hideToast(); render(); },
   wlLeft(d) { const w = waitById(d.id); w.status = 'left'; emit('waitlist.left', { thing: w.id, payload: { waited_min: Math.round((now() - w.joined) / MIN) } }); save(); ui.sheet = null; render(); toast('Removed from the waitlist.'); },
   walkinOpen() { ui.sheet = { type: 'walkin' }; render(); },
-  walkinParty(d) { ui.sheet = { type: 'seat', kind: 'walkin', party: +d.n, k: 'wi' + d.n }; render(); },
+  walkinParty(d) { ui.sheet = { type: 'doorCheck', party: +d.n, name: '', next: null, k: 'dc' + d.n }; render(); },
+  /* past the door: the host is known, and the party goes to a table */
+  doorPass(g, method) {
+    const sh = ui.sheet, next = sh.next; if (!g) return;
+    const k = { at: now(), method };
+    if (next && next.t) { ui.sheet = { type: 'seat', kind: 'walkin', party: sh.party, pid: g.pid, checkpoint: k }; return A.seatAt({ t: next.t, kind: 'walkin', party: sh.party }); }
+    ui.sheet = { type: 'seat', kind: 'walkin', party: sh.party, pid: g.pid, checkpoint: k, k: 'wi' + sh.party }; render(); toast(`${esc(firstName(g.name))} is hosting a party of ${sh.party}.`);
+  },
+  doorHost() {
+    const sh = ui.sheet; if (!sh || sh.type !== 'doorCheck' || doorPolicy() === 'members') return;
+    const n = (sh.name || '').trim(); if (n.split(/\s+/).length < 2) return toast('A first and last name.');
+    A.doorPass(addGuest(n), 'named');
+  },
+  doorPolicySet(d) {
+    if (!can('rooms') || !DOOR_POLICY.some(x => x[0] === d.v) || doorPolicy() === d.v) return;
+    S.pro.door = d.v; emit('rule.changed', { actor: me().pid, place: VENUE.place, payload: { rule: 'door', to: d.v } }); save(); render();
+    toast(d.v === 'members' ? 'Members club: members enter by QUID, and their guests with them.' : 'Open door: every walk-in party’s host is named at the door.');
+  },
+  pacePeriod(d) { ui.pacePeriod = d.v; ui.paceSel = null; render(); },
   seatAt(d) {
     if (openFor(d.t) || S.linger[d.t] || S.dirty[d.t]) return toast(`Table ${d.t} is not ready to seat.`);
-    const sh = ui.sheet || {}, o = { kind: d.kind || sh.kind, id: d.id || sh.id, party: +d.party || sh.party, pid: sh.pid };
+    const sh = ui.sheet || {}, o = { kind: d.kind || sh.kind, id: d.id || sh.id, party: +d.party || sh.party, pid: sh.pid, checkpoint: sh.checkpoint };
+    if (o.kind === 'walkin' && !o.pid) { ui.sheet = { type: 'doorCheck', party: o.party, name: '', next: { t: d.t }, k: 'dc' + d.t }; return render(); }     // nobody is seated before the door check
     const c = seatParty(o, d.t);
     save(); buzz([15, 30, 15]); ui.sheet = null;
     if (c.server === S.user) { openOrder(c); toast(`Table ${c.table} is yours. ${plural(c.guests, 'guest')} seated.`); return; }
@@ -287,7 +306,9 @@ Object.assign(A, {
   nrSeat(d) { ui.nr.seating = tgl(ui.nr.seating, d.v); render(); },
   nrTable(d) { ui.nr.table = d.t; render(); },
   nrSave() {
-    const nr = ui.nr, g = nr.pid ? guestOf(nr.pid) : addGuest(nr.newName.trim(), nr.newPhone.trim());
+    const nr = ui.nr;
+    if (doorPolicy() === 'members' && !(nr.pid && guestOf(nr.pid) && guestOf(nr.pid).quid)) return toast('Members club: a booking is made with the member’s QUID.');
+    const g = nr.pid ? guestOf(nr.pid) : addGuest(nr.newName.trim(), nr.newPhone.trim());
     const pref = [...new Set([...nr.seating, ...g.seating])], dur = turnFor(nr.party);
     const best = suggestTables(nr.party, nr.at, dur, { ignoreId: nr.editId, pref }).filter(x => !x.warn)[0];
     const table = nr.table === 'auto' ? (best ? best.t.id : null) : nr.table === 'none' ? null : nr.table;
@@ -351,7 +372,7 @@ Object.assign(A, {
   },
   opType(d) {
     if (!can('rooms')) return; const t = OP_TYPES.find(o => o[0] === d.v); if (!t || S.pro.opType === d.v) return;
-    S.pro.opType = d.v; S.pro.periods = { ...(S.pro.periods || {}), open: t[3].slice() };
+    S.pro.opType = d.v; S.pro.periods = { ...(S.pro.periods || {}), open: t[3].slice() }; if (d.v === 'club') S.pro.door = 'members';
     emit('rule.changed', { actor: me().pid, place: VENUE.place, payload: { rule: 'operation', to: d.v, periods_open: t[3].length } });
     save(); render(); toast(`${t[1]}: ${t[3].length === PERIODS.length ? 'open around the clock' : plural(t[3].length, 'meal period') + ' open'}.`);
   },
@@ -595,12 +616,13 @@ Object.assign(A, {
       toast(`The record is ${esc(firstName(g.name))}’s now. Everything moved with it.`);
       return;
     }
-    const purpose = { find: 'guest book', nr: 'booking', wl: 'waitlist', seat: 'table service', pay: 'table service' }[sh.mode];
+    const purpose = { find: 'guest book', nr: 'booking', wl: 'waitlist', seat: 'table service', pay: 'table service', door: 'table service' }[sh.mode];
     const { g, how } = resolveQuid(q, purpose), first = esc(firstName(g.name));
     const note = how === 'directory' ? `${first}’s first visit here. What they share came with the QUID.` : how === 'idlayer' ? 'A valid QUID. Resolved at the id layer, simulated.' : `${first} is in your guest book.`;
     if (sh.mode === 'find') { ui.sheet = null; ui.guestFrom = 'main'; ui.guestPid = g.pid; save(); go('guest'); toast(note); return; }
     if (sh.mode === 'nr') { ui.nr.pid = g.pid; ui.nr.newName = ''; ui.sheet = null; save(); render(); toast(note); return; }
     if (sh.mode === 'wl') { ui.sheet = { ...sh.prev, pid: g.pid }; save(); render(); toast(note); return; }
+    if (sh.mode === 'door') { ui.sheet = sh.prev; A.doorPass(g, 'quid'); emit('door.entered', { actor: g.pid, place: VENUE.place, payload: { method: 'quid', at: 'door', party: (sh.prev || {}).party || null } }); save(); return; }
     if (sh.mode === 'pay') {                                            // scanned at payment: they host the table and pay
       const ch = cur(); if (!ch.pid) ch.pid = g.pid;
       emit('door.entered', { actor: g.pid, place: tablePlace(ch.table), payload: { method: 'quid', check: 'chk_' + ch.id, at: 'payment' } });
@@ -834,6 +856,7 @@ Object.assign(IN, {
   q(v) { ui.q = v; resetScroll.add('list'); render(); },
   receiptTo(v) { ui.pay.receiptTo = v; },
   payHostName(v) { ui.pay.hostName = v; },
+  doorName(v) { ui.sheet.name = v; },
   wlName(v) { ui.sheet.name = v; const b = document.querySelector('[data-a=wlSave]'); if (b) b.disabled = !v.trim(); },
   wlPhone(v) { ui.sheet.phone = v; },
   inviteEmail(v) { ui.sheet.email = v; },

@@ -185,14 +185,16 @@ The house numbers are the operator's own. The range is the industry baseline. A 
 
 ## Styles
 
-Eight, under **Pearl → Your settings → Style**.
+Ten, under **Pearl → Your settings → Style**. The five Lilli styles of the Lilli OS BEYOND Style Guide (section 04) are all here: Beyond, Black Pearl, Old Money, Ivory & Champagne and Mariana. A program such as Noshnom LATENIGHT can wear any style. No palette named for Noshnom was found in the sources read.
 
 | Style | Source |
 |---|---|
 | Daylight | Lilli Lab Design System v0.1, light register |
-| Black Pearl | `lilli-style.js` |
-| Beyond | The AETHER Beyond palette in the brand tokens |
-| Mariana | `lilli-style.js` |
+| Black Pearl | `lilli-style.js`; Lilli OS BEYOND Style Guide |
+| Beyond | The AETHER Beyond palette in the brand tokens; Lilli OS BEYOND Style Guide |
+| Old Money | Lilli OS BEYOND Style Guide: deep teal-black, aged gold |
+| Ivory & Champagne | Lilli OS BEYOND Style Guide: the one light Lilli style, ivory with champagne |
+| Mariana | `lilli-style.js`; Lilli OS BEYOND Style Guide |
 | Nacre | The nacre film and royal amethyst of the QUID Brand Kit |
 | Papyrus | Built on the AETHER Paper tokens. The name is not in the sources read |
 | Chromium | A first reading in cool metal. No source yet |
@@ -201,20 +203,23 @@ Eight, under **Pearl → Your settings → Style**.
 ## Service times and menus
 
 - **The service day runs from 5:00 AM to 5:00 AM** everywhere in the app. Late night belongs to the evening it follows: a check closed at 12:30 AM is tonight's.
-- **Five meal periods cover the clock, universally:** breakfast from 5:00 AM, lunch from 11:00 AM, afternoon from 3:00 PM, dinner from 5:00 PM, late night from 11:00 PM to 5:00 AM. A GM or admin seat opens the ones the house serves and moves when each begins (Service chapter). The sample house opens dinner and late night.
-- **Operation types open their usual periods.** A pub or late-night bar opens lunch to late night. Around the clock (gas stations, convenience) opens every period, as do hotels and healthcare.
+- **Six meal periods cover the clock, universally:** breakfast from 5:00 AM, brunch from 10:00 AM, lunch from 11:00 AM, afternoon from 3:00 PM, dinner from 5:00 PM, late night from 11:00 PM to 5:00 AM. A GM or admin seat opens the ones the house serves and moves when each begins (Service chapter). The sample house opens brunch, dinner and late night.
+- **Brunch: weekends heavy, midweek limited.** On Saturday and Sunday brunch is the full menu and runs until 3:00 PM, in place of lunch. Monday to Friday it is limited, 10:00 to 11:00 AM: three dishes (French toast, avocado toast, granola) on the Midweek brunch program at their own prices. The weekend dishes say when they are served.
+- **Operation types open their usual periods.** A pub or late-night bar opens brunch to late night. Around the clock (gas stations, convenience) opens every period, as do hotels and healthcare. A private or members club opens brunch, lunch, dinner and late night, and sets the members door.
 - **The menu runs by period.** Drinks, coffee, wine and the bar run all day. First courses and mains run at lunch and dinner. A late-night menu runs from 11:00 PM. An item not served now stays on the menu and says when it is served. The current period names every header.
+- **Bookings cover every open period, first come, first served.** Every table can be booked, in every period the house opens, and the first to book a slot has it. Adjoining open periods are one stretch (dinner runs on into late night), and the last seating is 75 minutes before a stretch closes: 3:45 AM in the sample house. A 1:00 AM booking belongs to the evening before. New bookings list their times by period, and the pace chart shows one period at a time.
 - **Programs.** Noshnom LATENIGHT runs in happy hour (4:00 to 6:00 PM) and late night, while the house is open. It brings its own specials, priced on the line as they are ordered, and its own look: a theme change, not only a menu change. The look applies on the guest's screens always, and for anyone whose style follows the device. A GM or admin seat chooses the look, turns the program on or off, and can preview it.
 
 ## The journey
 
 Every guest journey has at least three points, and every service type in the library has all three.
 
-1. **Door.** A checkpoint on arrival: the QUID scanned, or the reservation confirmed, with a human greeting. It is not the welcome.
+1. **Door.** A checkpoint on arrival, with a human greeting: the QUID scanned, or the reservation or the party's host confirmed. It is not the welcome. Every walk-in is checked at the door before a table is offered, whichever way it is seated.
 2. **Arrival and experience.** The host greets properly, then every touchpoint of the service.
 3. **Exit.** The farewell, and the way out.
 
 - A table's steps sheet shows the three phases, with the checkpoint as it happened: QUID scanned, reservation confirmed, or a walk-in greeted.
+- **The door has two policies** (Operation chapter, GM or admin seat). *Open door:* the person hosting a walk-in party is named, first and last, or their QUID scanned. *Members club:* members enter by QUID, and their guests with them; nobody is admitted by name alone, and a booking is made with the member's QUID. Changing the door is an event (`rule.changed`).
 - **Only the reservationist, or a guest with a QUID, takes part:** noted for next time, or paying. The pay screen asks who is paying. A walk-in table with nobody identified names the person hosting it, or scans their QUID, before the device goes to the guest. The payment is recorded with that person as the actor.
 
 ## Steps of service
@@ -265,6 +270,7 @@ Sources, newest ruling first. Nothing was invented where a source existed.
 | Ground, ink, hairline, status and action colors; glass surface; radius 14, 18, 22, pill | Lilli Lab Design System v0.1, light register | Tokens on `:root` in `src/styles.css` |
 | Noto Serif Display, Source Sans 3, IBM Plex Mono, Nothing You Could Do | Same | Display and titles; body; ids, counts and fields; one aside per page, upper right |
 | Black Pearl: `#0a0a0a`, sand `#c9b79a`, Cormorant Garamond 300 | LILLILAB-BUILD-PROMPT and `lilli-style.js` | The low-light register. Follows the device, or set it in the house |
+| Old Money: `#06191b`, gold-sand `#e7d6b2`; Ivory & Champagne: `#f6f1e7`, ink `#1a1815`, champagne `#a08752` | Lilli OS BEYOND Style Guide, section 04 | Two of the five Lilli styles, chosen in the house or by a program |
 | Corner keys, sizes, margins, lotus glyph | Corner Keys Fibonacci, composition E; the CornerKeys component | The frame of every signed-in screen |
 | Sign-in door: ringed dot, name between hairlines, one solid pill, one outlined | Lilli Brand Guidelines, SignInDoor | The first screen |
 | Powered by LiQUID capsule, light and Black Pearl | QUID Brand Kit Rev. 04 | Door, house, guest payment screens. Linked to gotquid.com |
@@ -328,13 +334,15 @@ Types are `object.verb`, past tense.
 - **The staffing ratios are the operator's; four numbers and the sample program are drafts.** Buffets and meeting rooms are staffed by catering attendants, not servers, because the attendant is the role that holds a room. Where the operator gave a span (captain 4 to 5, steward 75 to 100) the house number is the leaner end. Bussers and the reception attendant have no house ratio yet. The pool and the sample program are not editable in the app.
 - **System names on the cards were left generic** (point of sale, dietary notes), since the sample house is not a real one.
 - **A promise outranks a quiet hold.** If a guest asked for something, it is still owed during the quiet.
+- **"All five color schemes" read as the five Lilli styles** of the BEYOND style guide. If Noshnom has its own palette, it can be added as a style and given to the program.
+- **Members club guests.** A member's guests come in with the member and are not checked one by one.
 - **The pace chart uses one series color** with a labeled limit line. Bars over the limit change color and carry their count, so the state is never color alone.
 
 ## Tests
 
 Both need Playwright and a built `index.html`.
 
-- `node tests/walkthrough.js` is a scripted click-through of both roles with 944 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, the staffing rules, all eight styles, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
+- `node tests/walkthrough.js` is a scripted click-through of both roles with 997 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, the staffing rules, all ten styles, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
 - `node tests/stress.js` is a random-tap run of 4,800 actions across four roles, auditing the chain, the ledger for personal data, the step and table states, and the frame for overflow.
 
 ## Working on it

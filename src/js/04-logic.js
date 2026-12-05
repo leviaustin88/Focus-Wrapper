@@ -131,7 +131,7 @@ function suggestTables(party, start, dur, o = {}) {
 function slotInfo(dayMs, party, ignoreId) {
   const base = dayStart(dayMs), key = dayKey(dayMs), n = now(), out = [];
   const dayRes = S.res.filter(r => dayKey(r.at) === key && LIVE.includes(r.status) && r.id !== ignoreId);
-  for (let m = SERVICE.open; m <= SERVICE.lastSeat; m += SERVICE.slot) {
+  for (const m of seatMinutes(dayMs)) {
     const at = base + m * MIN;
     const covers = sum(dayRes.filter(r => r.at >= at && r.at < at + SERVICE.slot * MIN), r => r.party);
     let state = 'past', fits = 0;
@@ -144,9 +144,10 @@ function slotInfo(dayMs, party, ignoreId) {
   return out;
 }
 /* covers arriving per slot, for the pacing chart */
-function pacing(dayMs) {
-  const base = dayStart(dayMs), list = resOn(dayKey(dayMs)).filter(r => !['cancelled', 'noshow'].includes(r.status)), out = [];
-  for (let m = SERVICE.open; m <= SERVICE.lastSeat; m += SERVICE.slot) {
+// Covers arriving per 15 minutes: across the day, or within one period (the pace chart shows one at a time).
+function pacing(dayMs, pid) {
+  const base = dayStart(dayMs), list = resOn(dayKey(dayMs)).filter(r => !['cancelled', 'noshow'].includes(r.status)), out = [], per = pid && periodList(dayMs).find(p => p.id === pid);
+  for (const m of seatMinutes(dayMs).filter(m => !per || (m >= per.s && m < per.e))) {
     const at = base + m * MIN;
     out.push({ at, covers: sum(list.filter(r => r.at >= at && r.at < at + SERVICE.slot * MIN), r => r.party) });
   }
@@ -206,22 +207,31 @@ function shiftStats() {
    state: done | pending | blank (a later step was marked, this one never was) | skip (not ordered) | later       */
 /* ---------- TABLESIDE PRO: who may do what, and which standard a table runs on ---------- */
 /* ---------- service times: the periods a house opens, and the program running now ---------- */
-const periodSet = () => { const p = (S.pro && S.pro.periods) || {}; return { starts: { ...Object.fromEntries(PERIODS.map(([k, , m]) => [k, m])), ...(p.starts || {}) }, open: p.open || ['dinner', 'late'] }; };
-const periodList = () => { const P = periodSet(); return PERIODS.map(([id, n], i) => ({ id, n, s: P.starts[id], open: P.open.includes(id) })).map((x, i, a) => ({ ...x, e: i + 1 < a.length ? a[i + 1].s : PERIOD_END })); };
+const periodSet = () => { const p = (S.pro && S.pro.periods) || {}; return { starts: { ...Object.fromEntries(PERIODS.map(([k, , m]) => [k, m])), ...(p.starts || {}) }, open: p.open || ['brunch', 'dinner', 'late'] }; };
+const isWeekend = ms => [0, 6].includes(new Date(dayNoon(ms)).getDay());
+// The periods of one service day. On a weekend brunch runs heavy, through to the afternoon, in place of lunch.
+const periodList = (ms = now()) => { const P = periodSet(), wk = isWeekend(ms);
+  return PERIODS.filter(([id]) => !(wk && id === 'lunch')).map(([id, n]) => ({ id, n, s: P.starts[id], open: P.open.includes(id), heavy: id === 'brunch' && wk, limited: id === 'brunch' && !wk })).map((x, i, a) => ({ ...x, e: i + 1 < a.length ? a[i + 1].s : PERIOD_END })); };
+/* Bookings cover every open period, first come, first served. Adjoining open periods are one stretch; the last seating is 75 minutes before a stretch closes. */
+const LAST_SEAT = 75;
+const spansOf = dayMs => periodList(dayMs).filter(p => p.open).reduce((acc, p) => { const l = acc[acc.length - 1]; if (l && l[1] === p.s) l[1] = p.e; else acc.push([p.s, p.e]); return acc; }, []);
+const seatMinutes = dayMs => spansOf(dayMs).flatMap(([s, e]) => { const out = []; for (let m = s; m <= Math.max(s, e - LAST_SEAT); m += SERVICE.slot) out.push(m); return out; });
+const serviceSpan = dayMs => { const sp = spansOf(dayMs); return sp.length ? [sp[0][0], sp[sp.length - 1][1]] : [SERVICE.open, SERVICE.close]; };
 const minuteOf = ms => Math.round((ms - dayStart(ms)) / MIN);                                 // minutes from the midnight that opens the service day: 300 to 1739
-const periodAt = ms => { const m = minuteOf(ms); return periodList().find(p => m >= p.s && m < p.e) || periodList()[0]; };
+const periodAt = ms => { const m = minuteOf(ms), L = periodList(ms); return L.find(p => m >= p.s && m < p.e) || L[0]; };
 const periodNow = () => periodAt(now());
 const programs = () => PROGRAMS.map(P => { const o = ((S.pro && S.pro.programs) || {})[P.id] || {}; return { ...P, on: o.on !== false, look: o.look || P.look }; });
-const programAt = ms => { const m = minuteOf(ms), per = periodAt(ms); if (!per.open) return null; return programs().find(P => P.on && P.hours.some(([, a, b]) => m >= a && m < b)) || null; };
+const programAt = ms => { const m = minuteOf(ms), per = periodAt(ms), wd = new Date(dayNoon(ms)).getDay(); if (!per.open) return null; return programs().find(P => P.on && (!P.days || P.days.includes(wd)) && P.hours.some(([, a, b]) => m >= a && m < b)) || null; };
 const programNow = () => programAt(now());
 const hhmm = m => fmtTime(dayStart(now()) + m * MIN);
 const serviceLabel = () => { const p = periodNow(), g = programNow(); return p.open ? p.n + (g ? ' · ' + g.n : '') : 'Closed now'; };
 /* the menu, now: a part runs in its periods, or all day whenever the house is open. A program's specials price what it covers. */
-const servedAt = (it, ms) => { const per = periodAt(ms); return per.open && (it.when === 'all' || it.when.includes(per.id)); };
+const servedAt = (it, ms) => { const per = periodAt(ms); return per.open && (it.when === 'all' || it.when.includes(per.id)) && !(per.limited && it.cat === 'brunch' && !it.mid); };
 const servedNow = it => servedAt(it, now());
 const specialNow = it => { const g = programNow(); return g && g.specials[it.id] != null && g.specials[it.id] < it.p ? { price: g.specials[it.id], program: g } : null; };
 const priceNow = it => { const s = specialNow(it); return s ? s.price : it.p; };
-const servedWhen = it => { if (it.when === 'all') return 'Served all day'; const ps = periodList().filter(p => it.when.includes(p.id) && p.open); return ps.length ? 'Served at ' + ps.map(p => `${p.n.toLowerCase()}, from ${hhmm(p.s)}`).join('; ') : 'Not served in this house’s hours'; };
+const servedWhen = it => { if (it.when === 'all') return 'Served all day'; if (it.cat === 'brunch' && !it.mid && periodNow().limited) return 'Weekend brunch only'; const ps = periodList().filter(p => it.when.includes(p.id) && p.open); return ps.length ? 'Served at ' + ps.map(p => `${p.n.toLowerCase()}, from ${hhmm(p.s)}`).join('; ') : 'Not served in this house’s hours'; };
+const doorPolicy = () => (S.pro && S.pro.door === 'members') ? 'members' : 'open';
 const levelOf = id => (S.pro.levels && S.pro.levels[id]) || (STAFF[id] ? STAFF[id].level : 'associate');
 const can = what => !!S.user && CAN[what].includes(levelOf(S.user));
 /* Pay is transparent by design. Labor dollars and pay by role are shown to every seat, or, where the house chooses, to the whole team.
@@ -248,8 +258,8 @@ const journeyOk = id => { const J = journeyOf(id); return J.door.length > 0 && J
 /* The door checkpoint of a table: scanned, or greeted with the reservation confirmed, or a walk-in greeted. */
 function checkpointOf(ch) {
   const r = ch.resId ? S.res.find(x => x.id === ch.resId) : null, g = ch.pid ? guestOf(ch.pid) : null, k = r && r.checkpoint;
-  const method = k ? k.method : g && g.quid ? 'quid' : r ? 'greeted' : 'walkin';
-  return { at: (k && k.at) || (r && r.arrivedAt) || ch.opened, method, words: method === 'quid' ? 'QUID scanned, with a greeting' : method === 'greeted' ? 'Greeted, reservation confirmed' : 'Walk-in, greeted at the door' };
+  const k2 = ch.checkpoint || k, method = k2 ? k2.method : g && g.quid ? 'quid' : r ? 'greeted' : 'walkin';
+  return { at: (k2 && k2.at) || (r && r.arrivedAt) || ch.opened, method, words: method === 'quid' ? 'QUID scanned, with a greeting' : method === 'greeted' ? 'Greeted, reservation confirmed' : method === 'named' ? 'Walk-in, host named at the door' : 'Walk-in, greeted at the door' };
 }
 /* Only the reservationist, or a guest with a QUID, takes part: noted for next time, or paying. */
 const participates = (ch, g) => !!g && (g.pid === ch.pid || !!g.quid);

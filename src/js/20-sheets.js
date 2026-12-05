@@ -106,6 +106,14 @@ SHEETS.table = () => {
   </div><div class="sh-pad"></div>`;
 };
 
+SHEETS.doorCheck = () => { const sh = ui.sheet, mem = doorPolicy() === 'members';
+  return sheetHead('At the door', `${plural(sh.party, 'guest')}. Greet them, then check who is hosting.`, 'Checkpoint') + `
+  <div class="sh-b"><div class="rule"><b>${mem ? 'Members club' : 'Open door'}</b>${mem ? 'Members enter by QUID. Their guests come in with them.' : 'Every party has a host: the person whose QUID is scanned, or who is named here. They are the one who pays.'}</div>
+    <div class="links" style="margin-top:13px"><button class="btn" data-a="quidOpen" data-mode="door">Scan their QUID</button></div>
+    ${mem ? '' : `<div class="sec-l"><span class="eyebrow">Or name the host</span><span class="small">first and last name</span></div>
+    <input class="field" data-in="doorName" data-focus="doorName" placeholder="First and last name" value="${esc(sh.name || '')}" autocomplete="off">
+    <div class="links" style="margin-top:8px"><button class="btn" data-a="doorHost">They are hosting</button></div>`}
+    <p class="small" style="margin-top:13px">First come, first served: walk-ins take whatever is free and not booked.</p></div><div class="sh-pad"></div>`; };
 SHEETS.walkin = () => sheetHead('Walk-in', 'How many guests') + `
   <div class="sh-b"><div class="numgrid">${Array.from({ length: 8 }, (_, i) => i + 1).map(i => `<button data-a="walkinParty" data-n="${i}">${i}</button>`).join('')}</div></div><div class="sh-pad"></div>`;
 

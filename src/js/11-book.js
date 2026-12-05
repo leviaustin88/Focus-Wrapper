@@ -53,8 +53,8 @@ function bookList(key, isToday) {
 
 const TLW = 26;                                               // px per 15 minutes
 function bookTimeline(dayMs, isToday) {
-  const key = dayKey(dayMs), base = dayStart(dayMs) + SERVICE.open * MIN, n = now();
-  const slots = (SERVICE.close - SERVICE.open) / SERVICE.slot, W = slots * TLW;
+  const [s0, e0] = serviceSpan(dayMs), key = dayKey(dayMs), base = dayStart(dayMs) + s0 * MIN, n = now();
+  const slots = Math.ceil((e0 - s0) / SERVICE.slot / 4) * 4, W = slots * TLW;
   const x = ms => (ms - base) / MIN / SERVICE.slot * TLW;
   const list = resOn(key).filter(r => !['cancelled', 'noshow'].includes(r.status));
   const blk = r => {
@@ -85,12 +85,13 @@ function bookTimeline(dayMs, isToday) {
 
 /* Covers arriving per 15 minutes against the kitchen's pace. One series; over-pace bars carry their count. */
 function paceChart(dayMs, isToday) {
-  const pc = pacing(dayMs), lim = S.settings.pace, n = now(), max = Math.max(lim, ...pc.map(p => p.covers)) * 1.2, sel = ui.paceSel != null ? pc[ui.paceSel] : null;
+  const open = periodList(dayMs).filter(p => p.open && seatMinutes(dayMs).some(m => m >= p.s && m < p.e)), cp = periodAt(now()), pid = (open.find(p => p.id === ui.pacePeriod) || (isToday && open.find(p => p.id === cp.id)) || open.find(p => p.id === 'dinner') || open[0] || {}).id;
+  const pc = pacing(dayMs, pid), lim = S.settings.pace, n = now(), max = Math.max(lim, ...pc.map(p => p.covers)) * 1.2, sel = ui.paceSel != null ? pc[ui.paceSel] : null;
   const bars = pc.map((p, i) => {
     const over = p.covers > lim, past = isToday && p.at + 15 * MIN <= n, cur = isToday && p.at <= n && n < p.at + 15 * MIN, pct = p.covers / max * 100;
     return `<button class="pb ${over ? 'over' : ''} ${past ? 'past' : ''} ${cur ? 'cur' : ''}" data-a="paceSel" data-i="${i}" aria-pressed="${ui.paceSel === i}" title="${fmtTime(p.at)} · ${plural(p.covers, 'cover')}" aria-label="${fmtTime(p.at)}, ${plural(p.covers, 'cover')}${over ? ', over pace' : ''}${cur ? ', now' : ''}"><i style="height:${pct}%"></i>${over ? `<b style="bottom:calc(${pct}% + 3px)">${p.covers}</b>` : ''}</button>`;
   }).join('');
-  return `<div class="pacechart" role="group" aria-label="Covers arriving per 15 minutes">
+  return `${open.length > 1 ? `<div class="chips" style="margin:8px 0">${open.map(p => `<button class="chip" data-a="pacePeriod" data-v="${p.id}" aria-pressed="${p.id === pid}">${p.n}</button>`).join('')}</div>` : ''}<div class="pacechart" role="group" aria-label="Covers arriving per 15 minutes">
     <div class="pc-plot"><span class="pc-lim" style="bottom:${lim / max * 100}%"><em>Pace ${lim}</em></span>${bars}</div>
     <div class="pc-x">${['5 PM', '6', '7', '8', '9'].map(l => `<span>${l}</span>`).join('')}</div>
     <p class="small" style="margin-top:8px">${sel ? `<b style="color:var(--ink)">${fmtTime(sel.at)}</b> · ${plural(sel.covers, 'cover')} booked${sel.covers > lim ? ' · over pace' : ''}` : 'Covers arriving per 15 minutes. Touch a bar to read it.'} ${tag('COMMITTED')}</p></div>`;
@@ -154,7 +155,7 @@ SCREENS.newres = () => {
     ${sec('Date', fmtDay(nr.day))}
     <div class="hs days" data-scroll="nrd">${days.map(d => { const dt = new Date(d); return `<button class="dayb" data-a="nrDay" data-d="${d}" aria-pressed="${d === nr.day}"><small>${d === dayNoon(n) ? 'Today' : WD[dt.getDay()]}</small><b>${dt.getDate()}</b></button>`; }).join('')}</div>
     ${sec('Time', nr.at ? fmtTime(nr.at) : 'Choose a time')}
-    ${slots.length ? `<div class="slots">${slots.map(s => `<button class="slot ${s.state}" data-a="nrTime" data-at="${s.at}" aria-pressed="${s.at === nr.at}" ${s.state === 'full' ? 'disabled' : ''}><b>${fmtT(s.at)[0]}</b><i>${lab[s.state]}</i></button>`).join('')}</div>` : `<p class="body2">Service has ended for this day.</p>`}
+    ${slots.length ? (per => periodList(nr.day).filter(p => p.open).map(p => { const ss = slots.filter(x => { const m = minuteOf(x.at); return m >= p.s && m < p.e; }); return ss.length ? `<p class="eyebrow lh">${p.n}${p.heavy ? ' · the full brunch' : p.limited ? ' · limited, midweek' : ''}</p><div class="slots">${ss.map(s => `<button class="slot ${s.state}" data-a="nrTime" data-at="${s.at}" aria-pressed="${s.at === nr.at}" ${s.state === 'full' ? 'disabled' : ''}><b>${fmtT(s.at)[0]}</b><i>${lab[s.state]}</i></button>`).join('')}</div>` : ''; }).join(''))() + `<p class="small" style="margin-top:13px">First come, first served. Every table can be booked, in every open period.</p>` : `<p class="body2">Service has ended for this day.</p>`}
     ${sec('Guest', g ? (g.quid ? 'QUID' : 'Anon') : '')}${guestBlock}
     ${sec('Occasion')}<div class="chips">${OCCASIONS.map(o => `<button class="chip" data-a="nrOcc" data-v="${o}" aria-pressed="${nr.occasion === o}">${o}</button>`).join('')}</div>
     ${sec('Seating')}<div class="chips">${SEATING.map(([k, l]) => `<button class="chip" data-a="nrSeat" data-v="${k}" aria-pressed="${pref.includes(k)}">${l}</button>`).join('')}</div>

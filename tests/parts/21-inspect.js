@@ -20,7 +20,7 @@ module.exports = async ({ p, ok, tap, ev, voice, as }) => {
   /* contrast: the small grey text and the anon violet clear 4.5 to 1 on each light style */
   ok(await ev(() => { const hex = h => { h = h.trim().replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); }, lum = c => { const v = c.map(x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
     const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }, out = [];
-    for (const look of ['day', 'chromium', 'nacre', 'papyrus']) { document.documentElement.dataset.look = look; const cs = getComputedStyle(document.documentElement), flat = hex(cs.getPropertyValue('--flat'));
+    for (const look of ['day', 'chromium', 'nacre', 'papyrus', 'ivory']) { document.documentElement.dataset.look = look; const cs = getComputedStyle(document.documentElement), flat = hex(cs.getPropertyValue('--flat'));
       for (const k of ['--ink3', '--violet-anon']) { const r = ratio(hex(cs.getPropertyValue(k)), flat); if (r < 4.5) out.push(look + k + ':' + r.toFixed(2)); } }
     applyLook(); return !out.length; }), 'the tertiary ink and the anon violet clear 4.5 to 1 in every light style');
   /* at 320, a long status pill wraps inside its field */

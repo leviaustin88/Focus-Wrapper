@@ -97,30 +97,34 @@ const CAN = {
 };
 const CAN_LABEL = [['approve', 'Approve the room before opening'], ['staff', 'Mark someone off, and see the schedule refill'], ['standard', 'Change a step window or the kitchen pace'], ['rooms', 'Choose the service a room runs'], ['vendors', 'Add a vendor'], ['payroll', 'See payroll figures'], ['seats', 'Assign seats']];
 const OP_TYPES = [
-  ['single', 'Single unit', ['alacarte', 'counter', 'lounge'], ['lunch', 'dinner']],
-  ['multi', 'Multi-unit', ['alacarte', 'counter', 'lounge', 'event'], ['lunch', 'dinner']],
+  ['single', 'Single unit', ['alacarte', 'counter', 'lounge'], ['brunch', 'lunch', 'dinner']],
+  ['multi', 'Multi-unit', ['alacarte', 'counter', 'lounge', 'event'], ['brunch', 'lunch', 'dinner']],
   ['campus', 'Campus or corporate dining', ['alacarte', 'edr', 'meeting', 'event', 'onfloor', 'counter', 'coffee', 'market', 'lounge'], ['breakfast', 'lunch', 'afternoon', 'dinner']],
-  ['hotel', 'Hotel or resort', ['alacarte', 'edr', 'meeting', 'event', 'lounge', 'coffee', 'market'], ['breakfast', 'lunch', 'afternoon', 'dinner', 'late']],
-  ['club', 'Private club', ['alacarte', 'edr', 'event', 'lounge'], ['lunch', 'dinner', 'late']],
-  ['pub', 'Pub or late-night bar', ['lounge', 'alacarte', 'counter'], ['lunch', 'afternoon', 'dinner', 'late']],
-  ['allday', 'Around the clock', ['counter', 'coffee', 'market'], ['breakfast', 'lunch', 'afternoon', 'dinner', 'late']],
+  ['hotel', 'Hotel or resort', ['alacarte', 'edr', 'meeting', 'event', 'lounge', 'coffee', 'market'], ['breakfast', 'brunch', 'lunch', 'afternoon', 'dinner', 'late']],
+  ['club', 'Private or members club', ['alacarte', 'edr', 'event', 'lounge'], ['brunch', 'lunch', 'dinner', 'late']],
+  ['pub', 'Pub or late-night bar', ['lounge', 'alacarte', 'counter'], ['brunch', 'lunch', 'afternoon', 'dinner', 'late']],
+  ['allday', 'Around the clock', ['counter', 'coffee', 'market'], ['breakfast', 'brunch', 'lunch', 'afternoon', 'dinner', 'late']],
   ['health', 'Healthcare', ['counter', 'coffee', 'market', 'onfloor'], ['breakfast', 'lunch', 'afternoon', 'dinner', 'late']],
   ['edu', 'Education', ['counter', 'coffee', 'market', 'event'], ['breakfast', 'lunch', 'dinner']],
   ['venue', 'Stadium or venue', ['counter', 'lounge', 'event', 'market'], ['afternoon', 'dinner', 'late']],
 ];
 /* The meal periods, universal: together they cover the whole service day, 5:00 AM to 5:00 AM. Each runs until the next begins.
    A house opens the ones it serves. Minutes are counted from the midnight that opens the service day, so late night ends at 1740, 5:00 AM. */
-const PERIODS = [['breakfast', 'Breakfast', 300], ['lunch', 'Lunch', 660], ['afternoon', 'Afternoon', 900], ['dinner', 'Dinner', 1020], ['late', 'Late night', 1380]];
+const PERIODS = [['breakfast', 'Breakfast', 300], ['brunch', 'Brunch', 600], ['lunch', 'Lunch', 660], ['afternoon', 'Afternoon', 900], ['dinner', 'Dinner', 1020], ['late', 'Late night', 1380]];
 const PERIOD_END = 1740;
 /* A program runs over chosen hours with its own specials, and its own look: a theme change, not only a menu change. */
 const PROGRAMS = [{ id: 'noshnom', n: 'Noshnom LATENIGHT', line: 'Late night and happy hour, with their own menu and their own look.', look: 'beyond',
-  hours: [['Happy hour', 960, 1080], ['Late night', 1380, 1740]], specials: { sspritz: 7, spetnat: 9, saioli: 6, olives: 5, oysters: 18, lnburger: 13 } }];
+  hours: [['Happy hour', 960, 1080], ['Late night', 1380, 1740]], specials: { sspritz: 7, spetnat: 9, saioli: 6, olives: 5, oysters: 18, lnburger: 13 } },
+  { id: 'midbrunch', n: 'Midweek brunch', line: 'Brunch, limited, Monday to Friday, with its own prices. Weekends run the full brunch.', look: null, days: [1, 2, 3, 4, 5],
+  hours: [['Brunch', 600, 660]], specials: { ftoast: 12, avotoast: 11, granola: 8 } }];
 const CUES = [['Timing', 'Anticipate needs. Act before being asked. Protect the flow of the guest experience.'], ['Awareness', 'Stay aware of the room at all times. See it. Own it. Solve it.'], ['Presence', 'Be calm, confident and approachable. Your energy sets the tone.'], ['Discretion', 'Conversations stay at the table. Respect privacy and confidentiality.'], ['Excellence', 'Execute the details with pride. Consistency builds trust.']];
 const PRE_GENERIC = ['Space walked from the guest’s side', 'Stations stocked and tested', 'Menus, labels and allergen notes current', 'Team briefed on the day and its guests', 'Manager approval before opening'];
 /* Every guest journey has at least three points: the door, the arrival and experience, and the exit.
    The door is a checkpoint: the QUID scanned on arrival, with a human greeting. The host then greets properly. */
 const JOURNEY = [['door', 'Door', 'A checkpoint on arrival: the QUID scanned, with a human greeting'], ['exp', 'Arrival and experience', 'The host’s proper welcome, and every touchpoint after it'], ['exit', 'Exit', 'The farewell, and the way out']];
-const CHECKPOINT = ['Checkpoint', 'On arrival', 'Door', 'Scan the QUID, or confirm the reservation, with a human greeting. A checkpoint, not the welcome.'];
+const CHECKPOINT = ['Checkpoint', 'On arrival', 'Door', 'A check at the door, with a human greeting: the QUID scanned, or the reservation or the party’s host confirmed. A checkpoint, not the welcome.'];
+/* The door policy: an open door names every walk-in party's host at the door; a members club admits members by QUID, and their guests with them. */
+const DOOR_POLICY = [['open', 'Open door', 'Walk-ins welcome. The person hosting is named at the door, or their QUID scanned'], ['members', 'Members club', 'Members enter by QUID, and their guests with them. Bookings are made by members']];
 const SERVICE_TYPES = [
   { id: 'alacarte', n: 'À la carte dining', where: 'Dining rooms, conference center dining', card: 1, line: 'Seamless. Intentional. Memorable.',
     door: ['Welcome', '30 seconds from the door', 'Host', 'A warm welcome. Confirm the reservation. Escort to the table, never point.'], beats: {},
@@ -171,7 +175,7 @@ const RUN_PHASE = { meeting: ['before', 'before', 'door', 'exp', 'exp', 'exp', '
 const SVC = Object.fromEntries(SERVICE_TYPES.map(s => [s.id, s]));
 const LIVE_SVC = SERVICE_TYPES.filter(s => s.beats).map(s => s.id);
 /* styles a person may wear. Daylight is the Lilli Lab pearl; the rest follow the brand sources named in styles.css */
-const LOOKS = [['auto', 'Follow the device'], ['day', 'Daylight'], ['pearl', 'Black Pearl'], ['beyond', 'Beyond'], ['mariana', 'Mariana'], ['chromium', 'Chromium'], ['nacre', 'Nacre'], ['papyrus', 'Papyrus']];
+const LOOKS = [['auto', 'Follow the device'], ['day', 'Daylight'], ['pearl', 'Black Pearl'], ['beyond', 'Beyond'], ['mariana', 'Mariana'], ['chromium', 'Chromium'], ['nacre', 'Nacre'], ['papyrus', 'Papyrus'], ['oldmoney', 'Old Money'], ['ivory', 'Ivory & Champagne']];
 const VENDOR_CATS = ['Produce', 'Dairy and eggs', 'Fish', 'Bakery', 'Wine and spirits', 'Coffee and tea', 'Linen', 'Other'];
 /* what a guest asked for, and how long the house gives itself to bring it */
 const PROMISES = { water: ['Water', 2], bread: ['Bread', 3], answer: ['An answer', 5], manager: ['A manager', 5] };
@@ -272,6 +276,14 @@ const MENU = [
     { id: 'pot', n: 'Chocolate Pot de Crème', p: 12, al: ['Coconut'] },
     { id: 'sorbet', n: 'Seasonal Sorbet', p: 9, g: ['sorbet'] },
     { id: 'cheese', n: 'Cheese Plate', p: 18, al: ['Milk', 'Tree Nuts', 'Wheat'] },
+  ] }] },
+  { id: 'brunch', n: 'Brunch', c: 2, when: ['brunch'], sections: [{ n: 'Weekends, and a few midweek', items: [
+    { id: 'shakshuka', n: 'Shakshuka', p: 17, al: ['Eggs'] },
+    { id: 'benedict', n: 'Mushroom Benedict', p: 18, al: ['Eggs', 'Wheat', 'Milk'] },
+    { id: 'ftoast', n: 'Brioche French Toast', p: 16, al: ['Wheat', 'Eggs', 'Milk'], mid: 1 },
+    { id: 'avotoast', n: 'Avocado Toast', p: 14, al: ['Wheat'], mid: 1 },
+    { id: 'granola', n: 'Granola and Yogurt', p: 11, al: ['Milk', 'Tree Nuts'], mid: 1 },
+    { id: 'mimosa', n: 'Mimosa', p: 12, bev: 1, c: 0 },
   ] }] },
   { id: 'late', n: 'Late night', c: 2, when: ['late'], sections: [{ n: 'After eleven', items: [
     { id: 'lnburger', n: 'Late Night Smash Burger', p: 16, al: ['Wheat', 'Milk'] },

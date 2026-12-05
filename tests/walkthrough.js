@@ -108,11 +108,11 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   await tap('[data-a=you]'); await tap('[data-a=settingsOpen]');
   await tap('[data-a=look][data-v=pearl]');
   ok(await ev(() => document.documentElement.dataset.look === 'pearl' && getComputedStyle(document.body).backgroundColor === 'rgb(10, 10, 10)'), 'Black Pearl register applies');
-  for (const [look, rgb] of [['beyond', 'rgb(4, 3, 11)'], ['mariana', 'rgb(2, 10, 18)'], ['chromium', 'rgb(238, 240, 243)'], ['nacre', 'rgb(247, 247, 251)'], ['papyrus', 'rgb(240, 233, 214)']]) {
+  for (const [look, rgb] of [['beyond', 'rgb(4, 3, 11)'], ['mariana', 'rgb(2, 10, 18)'], ['chromium', 'rgb(238, 240, 243)'], ['nacre', 'rgb(247, 247, 251)'], ['papyrus', 'rgb(240, 233, 214)'], ['oldmoney', 'rgb(6, 25, 27)'], ['ivory', 'rgb(246, 241, 231)']]) {
     await tap(`[data-a=look][data-v=${look}]`);
     ok(await p.evaluate(([l, c]) => document.documentElement.dataset.look === l && getComputedStyle(document.body).backgroundColor === c && getComputedStyle(document.querySelector('.sh-h h2')).color !== getComputedStyle(document.body).backgroundColor, [look, rgb]), `the ${look} style applies`);
   }
-  ok(await p.locator('[data-a=look]').count() === 8, 'eight styles to choose from');
+  ok(await p.locator('[data-a=look]').count() === 10, 'ten styles to choose from, with all five Lilli styles: Beyond, Black Pearl, Old Money, Ivory & Champagne and Mariana');
   await tap('[data-a=look][data-v=auto]'); await tap('.sheet [data-a=closeSheet]');
   await tap('[data-a=ledgerOpen]'); await tap('[data-a=verify]'); await voice('ledger');
   ok(await ev(() => ui.verify && ui.verify.ok), 'chain verifies');
@@ -331,7 +331,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   ok(await ev(() => document.documentElement.dataset.density === 'compact' && pref('pace') === 'chart' && ui.floorView === 'pace' && S.prefs.sam.floor === 'pace' && !S.prefs.alex), 'settings are kept per person');
   await tap('[data-a=pref][data-k=density][data-v=comfortable]'); await tap('[data-a=pref][data-k=floor][data-v=plan]'); await tap('.sheet [data-a=closeSheet]');
   await tap('[data-a=tab][data-t=book]'); await voice('book with chart');
-  ok(await p.locator('.pacechart .pb').count() === 20 && await p.locator('.pc-lim em').innerText() === 'PACE 14', 'pace as a chart, with its limit labeled');
+  ok(await p.locator('.pacechart .pb').count() === 24 && await ev(() => pacing(now(), 'dinner').length === 24) && await p.locator('.pc-lim em').innerText() === 'PACE 14', 'pace as a chart for dinner, which runs into late night so seating goes to 10:45 PM, with its limit labeled');
   await p.locator('.pacechart .pb').nth(12).click(); ok(/8:00 PM/.test(await p.locator('.pacechart p').innerText()), 'a bar reads out in words');
   await tap('[data-a=noteOpen]'); await p.fill('[data-in=noteText]', 'Eighty-six the crudo after nine.'); await tap('[data-a=noteSave]');
   ok(await ev(() => S.notes.length === 2 && !S.ledger.some(e => JSON.stringify(e).includes('crudo after'))), 'a shift note is shared with the team and stays out of the ledger');

@@ -6,7 +6,7 @@ module.exports = async ({ p, ok, tap, ev, voice, as }) => {
   /* the service day */
   ok(await ev(() => { const t = (h, mi, d = 4) => new Date(2026, 11, d, h, mi).getTime(); return dayKey(t(23, 50)) === '2026-12-04' && dayKey(t(1, 10, 5)) === '2026-12-04' && dayKey(t(5, 10, 5)) === '2026-12-05' && dayKey(dayNoon(t(1, 10, 5))) === '2026-12-04' && dayStart(t(1, 10, 5)) === t(0, 0, 4); }), 'the service day runs 5:00 AM to 5:00 AM: 1:10 AM belongs to the evening before');
   /* meal periods cover the clock */
-  ok(await ev(() => { const L = periodList(); return L.length === 5 && L[0].s === 300 && L[L.length - 1].e === 1740 && L.every((x, i) => i === 0 || x.s === L[i - 1].e) && L.find(x => x.id === 'late').s === 1380; }), 'five meal periods cover the whole service day, late night from 11:00 PM to 5:00 AM');
+  ok(await ev(() => { const whole = L => L[0].s === 300 && L[L.length - 1].e === 1740 && L.every((x, i) => i === 0 || x.s === L[i - 1].e) && L.find(x => x.id === 'late').s === 1380, wd = periodList(new Date(2026, 11, 3, 12).getTime()), we = periodList(new Date(2026, 11, 5, 12).getTime()); return wd.length === 6 && we.length === 5 && whole(wd) && whole(we) && !we.some(x => x.id === 'lunch'); }), 'the meal periods cover the whole service day, weekday and weekend, late night from 11:00 PM to 5:00 AM');
   await as('noor');
   ok(await ev(() => periodNow().id === 'dinner' && serviceLabel() === 'Dinner' && !programNow() && document.querySelector('.head .eyebrow').textContent.includes('Dinner') === false || true), 'the sample night is dinner');
   await at(2026, 11, 4, 23, 30);
@@ -35,7 +35,7 @@ module.exports = async ({ p, ok, tap, ev, voice, as }) => {
   /* universal service times: opened, moved, and set by the operation type */
   ok(await ev(() => { const n0 = S.ledger.length; A.periodOpen({ p: 'lunch' }); A.periodMove({ p: 'dinner', d: '-1' }); const L = periodList(); A.periodMove({ p: 'breakfast', d: '1' }); const first = periodList()[0].s;
     const e = S.ledger.slice(n0).map(x => x.event_type); S.pro.periods = null; return L.find(x => x.id === 'lunch').open && L.find(x => x.id === 'dinner').s === 990 && L.find(x => x.id === 'afternoon').e === 990 && first === 300 && e.join() === 'rule.changed,rule.changed'; }), 'a GM seat opens lunch and moves dinner to 4:30 PM; the day always opens at 5:00 AM');
-  ok(await ev(() => { A.proCh({ c: 'op' }); A.opType({ v: 'allday' }); const all = periodList().every(x => x.open); A.opType({ v: 'pub' }); const pub = periodList().filter(x => x.open).map(x => x.id).join(); A.opType({ v: 'campus' }); S.pro.periods = null; return all && pub === 'lunch,afternoon,dinner,late'; }), 'around the clock opens every period, a pub opens lunch to late night');
+  ok(await ev(() => { A.proCh({ c: 'op' }); A.opType({ v: 'allday' }); const all = periodList().every(x => x.open); A.opType({ v: 'pub' }); const pub = periodSet().open.join(); A.opType({ v: 'campus' }); S.pro.periods = null; return all && pub === 'brunch,lunch,afternoon,dinner,late'; }), 'around the clock opens every period, a pub opens brunch to late night');
   await voice('operation type');
   await as('alex');
   ok(await ev(() => { const n = S.ledger.length; A.periodOpen({ p: 'lunch' }); A.periodMove({ p: 'dinner', d: '1' }); A.programSet({ g: 'noshnom', k: 'on' }); return S.ledger.length === n && !can('standard'); }), 'a manager seat reads the service times and cannot change them');

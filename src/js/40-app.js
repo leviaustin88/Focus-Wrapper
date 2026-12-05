@@ -8,7 +8,7 @@ let lastSheet = null, lastView = null;
 function applyLook() {
   let look = (S && S.settings && S.settings.look) || 'auto';
   const g = S && S.pro ? (ui.lookPreview ? programs().find(x => x.id === ui.lookPreview) : programNow()) : null, guest = ui.screen === 'pay' && ui.pay && ui.pay.step !== 'amount';
-  if (g && (guest || look === 'auto' || ui.lookPreview)) look = g.look;
+  if (g && g.look && (guest || look === 'auto' || ui.lookPreview)) look = g.look;
   if (look === 'auto') delete document.documentElement.dataset.look; else document.documentElement.dataset.look = look;
   document.documentElement.dataset.density = S && S.user ? pref('density') : 'comfortable';
 }
@@ -41,7 +41,7 @@ function render() {
   resetScroll.clear();
   if (ui.screen === 'main' && ui.tab === 'book' && ui.bookView === 'time' && ui.tlInit) {
     const el = document.querySelector('[data-scroll=tl]'), n = now();
-    if (el) { el.scrollLeft = Math.max(0, (n - dayStart(n) - SERVICE.open * MIN) / MIN / SERVICE.slot * TLW - 144); ui.tlInit = false; }
+    if (el) { el.scrollLeft = Math.max(0, (n - dayStart(n) - serviceSpan(n)[0] * MIN) / MIN / SERVICE.slot * TLW - 144); ui.tlInit = false; }
   }
   if (focusKey) { const el = document.querySelector(`[data-focus="${focusKey}"]`); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(caret, caret); } catch (e) {} } }
 }
