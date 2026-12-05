@@ -6,7 +6,7 @@ The thinking behind it is in the brief, *TABLESIDE · The Brief*. This file desc
 
 It is a working prototype. Everything is one self-contained file, `index.html`. Fonts, styles, brand files and code are inlined, so it opens on any phone or browser with no server and no signal.
 
-The same repository builds two more apps on the same platform: **OUI CHEF**, the back of house, in `ouichef.html`, and **F&BI COMMAND**, the building's command center, in `command.html`. They are described in [OUI CHEF](#oui-chef) and [F&BI COMMAND](#fbi-command) below.
+The same repository builds three more apps on the same platform: **OUI CHEF**, the back of house, in `ouichef.html`; **F&BI COMMAND**, the building's command center, in `command.html`; and **POCKET OPS**, the operating environment that publishes tomorrow across the building, in `pocketops.html`. They are described in [OUI CHEF](#oui-chef), [F&BI COMMAND](#fbi-command) and [POCKET OPS](#pocket-ops) below.
 
 ## Open it
 
@@ -458,6 +458,58 @@ The demo opens at 1:40 PM on a weekday (on a weekend, the Friday before) and run
 - No model is called. The lotus computes its answers from this device.
 - **Not built yet:** catering room maps, building use, file upload, and signage.
 
+## POCKET OPS
+
+The physical execution layer of Pocket Rocket: how a change to a dish, a drink, a program, a campaign, an event or a price reaches every screen, card, pan, shelf strip, recipe, briefing and kit in the building, checked, approved, printed, installed, taught and verified before an outlet opens. It reads the same sample tower as OUI CHEF and F&BI COMMAND. The people, rooms and figures are made up.
+
+It is one self-contained file, `pocketops.html`, on the same platform: the same door, frame, ten styles, ledger and lotus.
+
+### Open it
+
+Open `pocketops.html`, choose **Continue with QUID**, and pick a person.
+
+| Person | Role | Approves | Lands on |
+|---|---|---|---|
+| Nadia R. | Front-of-house manager, publishing owner | Front of house, editorial, catering | Proof |
+| Theo M. | Executive chef | Culinary | Kits |
+| Hana P. | Food safety lead, allergen reviewer | Food safety | Proof |
+| Ari D. | Creative lead, brand and programs | Brand, editorial | Kits |
+| Priya S. | Director of food and beverage | Commercial, operations | Ready |
+| Kai B. | Juice bar attendant, market hall | Nothing | Learn |
+
+The demo opens at 4:00 PM on a Monday to Thursday, when tomorrow's proof is waiting, and runs in real time. **Leaf → Skip to tomorrow's opening** moves the clock to 6:15 AM, and **Skip an hour** moves it on from there, so the whole cycle runs on one device. **Leaf → Restart the afternoon** resets it.
+
+### One parent record
+
+Each of the eight changes tomorrow is an **Experience Master**: a grain bowl whose allergen information changes, a new pear ginger fizz, a reading table in the lobby café, a citrus campaign, a lunch buffet for 120 that moves rooms, three micro market prices, and the bistro and executive lunch menus. Each holds the approved version and the next one. Every output (22 kinds, from the menu board and the kiosk to the pan label, the allergen card, the recipe in OUI CHEF, the forecast in F&BI, the training card and the kit) is generated from it, across 39 screens and 21 print positions.
+
+A revision is compared with the approved version field by field. Only the outputs that read a changed field are **remade**; the rest are **carried forward** as approved, and the impact assessment says which is which.
+
+### What it does
+
+- **Proof.** Tomorrow's changes, then the Daily Proof by outlet. A record is one line on a screen or one printed piece. Only a change asks for a person: each change class has its approvers (a spelling correction needs the front of house or editorial, a photograph brand, an allergen food safety, a price commercial, a room catering), and an approval is signed against the content it saw, so a change after approval asks again. What did not change is confirmed for a whole outlet in one act (`group.confirmed`). An allergen change is **held**, whole, until food safety verifies it: every surface, card, pan and the kitchen stay on the version in use. Publishing is blocked until every unchanged group is confirmed. **Screens** shows each display's state (unchanged, waiting, scheduled, delivered but not acknowledged, acknowledged, showing and verified); an offline screen is never shown as updated, and a printed room sign is queued to stand in for it. **Print** is the print center: pieces, sheets by stock, what comes down, and each job from queued to printed to installed.
+- **Ready.** Opening readiness for each of six outlets, ten checks each: menu and pricing, food safety and allergen integrity are **gates** that must pass before an outlet is released; digital displays, physical signage, culinary readiness, physical assets, team readiness, visual merchandising and the guest walk are released as exceptions, each with an owner. Before opening it lists the checks still to do; after, the exceptions. The camera compares the reading table with its approved plan and proposes differences; a person puts each right or dismisses it. Below: the day's cycle (2:00 PM submit, 5:00 PM publish, the opening shift prints, installs and verifies), the Hospitality Dexterity Index and the twelve QA domains.
+- **Kits.** Each master's kit, generated from it: an item's operating kit, the reading table's bill of materials across the eight asset families (physical, printed, digital, culinary, training, spatial, quality, cultural) with its approved top-down plan, the campaign's and the event's kits. A missing object is **reserved from what the building owns** before anything is bought (`asset.allocated`, undone by a reversal). The featured book is on order, so Ari can feature one on hand, which changes the master and asks the front of house to approve again. **Assets** is the universal register: 28 reusable objects, each with where it is kept, condition, care, replacement cost and its place in an eight-state lifecycle (specified, acquired, registered, allocated, deployed, inspected, recovered, redeployed).
+- **Learn.** "What's new tomorrow": the delta cards T01 to T12 generate from approved changes, live only once a change is approved. A card is read at clock-in, or on Kai's own seat; a drink a guest is served is made only after a demonstration the chef signs. Nothing is taught from a held change. The manager's view shows the cards, who has read them and the demonstrations to sign.
+- **The lotus**, Ask Pocket Rocket, answers eight questions: what needs me now, what is held and why, what the grain bowl change touches, what prints for the opening, which outlet is furthest from opening, which screens are not answering, what the reading table needs to buy, and whether guests enjoyed the new items.
+- **Library**, the corner key: the master library: the Experience Masters, surface types, print stocks, kinds of change and the asset families.
+
+### How it decides
+
+- **A missed change is not an error.** A change not published by 5:00 PM can still go out at once until an outlet's opening shift starts. After that it does not launch there tomorrow: the shift opens on the version in use, whole, and no screen, card or check claims it.
+- **Delivery and proof.** Published content goes to each screen and system at 5:00 PM, or at once when published later. A screen that answers acknowledges it (`publication.acknowledged`); at the outlet's opening it reports playback (`publication.verified`). Prints are made by the opening shift and installed by it at the served outlets, the lobby's tents and the micro markets; in the market hall and the lobby café a person installs and confirms each job (`print.installed`).
+- **Release.** An outlet is released (`outlet.released`) once its opening shift has started and every gate passes, by its manager or, at the bistro, the conference center and executive dining, by the lead who opens it. A failing gate is never outweighed.
+- **Dexterity.** Accuracy (published records verified against all records changed), safety (a gate: passing or not), visibility, enjoyment, agility and dexterity. Sales are never treated as enjoyment: until voluntary guest feedback exists, enjoyment is **not recorded**.
+- **Claim tags.** Verified, calculated, committed, forecast, inferred or not recorded. The weakest input decides.
+- **Time.** Steps run in time order and never before the act that made them due, so the ledger reads forward and its chain verifies.
+
+### What is simulated
+
+- The screens, print devices, the camera and the systems that receive content (OUI CHEF production, the F&BI forecast, training, the library, the captain's tablet). Their events are written to the ledger as the clock passes them. Integrations are shown as candidates only; none is connected.
+- One conference room display stops answering at 3:45 PM on purpose. One camera proposal is a real difference and one is not.
+- No model is called. The lotus computes its answers from this device.
+- **Not built yet:** the campaign kit's twelve packages beyond what the citrus campaign needs, the Awareness pass's twenty screens beyond the six outlets here, imposition files, and a real building audit.
+
 ## Tests
 
 They need Playwright and the built files.
@@ -468,6 +520,8 @@ They need Playwright and the built files.
 - `node tests/ouichef-sites.js` runs both sites with 359 checks: the hotel's pars, the switch and back (each site keeps its own record, and the hotel is untouched by the tower's standard and claims), the tower's sourcing standard, claims checked by weight and through a batch's own lots, labels and printing, the food guards, recovered grounds, the bar's builds and its mise en place run, and the tower's lift plan (every run lands in time, in a phase that allows its carts, never two at once, nothing up at night, lunch built by 11, work due before its run), sending and receiving a run, what if with the lift, add-ons and their allergens, the par arithmetic and compounding, who may move which buffer, sending pars to tomorrow's plan, the food hall (each line's channel, the pace worked from the curve, the register's raise in time, the pickup shelf never over its cubbies, kitchen time by concept adding back up to the day, a cook signing a setup only once it is checked and never raising a plan, the raise and its work orders, the shelf's theme, the build rule held and broken, the infused water's blocks and dispensers, and the hotel with no hall), every answer of the lotus, voice and tap targets.
 - `node tests/command.js` walks F&BI COMMAND with 323 checks: no client name anywhere in the build, the frame and the four seats, the forecast close, its range and confidence worked again from the raw sample, status by budget and labor, the forecast never reading an hour that has not happened, the need by the half hour and for a banquet, who is on, the one move and its rule, labor cost following a move while the building's total holds, overtime, cards and breaks, who may act where, taking, closing and reopening, recording a late break and writing down a missed one, offering an open shift, every menu label against the stated rule, grab and go, the brief, every answer of the lotus, the clock running two hours on, the ledger, voice and tap targets.
 - `node tests/command-stress.js` is a random-tap run of 4,000 actions across the four seats, with the clock jumping a quarter hour at a time, auditing the chain, signatures, names in the ledger, nothing read ahead of the clock, the moves, the headcount and labor cost across moves, stray values and the frame.
+- `node tests/pocketops.js` walks POCKET OPS with 381 checks: no client, vendor or building name anywhere in the build, the six seats and their safe fields, the clock, the change engine worked again by hand (what each revision remakes and carries forward), records and their sums, the proof, screens and print, an approval bound to its content and undone, publishing blocked until every unchanged group is confirmed, the allergen hold lifted by food safety, reserving and swapping (and the approvals it makes stale), Kai's card and the signed demonstration, publication and its seventeen jobs, the clock to tomorrow's opening (a forward ledger, delivery at 5:00 PM, the offline screen never acknowledged), the gates and releasing with exceptions, the camera's proposals, the served outlets released by their leads, the lotus, the library, the ledger, voice and tap targets.
+- `node tests/pocketops-stress.js` runs other afternoons with 2,561 checks: nothing approved (every outlet opens on today's versions and nothing claims a change), a late publication with the allergen change never verified, a change after publication published again, every sheet for every seat at 4:00 PM, at opening and at noon, all ten styles, and a reservation undone.
 - `node tests/ouichef-stress.js hotel` and `node tests/ouichef-stress.js tower` are random-tap runs of 5,400 actions each across the six seats, auditing the chain, lots, batches, orders, signatures, names in the ledger, the lift plan, the pars, stray values and the frame.
 
 ## Working on it
@@ -494,10 +548,16 @@ src/
     js/           data (02), state and the sample day (03), the model: forecast, labor, menu and what needs a
                   person (04), the tabs (11 Today, 12 Outlets, 13 Labor, 14 Menu), the house, actions, and the shell hooks
     css/          the command center's own styles
+  pocketops/      the operating environment
+    js/           data (02: outlets, people, masters, outputs, change classes, surfaces, prints, assets, cards),
+                  state and the sample afternoon (03), the model: the change engine, the proof, screens, print, kits,
+                  training, readiness, dexterity and the clock (04), the tabs (11 Ready, 12 Proof, 13 Kits, 14 Learn),
+                  the house, actions, and the shell hooks
+    css/          its own styles
 tests/            walkthrough and stress scripts for each app
   parts/          a module's own checks, run by the walkthrough from a fresh night
 build.mjs         builds each app into one self-contained file: TABLESIDE into index.html, OUI CHEF into ouichef.html,
-                  F&BI COMMAND into command.html
+                  F&BI COMMAND into command.html, POCKET OPS into pocketops.html
 ```
 
 An app's scripts and the platform's are read in one file-name order: 00 to 09 are the platform's foundations, 10 to 89 the app, 99 the platform's runtime. An app tells the platform what differs through `SHELL` (the corner key, the lotus's name, the door line, the look, the boot) and adds its own event types to `EV`.

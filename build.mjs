@@ -18,6 +18,7 @@ const APPS = [
   { dir: 'tableside', title: 'TABLESIDE', out: 'index.html' },
   { dir: 'ouichef', title: 'OUI CHEF', out: 'ouichef.html' },
   { dir: 'command', title: 'F&BI COMMAND', out: 'command.html' },
+  { dir: 'pocketops', title: 'POCKET OPS', out: 'pocketops.html' },
 ];
 
 // Lilli Lab Design System v0.1 typefaces, plus Cormorant Garamond for the Black Pearl (low light) register.
