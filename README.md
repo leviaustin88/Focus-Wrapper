@@ -6,7 +6,7 @@ The thinking behind it is in the brief, *TABLESIDE · The Brief*. This file desc
 
 It is a working prototype. Everything is one self-contained file, `index.html`. Fonts, styles, brand files and code are inlined, so it opens on any phone or browser with no server and no signal.
 
-The same repository builds a second app on the same platform: **OUI CHEF**, the back of house, in `ouichef.html`. It is described in [OUI CHEF](#oui-chef) below.
+The same repository builds two more apps on the same platform: **OUI CHEF**, the back of house, in `ouichef.html`, and **F&BI COMMAND**, the building's command center, in `command.html`. They are described in [OUI CHEF](#oui-chef) and [F&BI COMMAND](#fbi-command) below.
 
 ## Open it
 
@@ -414,6 +414,50 @@ Production writes to the same hash-chained ledger as TABLESIDE, in the six group
 - **The scrub is sold where coffee is**, in the lobby café, and its jars ride lift A as finished goods, sealed. It is a made-up formula; a real one would follow cosmetic rules, not food rules.
 - **The kale example from the brief is in the data**: the whole-bunch case is cheaper per kilo bought and dearer per kilo used ($12.31 against $10.59), and the ordering picks by usable cost.
 
+## F&BI COMMAND
+
+The layer above the dining room and the kitchen: one building read across every outlet. Sales against budget and last year, where the day will close and how sure that is, labor against demand, and what each menu item is doing, each by a stated rule. It reads the same sample tower as OUI CHEF: a lobby café, a market hall with five stations, a bistro, micro markets on eight floors, executive dining, and a conference center that runs from banquet event orders. The figures, schedule and people are made up.
+
+It is one self-contained file, `command.html`, on the same platform: the same door, frame, ten styles, ledger and lotus.
+
+### Open it
+
+Open `command.html`, choose **Continue with QUID**, and pick a person.
+
+| Person | Role | Seat | Outlets | Lands on |
+|---|---|---|---|---|
+| Priya S. | Director of food and beverage | Director | Every outlet | Today |
+| Owen T. | Retail manager | Manager | Market hall, lobby café, micro markets | Today |
+| Grace L. | Dining and catering manager | Manager | Bistro, executive dining, conference center | Labor |
+| Sam W. | Finance analyst | Analyst | Reads every outlet | Menu |
+
+The demo opens at 1:40 PM on a weekday (on a weekend, the Friday before) and runs in real time. **Leaf → Restart the afternoon** resets it. The 49 people on the schedule carry the safe fields only: first name and last initial, role, proficiency, where they are trained, availability, and the hours they work this week.
+
+### What it does
+
+- **Today.** The building in three figures (sales so far against budget to this hour, the forecast close with its confidence, labor of every 100 of sales against target), then what needs a person, in order of severity (high, medium, low, then opportunity). Each item says what, by when, from what evidence, and who owns it: the manager of its outlet, or the director. A manager or the director takes it (`alert.assigned`) and closes it (`alert.resolved`, reopened by a reversal). Below: each outlet's status (on track, watch, at risk) and the dayparts against last year.
+- **Outlets.** Retail by the hour (in so far, the rest of the forecast outlined, last year as a tick), a table of every outlet against budget and last year to this hour, then one outlet at a time: its range, guests and average check against a usual day, the people on now, its dayparts, and the people each half hour needs. The market hall shows its stations; the conference center its banquet event orders.
+- **Labor.** Who is on against who is needed, outlet by outlet. **Moves**: someone trained at both outlets, from one with a person to spare to one a person short, for an hour or more, never leaving either without a certified member on. Applying one is signed (`shift.reassigned`) and undone by a reversal; labor cost follows the person. Then staff to demand by the half hour, overtime ahead (over 40 hours this week, as scheduled, against last week), open shifts and who could take them without passing 40 (`shift.offered`), compliance (meal breaks, food handler cards due within 30 days, hours ahead with no certified member on), training coverage by role, and pay by role, open to every seat.
+- **Menu.** Every item labeled by one rule: popular (four weeks of units at least 70 of every 100 of the outlet's average item) and profitable (a margin at or above the outlet's average, weighted by units) make a hero item; popular only, a traffic driver; profitable only, a hidden gem; neither, a cut candidate. Signs of change come first: menu fatigue (popular, three weeks running down, and down 15 of every 100 in all), then rising star (up 15 of every 100 on the four weeks before, not already a hero). Each item shows its eight weeks, why it carries its label, and what to do; a manager sends it to the culinary team with its label (`item.flagged`). **Grab and go today**: sold so far against the par, and when an item will run out.
+- **Brief**, the corner key: the day as plain text, ready to copy into a message or a report.
+- **The lotus**, Ask F&BI, answers eight questions: where today will close, which outlet needs help first, who could move to cover a gap, why the weakest outlet is under budget (fewer guests or a smaller check), what will sell out, who is heading into overtime, which items the culinary team should look at, and how today compares with last year.
+
+### How it decides
+
+- **Read up to the clock, never past it.** The point of sale sends each hour as it closes (`sales.closed`), the banquet system each event as it is served (`event.served`), the time clock each break as it is taken (`break.recorded`). The sample holds the whole day; the app reads only what has arrived.
+- **The forecast close.** An outlet's pace is where it has got to against where a usual day (the last eight same weekdays) has got to by now. The rest of the usual day is run at half that gap: rest = (usual day − usual so far) × (1 + (pace − 1) / 2). The range is the rest of the day's own spread over the eight weeks, at 80 of every 100 (1.28 spreads), widened by half the pace's distance from usual. Confidence is high within 4 of every 100 of the close, medium within 9, low beyond. The building adds its outlets' closes, and their ranges as independent spreads. The conference center's close is its banquet orders, committed.
+- **Status.** On track at 2 or fewer of every 100 under budget, watch to 6, at risk beyond. Labor 3 points or more over target makes an outlet at least watch.
+- **The need.** A half hour needs its forecast transactions over what one labor hour serves at that outlet, never fewer than the outlet's floor; before and after opening the crew is preparing or closing and is not counted against a need. A banquet needs one attendant for every 25 guests from an hour before it starts to half an hour after.
+- **Overtime and breaks.** The week is hours worked before today, today's paid hours (a shift of six hours or more has a half-hour unpaid meal) and what is scheduled after; over 40 is overtime, paid at one and a half. A meal break is due by the end of the fifth hour of a shift of six hours or more; one not on the time clock is overdue, and missed once the shift has ended, written down by the manager (`break.missed`).
+- **Claim tags.** Observed, calculated, forecast, committed, inferred or not recorded. The weakest input decides.
+
+### What is simulated
+
+- The point of sale, the banquet system and the time clock. Their events are written to the ledger as the clock passes them, from a sample day made at the start.
+- Three people missed or are late for their meal break on purpose, the bistro runs under budget with labor over target, the market hall is a person short late in the afternoon, and the micro markets' wrap sells out by mid-afternoon.
+- No model is called. The lotus computes its answers from this device.
+- **Not built yet:** catering room maps, building use, file upload, and signage.
+
 ## Tests
 
 They need Playwright and the built files.
@@ -422,6 +466,8 @@ They need Playwright and the built files.
 - `node tests/stress.js` is a random-tap run of 4,800 actions across four roles, auditing the chain, the ledger for personal data, the step and table states, and the frame for overflow.
 - `node tests/ouichef.js` walks OUI CHEF (the hotel) through every seat with 370 checks: the frame, the register and its order, setting aside and bringing back, cooling and receiving temperatures, starting and finishing batches, a failed control and its hold, capacity and what if, the recipe graph and its allergen paths, scaling, ordering and its eight steps, approval limits, receiving and refusing, waste, version approval, the floor, every answer of the lotus, the ledger, voice and tap targets.
 - `node tests/ouichef-sites.js` runs both sites with 359 checks: the hotel's pars, the switch and back (each site keeps its own record, and the hotel is untouched by the tower's standard and claims), the tower's sourcing standard, claims checked by weight and through a batch's own lots, labels and printing, the food guards, recovered grounds, the bar's builds and its mise en place run, and the tower's lift plan (every run lands in time, in a phase that allows its carts, never two at once, nothing up at night, lunch built by 11, work due before its run), sending and receiving a run, what if with the lift, add-ons and their allergens, the par arithmetic and compounding, who may move which buffer, sending pars to tomorrow's plan, the food hall (each line's channel, the pace worked from the curve, the register's raise in time, the pickup shelf never over its cubbies, kitchen time by concept adding back up to the day, a cook signing a setup only once it is checked and never raising a plan, the raise and its work orders, the shelf's theme, the build rule held and broken, the infused water's blocks and dispensers, and the hotel with no hall), every answer of the lotus, voice and tap targets.
+- `node tests/command.js` walks F&BI COMMAND with 323 checks: no client name anywhere in the build, the frame and the four seats, the forecast close, its range and confidence worked again from the raw sample, status by budget and labor, the forecast never reading an hour that has not happened, the need by the half hour and for a banquet, who is on, the one move and its rule, labor cost following a move while the building's total holds, overtime, cards and breaks, who may act where, taking, closing and reopening, recording a late break and writing down a missed one, offering an open shift, every menu label against the stated rule, grab and go, the brief, every answer of the lotus, the clock running two hours on, the ledger, voice and tap targets.
+- `node tests/command-stress.js` is a random-tap run of 4,000 actions across the four seats, with the clock jumping a quarter hour at a time, auditing the chain, signatures, names in the ledger, nothing read ahead of the clock, the moves, the headcount and labor cost across moves, stray values and the frame.
 - `node tests/ouichef-stress.js hotel` and `node tests/ouichef-stress.js tower` are random-tap runs of 5,400 actions each across the six seats, auditing the chain, lots, batches, orders, signatures, names in the ledger, the lift plan, the pars, stray values and the frame.
 
 ## Working on it
@@ -444,9 +490,14 @@ src/
                   the production kernel (04-engine.js), operations, the lift flow (06), pars (06b),
                   labels and claims (07), the food hall (07b, its view 19), the tabs and their views, the house, actions, and the shell hooks
     css/          the kitchen's own styles
+  command/        the building's command center
+    js/           data (02), state and the sample day (03), the model: forecast, labor, menu and what needs a
+                  person (04), the tabs (11 Today, 12 Outlets, 13 Labor, 14 Menu), the house, actions, and the shell hooks
+    css/          the command center's own styles
 tests/            walkthrough and stress scripts for each app
   parts/          a module's own checks, run by the walkthrough from a fresh night
-build.mjs         builds each app into one self-contained file: TABLESIDE into index.html, OUI CHEF into ouichef.html
+build.mjs         builds each app into one self-contained file: TABLESIDE into index.html, OUI CHEF into ouichef.html,
+                  F&BI COMMAND into command.html
 ```
 
 An app's scripts and the platform's are read in one file-name order: 00 to 09 are the platform's foundations, 10 to 89 the app, 99 the platform's runtime. An app tells the platform what differs through `SHELL` (the corner key, the lotus's name, the door line, the look, the boot) and adds its own event types to `EV`.

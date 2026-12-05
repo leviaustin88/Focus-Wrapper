@@ -17,6 +17,7 @@ const list = (dir, ext) => existsSync(new URL(dir, src)) ? readdirSync(new URL(d
 const APPS = [
   { dir: 'tableside', title: 'TABLESIDE', out: 'index.html' },
   { dir: 'ouichef', title: 'OUI CHEF', out: 'ouichef.html' },
+  { dir: 'command', title: 'F&BI COMMAND', out: 'command.html' },
 ];
 
 // Lilli Lab Design System v0.1 typefaces, plus Cormorant Garamond for the Black Pearl (low light) register.
@@ -56,7 +57,7 @@ for (const a of APPS) {
     .sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[2] - y[2]);
   const js = files.map(([, p]) => read(p)).join('\n');
   const html = read('platform/shell.html')
-    .replaceAll('__TITLE__', a.title)
+    .replaceAll('__TITLE__', a.title.replaceAll('&', '&amp;'))
     .replace('/*__FONTS__*/', () => fonts)
     .replace('/*__CSS__*/', () => css)
     .replace('/*__JS__*/', () => brandJs + '\n' + js);

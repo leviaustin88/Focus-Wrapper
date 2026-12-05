@@ -1,0 +1,81 @@
+/* ==========================================================================
+   F&BI COMMAND: the command center's own pieces. The hour chart against last year, staff against need, eight
+   weeks of an item, the outlet table and the brief. Everything else is the platform's design system.
+   ========================================================================== */
+.row .t.late{color:var(--coral-t)}
+.row .t small{white-space:nowrap}
+.flags .own{font:400 12px/26px var(--mono);color:var(--ink3);letter-spacing:.02em}
+.figline{margin-top:13px}
+.figs.money .l{line-height:1.3}
+
+/* sales by the hour: solid is in, outlined is the forecast, the tick is last year */
+.hrs{display:flex;align-items:flex-end;gap:3px;height:120px;padding-bottom:18px;margin:8px 0 13px;position:relative}
+.hrs>div{flex:1;min-width:0;height:100%;position:relative}
+.hrs i{position:absolute;left:0;right:0;bottom:0;display:block;border-radius:3px 3px 0 0}
+.hrs .fc{border:1px dashed var(--ink3);border-bottom:0;background:none}
+.hrs .ac{background:var(--chart)}
+.hrs .ly{height:2px;border-radius:1px;background:var(--ink);left:-1px;right:-1px;opacity:.75}
+.hrs .cur .fc{border-color:var(--ink)}
+.hrs span{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font:400 9.5px/1 var(--mono);color:var(--ink3);white-space:nowrap}
+.hrs>div:nth-child(even) span{visibility:hidden}
+
+/* people on against people needed, by the half hour */
+.hours{display:flex;align-items:flex-end;gap:2px;height:100px;padding-bottom:18px;margin:8px 0 13px;position:relative}
+.hours>div{flex:1;min-width:0;height:100%;position:relative}
+.hours i{position:absolute;left:0;right:0;bottom:0;border-radius:2px 2px 0 0;display:block}
+.hours .av{border:1px solid var(--line2);border-bottom:0;background:var(--neutral-bg)}
+.hours .ld{background:var(--chart);opacity:.85;left:22%;right:22%}
+.hours .over .ld{background:var(--chart-over);opacity:1}
+.hours .off .av{background:none;border-style:dashed}
+.hours .cur .av{border-color:var(--ink)}
+.hours span{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font:400 9.5px/1 var(--mono);color:var(--ink3);white-space:nowrap}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 21px;margin:13px 0 8px;font:400 12px/1 var(--mono);color:var(--ink2)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:10px;height:8px;border-radius:2px;display:block}
+.legend .ac,.legend .cm{background:var(--chart)}
+.legend .fc{border:1px dashed var(--ink3)}
+.legend .ly{height:2px;background:var(--ink)}
+.legend .on{border:1px solid var(--line2);background:var(--neutral-bg)}
+.legend .ov{background:var(--chart-over)}
+
+/* eight weeks of an item: the last four are the ones read */
+.weeks{display:flex;align-items:flex-end;gap:5px;height:120px;padding:16px 0 18px;margin:8px 0 13px;position:relative}
+.weeks>div{flex:1;min-width:0;height:100%;position:relative}
+.weeks i{position:absolute;left:0;right:0;bottom:0;border-radius:3px 3px 0 0;display:block;background:var(--chart);opacity:.35}
+.weeks .par i{opacity:.9}
+.weeks b{position:absolute;left:0;right:0;text-align:center;font:400 10px/1 var(--mono);color:var(--ink2)}
+.weeks span{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font:400 9.5px/1 var(--mono);color:var(--ink3);white-space:nowrap}
+
+/* a signed figure beside another */
+.vs{font:500 13px/1 var(--mono);color:var(--ink2)}
+.vs.up{color:var(--sage-t)}.vs.dn{color:var(--coral-t)}
+.st .sr b.mv{display:block;font:500 14px/1.3 var(--mono);color:var(--ink)}
+.st .sr{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+button.st{width:100%;text-align:left}
+
+/* the outlet table */
+.tbl{margin-top:5px}
+.tbl .tr{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(4,minmax(0,1fr));gap:8px;align-items:center;width:100%;min-height:55px;padding:8px 0;border-bottom:1px solid var(--line);text-align:right;font:400 13px/1.3 var(--mono);color:var(--ink)}
+.tbl .tr>span:first-child{text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:5px;font:inherit}
+.tbl .tr>span:first-child b{font:400 16px/1.2 var(--serif);color:var(--ink)}
+.tbl .tr>span:first-child .pill{height:22px;font-size:9.5px;padding:0 8px}
+.tbl .th{min-height:34px;font:500 9.5px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.tbl .th>span:first-child{font:inherit}
+.tbl .tf{border-bottom:0;border-top:1px solid var(--line2)}
+
+/* the menu's labels, counted */
+.lbls{display:flex;flex-wrap:wrap;gap:8px 13px;margin-top:21px}
+.lbls span{display:flex;align-items:center;gap:6px}
+.lbls b{font:500 13px/1 var(--mono);color:var(--ink)}
+.lblw{margin:8px 0 0}
+
+/* a share, as a bar */
+.mbar{display:block;width:72px;height:6px;border-radius:3px;background:var(--neutral-bg);overflow:hidden}
+.mbar i{display:block;height:100%;background:var(--chart)}
+.mbar.coral i{background:var(--chart-over)}
+.mbar.sage i{background:var(--sage)}
+
+/* the brief: plain text, ready to send */
+.brief{margin:0;white-space:pre-wrap;font:400 13.5px/1.55 var(--mono);color:var(--text)}
+:root[data-density=compact] .tbl .tr{min-height:44px;padding:4px 0}

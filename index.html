@@ -854,7 +854,7 @@ const TABLE_LIST = [
   { id: '53', cap: 2, room: 'garden', shape: 'round', x: 80, y: 34, r: 7, zones: ['garden', 'quiet'], server: 'riley' },
   { id: '61', cap: 4, room: 'garden', shape: 'round', x: 30, y: 59, r: 8.6, zones: ['garden'], server: 'riley' },
   { id: '62', cap: 4, room: 'garden', shape: 'round', x: 70, y: 59, r: 8.6, zones: ['garden'], server: 'riley' },
-  { id: '71', cap: 6, room: 'garden', shape: 'rect', x: 30, y: 79, w: 40, h: 12, zones: ['garden'], server: 'riley', label: 'Garden table' },
+  { id: '71', cap: 6, room: 'garden', shape: 'rect', x: 30, y: 79, w: 40, h: 12, zones: ['garden'], server: 'riley', label: 'Terrace table' },
 ];
 const TABLES = {}; TABLE_LIST.forEach(t => TABLES[t.id] = t);
 const tablePlace = id => `${ROOMS[TABLES[id].room].place}.t${id}`;       // child place, e.g. plc_dining.t22
