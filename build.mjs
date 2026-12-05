@@ -1,10 +1,23 @@
-// Builds one self-contained index.html: fonts, styles, brand files and scripts are inlined so the app
-// opens from a file, a home-screen icon or a restaurant with no signal. Run: node build.mjs
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+// Builds each app as one self-contained HTML file: fonts, styles, brand files and scripts are inlined so an app
+// opens from a file, a home-screen icon or a kitchen with no signal. Run: node build.mjs
+//
+// src/platform/   the LiQUID front-end platform every app shares: the design system (styles.css), fonts, brand
+//                 files, the page shell, and js/ (utilities, ledger, UI kit, door, house, runtime)
+// src/<app>/      one app: js/ and css/ of its own
+//
+// An app's scripts are merged with the platform's and read in file-name order across both folders, so a number
+// says where a file sits: 00 to 09 the platform's foundations, 10 to 89 the app, 99 the platform's runtime.
+import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 
 const src = new URL('./src/', import.meta.url);
 const read = p => readFileSync(new URL(p, src), 'utf8');
 const b64 = p => readFileSync(new URL(p, src)).toString('base64');
+const list = (dir, ext) => existsSync(new URL(dir, src)) ? readdirSync(new URL(dir, src)).filter(f => f.endsWith(ext)).map(f => [f, dir + f]) : [];
+
+const APPS = [
+  { dir: 'tableside', title: 'TABLESIDE', out: 'index.html' },
+  { dir: 'ouichef', title: 'OUI CHEF', out: 'ouichef.html' },
+];
 
 // Lilli Lab Design System v0.1 typefaces, plus Cormorant Garamond for the Black Pearl (low light) register.
 const fonts = [
@@ -16,7 +29,7 @@ const fonts = [
   ['Nothing You Could Do', 'normal', '400', 'nothing-you-could-do-latin-400-normal'],
   ['Cormorant Garamond', 'normal', '300 700', 'cormorant-garamond-latin-wght-normal'],
 ].map(([family, style, weight, file]) =>
-  `@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${b64(`fonts/${file}.woff2`)}) format('woff2')}`).join('\n');
+  `@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${b64(`platform/fonts/${file}.woff2`)}) format('woff2')}`).join('\n');
 
 // Approved mark files, embedded byte for byte. Nothing here is redrawn, recolored or cropped.
 const brand = {
@@ -27,20 +40,27 @@ const brand = {
   labNacre: ['image/svg+xml', 'brand/lilli-lab-wordmark_nacre_on-dark.svg'],
 };
 const brandJs = 'const BRAND = ' + JSON.stringify(Object.fromEntries(
-  Object.entries(brand).map(([k, [mime, file]]) => [k, `data:${mime};base64,${b64(file)}`]))) + ';';
+  Object.entries(brand).map(([k, [mime, file]]) => [k, `data:${mime};base64,${b64('platform/' + file)}`]))) + ';';
 
-// styles.css holds the system. A module may add its own sheet under src/css/, read in file-name order.
-// The low-light tokens are written once, for [data-look=pearl], and repeated here for the system setting.
-let css = read('styles.css') + '\n' + readdirSync(new URL('css/', src)).filter(f => f.endsWith('.css')).sort().map(f => read('css/' + f)).join('\n');
-const pearl = css.match(/:root\[data-look=pearl\]\{([^}]*)\}/);
-if (!pearl) throw new Error('low-light token block not found in styles.css');
-css += `\n@media (prefers-color-scheme:dark){:root:not([data-look]){${pearl[1]}}}`;
+for (const a of APPS) {
+  if (!existsSync(new URL(a.dir + '/', src))) continue;
+  // styles.css holds the system. An app adds its own sheets under src/<app>/css/, read in file-name order.
+  // The low-light tokens are written once, for [data-look=pearl], and repeated here for the system setting.
+  let css = read('platform/styles.css') + '\n' + list(`${a.dir}/css/`, '.css').sort((x, y) => x[0] < y[0] ? -1 : 1).map(([, p]) => read(p)).join('\n');
+  const pearl = css.match(/:root\[data-look=pearl\]\{([^}]*)\}/);
+  if (!pearl) throw new Error('low-light token block not found in styles.css');
+  css += `\n@media (prefers-color-scheme:dark){:root:not([data-look]){${pearl[1]}}}`;
 
-const js = readdirSync(new URL('js/', src)).filter(f => f.endsWith('.js')).sort().map(f => read('js/' + f)).join('\n');
-const html = read('index.html')
-  .replace('/*__FONTS__*/', () => fonts)
-  .replace('/*__CSS__*/', () => css)
-  .replace('/*__JS__*/', () => brandJs + '\n' + js);
+  // platform and app scripts in one file-name order; on a tie the platform's file is read first
+  const files = [...list('platform/js/', '.js').map(x => [...x, 0]), ...list(`${a.dir}/js/`, '.js').map(x => [...x, 1])]
+    .sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[2] - y[2]);
+  const js = files.map(([, p]) => read(p)).join('\n');
+  const html = read('platform/shell.html')
+    .replaceAll('__TITLE__', a.title)
+    .replace('/*__FONTS__*/', () => fonts)
+    .replace('/*__CSS__*/', () => css)
+    .replace('/*__JS__*/', () => brandJs + '\n' + js);
 
-writeFileSync(new URL('./index.html', import.meta.url), html);
-console.log(`index.html  ${(html.length / 1024).toFixed(0)} KB`);
+  writeFileSync(new URL('./' + a.out, import.meta.url), html);
+  console.log(`${a.out.padEnd(13)} ${(html.length / 1024).toFixed(0)} KB  ${files.length} scripts`);
+}

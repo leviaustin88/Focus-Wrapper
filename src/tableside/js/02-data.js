@@ -174,8 +174,6 @@ const RUN_PHASE = { meeting: ['before', 'before', 'door', 'exp', 'exp', 'exp', '
   market: ['before', 'door', 'exp', 'exp', 'exp', 'exit', 'after'], lounge: ['door', 'exp', 'exp', 'exp', 'exp', 'exp', 'exit'] };
 const SVC = Object.fromEntries(SERVICE_TYPES.map(s => [s.id, s]));
 const LIVE_SVC = SERVICE_TYPES.filter(s => s.beats).map(s => s.id);
-/* styles a person may wear. Daylight is the Lilli Lab pearl; the rest follow the brand sources named in styles.css */
-const LOOKS = [['auto', 'Follow the device'], ['day', 'Daylight'], ['pearl', 'Black Pearl'], ['beyond', 'Beyond'], ['mariana', 'Mariana'], ['chromium', 'Chromium'], ['nacre', 'Nacre'], ['papyrus', 'Papyrus'], ['oldmoney', 'Old Money'], ['ivory', 'Ivory & Champagne']];
 const VENDOR_CATS = ['Produce', 'Dairy and eggs', 'Fish', 'Bakery', 'Wine and spirits', 'Coffee and tea', 'Linen', 'Other'];
 /* what a guest asked for, and how long the house gives itself to bring it */
 const PROMISES = { water: ['Water', 2], bread: ['Bread', 3], answer: ['An answer', 5], manager: ['A manager', 5] };
@@ -312,23 +310,12 @@ const optOf = (iid, groupName, optName) => {
 };
 
 /* ---------- event types: object.verb, past tense ----------
-   The hospitality group (reservation, waitlist, order, check) is this app's proposal for a dining room.
-   Each type says who the actor is and what else the event carries.                                        */
-const EV = {
-  'invitation.issued': { group: 'identity', carries: 'actor (inviter) + place' },
-  'invitation.accepted': { group: 'identity', carries: 'actor (new person)' },
-  'quid.issued': { group: 'identity', carries: 'actor', by: 'id layer' },
-  'person.identified': { group: 'identity', carries: 'actor' },
-  'person.merged': { group: 'identity', carries: 'actor', by: 'id layer' },
-  'door.entered': { group: 'door', carries: 'actor + place' },
-  'door.refused': { group: 'door', carries: 'place' },
-  'session.started': { group: 'door', carries: 'actor + place' },
-  'session.ended': { group: 'door', carries: 'actor' },
+   Identity, door, place.registered and event.reversed are the platform's (00b-ledger.js). These are this app's.
+   The hospitality group (reservation, waitlist, order, check) is this app's proposal for a dining room.      */
+Object.assign(EV, {
   'preference.captured': { group: 'preference', carries: 'actor + payload' },
-  'place.registered': { group: 'place', carries: 'place', by: 'place service' },
   'place.visited': { group: 'place', carries: 'actor + place + thing' },
   'payment.recorded': { group: 'commerce', carries: 'actor + thing' },
-  'event.reversed': { group: 'correction', carries: 'event_id in payload' },
   'step.completed': { group: 'service', carries: 'actor + place + thing' },
   'promise.made': { group: 'service', carries: 'actor + place + thing' },
   'promise.kept': { group: 'service', carries: 'actor + place + thing' },
@@ -356,7 +343,7 @@ const EV = {
   'check.closed': { group: 'hospitality', carries: 'place + thing' },
   'item.sold_out': { group: 'hospitality', carries: 'actor + place + thing' },
   'item.restored': { group: 'hospitality', carries: 'actor + place + thing' },
-};
+});
 const EV_GROUPS = ['identity', 'door', 'preference', 'place', 'commerce', 'hospitality', 'service', 'house', 'correction'];
 
 /* ---------- simulated id layer ----------

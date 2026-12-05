@@ -267,7 +267,7 @@ Sources, newest ruling first. Nothing was invented where a source existed.
 
 | Element | Source | Used as |
 |---|---|---|
-| Ground, ink, hairline, status and action colors; glass surface; radius 14, 18, 22, pill | Lilli Lab Design System v0.1, light register | Tokens on `:root` in `src/styles.css` |
+| Ground, ink, hairline, status and action colors; glass surface; radius 14, 18, 22, pill | Lilli Lab Design System v0.1, light register | Tokens on `:root` in `src/platform/styles.css` |
 | Noto Serif Display, Source Sans 3, IBM Plex Mono, Nothing You Could Do | Same | Display and titles; body; ids, counts and fields; one aside per page, upper right |
 | Black Pearl: `#0a0a0a`, sand `#c9b79a`, Cormorant Garamond 300 | LILLILAB-BUILD-PROMPT and `lilli-style.js` | The low-light register. Follows the device, or set it in the house |
 | Old Money: `#06191b`, gold-sand `#e7d6b2`; Ivory & Champagne: `#f6f1e7`, ink `#1a1815`, champagne `#a08752` | Lilli OS BEYOND Style Guide, section 04 | Two of the five Lilli styles, chosen in the house or by a program |
@@ -279,7 +279,7 @@ Sources, newest ruling first. Nothing was invented where a source existed.
 | Violet mono, four groups, never truncated; dashed ANON tag | Design System, Identifiers | Every QUID and anon id |
 | States written out; claim-status tags; blank versus missing; "As of" on live views | Design System, States and Data honesty | Pills, tags and fields throughout |
 
-**Marks are never redrawn.** `build.mjs` embeds the approved files byte for byte from `src/brand/`. The only filter applied is a soft shadow on the leaf so it holds on a light ground.
+**Marks are never redrawn.** `build.mjs` embeds the approved files byte for byte from `src/platform/brand/`. The only filter applied is a soft shadow on the leaf so it holds on a light ground.
 
 The fonts are embedded under the SIL Open Font License.
 
@@ -316,7 +316,7 @@ Types are `object.verb`, past tense.
 ## What is simulated
 
 - **The venue.** Sample House, its two rooms, its menu, its staff and every guest are sample data. `NODE-HOS-000` and `tnt_sample` are placeholders, not registry entries.
-- **The id layer.** QUIDs and anon ids come from a seeded generator. Three people who hold a QUID and have never visited live in `DIRECTORY` in `src/js/02-data.js`. In production these are calls to the id layer.
+- **The id layer.** QUIDs and anon ids come from a seeded generator. Three people who hold a QUID and have never visited live in `DIRECTORY` in `src/tableside/js/02-data.js`. In production these are calls to the id layer.
 - **Passkeys, text messages, card payments, printing, scanning.** The controls work. Nothing leaves the device.
 - **LILLI.** The five answers are computed from state on the device. No model is called.
 - **Storage.** State lives in the browser. Two devices do not see each other.
@@ -349,15 +349,21 @@ Both need Playwright and a built `index.html`.
 
 ```
 src/
-  index.html      page shell
-  styles.css      tokens and components
-  js/             utilities, icons, data, state and ledger, logic, screens, sheets, actions (read in file-name order)
-  css/            a module's own styles, read after styles.css
-  fonts/          the typefaces (OFL)
-  brand/          approved mark files, untouched
+  platform/       the LiQUID front-end platform, shared by every app
+    shell.html    page shell
+    styles.css    the design system: tokens, the ten styles, components
+    js/           utilities, the ledger and its core event types, icons, the UI kit, the door,
+                  the house (ledger view, the lotus), and the runtime
+    fonts/        the typefaces (OFL)
+    brand/        approved mark files, untouched
+  tableside/      this app
+    js/           data, state, logic, screens, sheets, actions, and the shell hooks (40-shell.js)
+    css/          the dining room's own styles, read after the platform's
 tests/            walkthrough and stress scripts
   parts/          a module's own checks, run by the walkthrough from a fresh night
-build.mjs         inlines everything into index.html
+build.mjs         builds each app into one self-contained file: TABLESIDE into index.html
 ```
+
+An app's scripts and the platform's are read in one file-name order: 00 to 09 are the platform's foundations, 10 to 89 the app, 99 the platform's runtime. An app tells the platform what differs through `SHELL` (the corner key, the lotus's name, the door line, the look, the boot) and adds its own event types to `EV`.
 
 Edit files in `src/`, then run `node build.mjs`. There are no dependencies.

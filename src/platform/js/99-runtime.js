@@ -1,14 +1,13 @@
 /* ==========================================================================
-   Render loop and event wiring
+   LiQUID platform: the render loop, the event wiring and the boot. Read last.
    ========================================================================== */
 const app = $('#app'), sheetEl = $('#sheet');
 let lastSheet = null, lastView = null;
 
-/* Daylight by default. Black Pearl in low light: by the device setting, or by choice in the house. */
+/* Daylight by default. Black Pearl in low light: by the device setting, or by choice. An app may change the look. */
 function applyLook() {
   let look = (S && S.settings && S.settings.look) || 'auto';
-  const g = S && S.pro ? (ui.lookPreview ? programs().find(x => x.id === ui.lookPreview) : programNow()) : null, guest = ui.screen === 'pay' && ui.pay && ui.pay.step !== 'amount';
-  if (g && g.look && (guest || look === 'auto' || ui.lookPreview)) look = g.look;
+  if (S) look = SHELL.lookFor(look);
   if (look === 'auto') delete document.documentElement.dataset.look; else document.documentElement.dataset.look = look;
   document.documentElement.dataset.density = S && S.user ? pref('density') : 'comfortable';
 }
@@ -19,9 +18,9 @@ function render() {
   const ae = document.activeElement, focusKey = ae && ae.dataset && ae.dataset.focus, caret = focusKey ? ae.selectionStart : null;
 
   if (!S.user && ui.screen !== 'door') ui.screen = 'door';
-  applyLook();                                                          // a program can change the look as the hour turns
+  applyLook();
   app.innerHTML = SCREENS[ui.screen]();
-  const view = ui.screen + (ui.screen === 'main' ? ':' + ui.tab : ui.screen === 'pay' ? ':' + ui.pay.step : '');
+  const view = SHELL.viewKey();
   if (view !== lastView) { const pg = app.querySelector('.page'); pg && pg.classList.add('enter'); lastView = view; }
   $('#toast').classList.toggle('up', !!app.querySelector('.sumline'));
 
@@ -39,10 +38,7 @@ function render() {
     if (!resetScroll.has(k) && keep[k]) { el.scrollTop = keep[k][0]; el.scrollLeft = keep[k][1]; }
   });
   resetScroll.clear();
-  if (ui.screen === 'main' && ui.tab === 'book' && ui.bookView === 'time' && ui.tlInit) {
-    const el = document.querySelector('[data-scroll=tl]'), n = now();
-    if (el) { el.scrollLeft = Math.max(0, (n - dayStart(n) - serviceSpan(n)[0] * MIN) / MIN / SERVICE.slot * TLW - 144); ui.tlInit = false; }
-  }
+  SHELL.afterRender();
   if (focusKey) { const el = document.querySelector(`[data-focus="${focusKey}"]`); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(caret, caret); } catch (e) {} } }
 }
 
@@ -57,10 +53,10 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && ui.sheet) A.closeSheet();
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('g[data-a]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
 });
-/* keep clocks, waits and table timers fresh without disturbing someone who is typing or in a sheet */
+/* keep clocks and timers fresh without disturbing someone who is typing or in a sheet */
 setInterval(() => {
   const typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
-  if (!ui.sheet && !typing && ui.screen === 'main') render();
+  if (!ui.sheet && !typing && SHELL.live()) render();
 }, 20000);
 
 /* nothing outside a list ever scrolls: put the frame back if a focus or scrollIntoView nudges it */
@@ -68,5 +64,6 @@ setInterval(() => {
 
 loadState();
 applyLook();
-if (S.user && STAFF[S.user]) { ui.screen = 'main'; ui.tab = pref('home'); ui.floorView = pref('floor'); applyLook(); } else S.user = null;
+SHELL.boot();
+applyLook();
 render();

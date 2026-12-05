@@ -33,27 +33,6 @@ SCREENS.os = () => {
   </div>`, { back: ['Back', 'osBack'] });
 };
 
-SCREENS.ledger = () => {
-  const rev = reversedSet(), grp = ui.ledgerGroup, v = ui.verify;
-  let list = S.ledger.slice().reverse();
-  if (grp !== 'all') list = list.filter(e => EV[e.event_type].group === grp);
-  const rows = list.slice(0, 120).map(e => {
-    const open = ui.ledgerOpen === e.event_id, at = Date.parse(e.occurred_at);
-    return `<button class="evt ${rev.has(e.event_id) ? 'rev' : ''}" data-a="evtToggle" data-id="${e.event_id}">
-      <div class="evt-top"><span class="et">${e.event_type}</span>${rev.has(e.event_id) ? pill('Reversed', 'amber') : ''}</div>
-      <div class="evt-m"><span>${fmtDM(at)} ${fmtTime(at)}</span>${e.actor_id ? `<span class="id">${e.actor_id}</span>` : ''}${e.place_id ? `<span>${e.place_id}</span>` : ''}${e.thing_id ? `<span>${e.thing_id}</span>` : ''}</div>
-      ${open ? `<div class="json">${esc(JSON.stringify(e, null, 2))}</div>` : ''}</button>`;
-  }).join('');
-  return page(`<div class="scroll" data-scroll="main">
-    ${head(`${VENUE.tenant} · ${VENUE.node}`, 'Ledger', { sub: `<span class="asof">${S.ledger.length} events</span>` })}
-    ${v ? `<div class="callout ${v.ok ? 'quiet' : ''}" style="margin-bottom:13px">${v.ok ? `<b>Chain intact.</b> ${v.n} events re-hashed with SHA-256. Every link matches.` : `<b>Chain broken at ${v.id}.</b>`}</div>` : `<p class="body2" style="margin-bottom:13px">Each event stores the hash of the one before it. Tap an event to read it whole.</p>`}
-    <div class="hs cats" data-scroll="lf" style="margin-top:0">${[['all', 'All'], ...EV_GROUPS.map(g => [g, g[0].toUpperCase() + g.slice(1)])].map(([k, l]) => `<button data-a="ledgerGroup" data-g="${k}" aria-pressed="${grp === k}">${l}</button>`).join('')}</div>
-    ${rows || `<div class="empty"><b>Nothing in this group yet</b></div>`}
-    ${list.length > 120 ? `<p class="small" style="margin-top:13px">Showing the newest 120 of ${list.length}.</p>` : ''}
-    <div class="links" style="margin-top:13px"><button class="link" data-a="ledgerCopy">Copy as JSON Lines</button></div>
-  </div>`, { back: ['House', 'osOpen'], mid: `<button class="btn primary" data-a="verify">Verify chain</button>` });
-};
-
 /* the pearl: your QUID, today */
 SHEETS.you = () => {
   const u = me(), mine = S.checks.filter(c => c.server === S.user), open = mine.filter(c => c.status === 'open'), closed = mine.filter(c => c.status === 'closed' && dayKey(c.closed) === todayKey());
@@ -75,16 +54,6 @@ SHEETS.you = () => {
   ${SCREENS.school ? `<div class="gh"><span class="eyebrow">School</span><b>${typeof schoolLine === 'function' ? schoolLine(S.user) : ''}</b></div><div class="links"><button class="link" data-a="schoolOpen">Courses and your certificate</button></div>` : ''}
   </div>
   <div class="sh-f"><button class="btn grow" data-a="settingsOpen">Your settings</button><button class="btn" data-a="signout">Sign out</button></div>`;
-};
-
-/* the lotus: LILLI */
-SHEETS.ask = () => {
-  const k = ui.sheet.q, note = 'Read from tonight’s book on this device. No model is called in this prototype.';
-  if (!k) return sheetHead('Ask LILLI', note, 'The Wise Lotus') + `
-    <div class="sh-b"><div class="list">${Object.entries(ASK).map(([id, x]) => `<button data-a="askQ" data-q="${id}"><span class="lb"><b>${x.q}</b></span>${I.chev}</button>`).join('')}</div></div><div class="sh-pad"></div>`;
-  return sheetHead(ASK[k].q, `As of ${fmtAsOf(now())}`, 'The Wise Lotus') + `
-    <div class="sh-b">${ASK[k].a().map(([a, d, t]) => `<div class="answer"><p>${esc(a)}<small>${esc(d)}</small></p>${tag(t)}</div>`).join('')}
-      <button class="link" data-a="askQ" data-q="">Ask something else</button></div><div class="sh-pad"></div>`;
 };
 
 /* each person's own views. The house standard is not changed here. */

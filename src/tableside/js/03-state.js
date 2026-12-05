@@ -1,62 +1,8 @@
 /* ==========================================================================
-   State, the service clock, the append-only ledger, and the demo night
+   State, the service clock, and the demo night. The ledger itself is the platform's (00b-ledger.js).
    ========================================================================== */
 
 const KEY = 'tableside.v5';
-let S = null;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-
-/* The demo runs on a service clock: it opens mid-dinner (7:07 PM tonight) and then ticks in real time,
-   so the floor always looks like a live service whatever time of day the prototype is opened.          */
-const now = () => S.clock.sim0 + (Date.now() - S.clock.real0);
-
-/* ---------- ledger: append-only, hash-chained, never edited ----------
-   Five identifiers on every event: actor_id (who), place_id (where), thing_id (what), event_id (happened),
-   tenant_id (whose). The chain fields prev_hash and hash are this node's proof that nothing was edited.     */
-const GENESIS = '0'.repeat(64);
-const eventBody = e => JSON.stringify([e.event_id, e.event_type, e.actor_id, e.place_id, e.thing_id, e.tenant_id, e.node_id, e.occurred_at, e.received_at, e.payload]);
-function chainPush(st, e) {
-  const prev = st.ledger.length ? st.ledger[st.ledger.length - 1].hash : GENESIS;
-  e.prev_hash = prev;
-  e.hash = sha256(prev + eventBody(e));
-  st.ledger.push(e);
-  return e;
-}
-function mkEvent(type, o, rng) {
-  const def = EV[type], at = isoAt(o.at);
-  return {
-    event_id: ulid(o.at, rng), event_type: type, actor_id: o.actor || null, place_id: o.place || null, thing_id: o.thing || null,
-    tenant_id: VENUE.tenant, node_id: VENUE.node, occurred_at: at, received_at: at,
-    payload: { ...(o.payload || {}), ...(def.by ? { emitter: def.by, simulated: true } : {}) },
-  };
-}
-function emit(type, o = {}) { return chainPush(S, mkEvent(type, { ...o, at: o.at || now() })).event_id; }
-function reversedSet() { return new Set(S.ledger.filter(e => e.event_type === 'event.reversed').map(e => e.payload.event_id)); }
-/* The only way to correct. Never an edit. */
-function reverseEvent(eventId, reason) {
-  if (!eventId || reversedSet().has(eventId)) return null;
-  const src = S.ledger.find(e => e.event_id === eventId);
-  if (!src) return null;
-  return emit('event.reversed', { actor: me() ? me().pid : null, payload: { event_id: eventId, event_type: src.event_type, reason } });
-}
-/* newest event of a type that has not been reversed and matches */
-function lastEvent(type, match) {
-  const rev = reversedSet();
-  for (let i = S.ledger.length - 1; i >= 0; i--) {
-    const e = S.ledger[i];
-    if (e.event_type === type && !rev.has(e.event_id) && match(e)) return e;
-  }
-  return null;
-}
-function verifyChain() {
-  let prev = GENESIS;
-  for (let i = 0; i < S.ledger.length; i++) {
-    const e = S.ledger[i];
-    if (e.prev_hash !== prev || sha256(prev + eventBody(e)) !== e.hash) return { ok: false, at: i, id: e.event_id };
-    prev = e.hash;
-  }
-  return { ok: true, n: S.ledger.length };
-}
 /* Order payloads carry item references and seat numbers only: no names, no contact details. */
 const orderPayload = lines => ({
   lines: lines.map(l => ({ item: l.iid, qty: l.qty, seat: l.seat, course: COURSES[l.course], ...(l.mods.length ? { mods: l.mods.map(m => m.n) } : {}), ...(l.allergens.length ? { allergy: l.allergens } : {}) })),

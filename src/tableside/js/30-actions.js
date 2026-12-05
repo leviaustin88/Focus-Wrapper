@@ -163,16 +163,12 @@ const tgl = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v]
 
 Object.assign(A, {
   /* ----- the door ----- */
-  doorQuid() { ui.sheet = { type: 'passkey' }; render(); },
-  doorNone() { ui.sheet = { type: 'doorNone' }; render(); },
-  doorHow() { ui.sheet = { type: 'doorHow' }; render(); },
   signin(d) {
     if (!STAFF[d.id]) return;
     S.user = d.id; ui.tab = pref('home'); ui.floorView = pref('floor'); ui.mineOnly = false; applyLook();
     emit('session.started', { actor: me().pid, place: VENUE.place, payload: { kind: 'staff', method: 'passkey', simulated: true } });
     save(); go('main'); toast(`Good evening, ${esc(firstName(me().name))}.`);
   },
-  signout() { if (S.user) emit('session.ended', { actor: me().pid, payload: { kind: 'staff' } }); S.user = null; save(); go('door'); },
   resetDemo() { ui.sheet = { type: 'confirmReset' }; render(); },
   resetDemoGo() { const u = S.user, school = S.school, look = S.settings.look, prefs = S.prefs; S = seed(); S.user = u; S.settings.look = look; S.prefs = prefs || {}; if (school) S.school = school; save(); ui.day = null; ui.checkId = null; ui.verify = null; ui.tab = pref('home'); go('main'); toast('A fresh night. It is 7:07 PM.'); },
 
@@ -181,10 +177,6 @@ Object.assign(A, {
   osOpen() { go('os'); },
   osBack() { const f = ui.osFrom; go(f && SCREENS[f] && !['os', 'ledger', 'door', 'pro', 'proch', 'preshift'].includes(f) ? f : 'main'); },
   invite() { ui.sheet = { type: 'invite' }; hideToast(); render(); },
-  you() { ui.sheet = { type: 'you' }; hideToast(); render(); },
-  ask() { ui.sheet = { type: 'ask', q: '', k: '' }; hideToast(); render(); },
-  askQ(d) { ui.sheet = { type: 'ask', q: d.q, k: d.q }; render(); },
-  look(d) { S.settings.look = d.v; save(); applyLook(); render(); },
 
   /* ----- navigation ----- */
   tab(d) { ui.tab = d.t; if (d.t === 'book') ui.tlInit = true; go('main'); },
@@ -402,7 +394,6 @@ Object.assign(A, {
     save(); ui.sheet = null; render(); toast(`${esc(firstName(STAFF[d.id].name))} now holds: ${LEVELS[d.v]}.`);
   },
   stTab(d) { ui.stTab = d.v; resetScroll.add('main'); render(); },
-  fold(d) { ui.fold = ui.fold || {}; ui.fold[d.k] = !foldOpen(d.k, d.def === '1'); render(); },
   foldAll(d) { ui.fold = ui.fold || {}; d.keys.split(',').forEach(k => { ui.fold[k] = d.v === '1'; }); render(); },
   /* three ways a shift is filled: by hand, picked up and approved, or by the ratios */
   staffPlaceOpen(d) { if (!can('staff')) return; ui.sheet = { type: 'staffPlace', key: d.k, k: d.k }; render(); },
@@ -834,17 +825,7 @@ Object.assign(A, {
   },
 
   /* ----- more ----- */
-  ledgerOpen() { ui.verify = null; ui.ledgerOpen = null; go('ledger'); },
   pace(d) { if (!can('standard')) return; S.settings.pace = Math.min(30, Math.max(6, S.settings.pace + +d.d)); save(); render(); },
-  verify() { ui.verify = verifyChain(); buzz(12); render(); },
-  ledgerGroup(d) { ui.ledgerGroup = d.g; resetScroll.add('main'); render(); },
-  evtToggle(d) { ui.ledgerOpen = ui.ledgerOpen === d.id ? null : d.id; render(); },
-  ledgerCopy() {
-    const text = S.ledger.map(e => JSON.stringify(e)).join('\n');
-    const done = () => toast(`${S.ledger.length} events copied as JSON Lines.`);
-    try { navigator.clipboard.writeText(text).then(done, () => toast('Copy was blocked by the browser.')); }
-    catch (e) { toast('Copy is not available in this browser.'); }
-  },
 });
 
 Object.assign(IN, {
