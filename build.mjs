@@ -67,8 +67,10 @@ for (const a of APPS) {
   console.log(`${a.out.padEnd(13)} ${(html.length / 1024).toFixed(0)} KB  ${files.length} scripts`);
 }
 
-// Fingertip Home: a touch-first sample of the LiQUID frame (src/touch/). One page with its own script. It borrows
-// the platform's base tokens and the five Lilli styles from styles.css, its fonts, and the approved marks.
+// The touch samples (src/touch/): one frame shared by each. frame.html holds the page and the frame's styles; feel.js
+// (preferences, haptics, sound), the app's own script, then frame.js (home, keys, fans, sheets, gestures) are read
+// in that order into one block. Each borrows the platform's base tokens and the five Lilli styles from styles.css,
+// its fonts, and the approved marks.
 {
   const base = read('platform/styles.css');
   const block = sel => {
@@ -78,11 +80,22 @@ for (const a of APPS) {
   };
   const looks = [':root', ':root[data-look=pearl]', ':root[data-look=beyond]', ':root[data-look=mariana]', ':root[data-look=oldmoney]', ':root[data-look=ivory]'].map(block).join('\n');
   const tfonts = fonts.split('\n').filter(f => !/Nothing You Could Do|font-style:italic/.test(f)).join('\n');
-  const html = read('touch/fingertip.html')
-    .replace('/*__FONTS__*/', () => tfonts)
-    .replace('/*__LOOKS__*/', () => looks)
-    .replace('/*__BRAND__*/', () => brandJs)
-    .replace('/*__JS__*/', () => read('touch/fingertip.js'));
-  writeFileSync(new URL('./fingertip.html', import.meta.url), html);
-  console.log(`${'fingertip.html'.padEnd(13)} ${(html.length / 1024).toFixed(0)} KB  touch sample`);
+  const touch = [
+    { out: 'fingertip.html', title: 'Fingertip Home', short: 'Fingertip', app: 'fingertip', note: 'touch sample' },
+    { out: 'objects.html', title: 'Object Library', short: 'Objects', app: 'objects', note: 'object library' },
+  ];
+  for (const t of touch) {
+    if (!existsSync(new URL(`./src/touch/${t.app}.js`, import.meta.url))) continue;
+    const js = `{\n${read('touch/feel.js')}\n${read(`touch/${t.app}.js`)}\n${read('touch/frame.js')}\n}`;
+    const html = read('touch/frame.html')
+      .replaceAll('__TITLE__', t.title.replaceAll('&', '&amp;'))
+      .replaceAll('__SHORT__', t.short)
+      .replace('/*__FONTS__*/', () => tfonts)
+      .replace('/*__LOOKS__*/', () => looks)
+      .replace('/*__APPCSS__*/', () => read(`touch/${t.app}.css`))
+      .replace('/*__BRAND__*/', () => brandJs)
+      .replace('/*__JS__*/', () => js);
+    writeFileSync(new URL('./' + t.out, import.meta.url), html);
+    console.log(`${t.out.padEnd(13)} ${(html.length / 1024).toFixed(0)} KB  ${t.note}`);
+  }
 }

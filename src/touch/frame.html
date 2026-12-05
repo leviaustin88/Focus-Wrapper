@@ -6,12 +6,13 @@
 <meta name="theme-color" content="#0A0A0A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Fingertip">
-<title>Fingertip Home</title>
+<meta name="apple-mobile-web-app-title" content="__SHORT__">
+<title>__TITLE__</title>
 <style>
-/* VOICE  calm, exacting, a house that answers to the thumb
+/* The touch frame, shared by every touch sample (Fingertip Home, the Object Library). The app's own components follow at the end.
+   VOICE  calm, exacting, a house that answers to the thumb
    IDEA   the LiQUID frame as an instrument: four corner keys you press, hold and slide, felt as well as seen
-   PICTURE the pulse, four rings for the four apps, that you read by touching them
+   PICTURE the pulse, four rings for four places, that you read by touching them
    COLOUR the five Lilli styles from the platform, Black Pearl first; light follows the finger
    TYPE   Cormorant Garamond or Noto Serif Display over Source Sans 3, IBM Plex Mono for keys and figures
    LAYOUT composition E: corner keys at the golden frame, reading at the top, everything you act on in the lower half */
@@ -209,46 +210,6 @@ img{max-width:100%}
 .sw-face .lb span{font-size:13.5px;color:var(--ink2);line-height:1.35}
 .sw-face .t{font:500 12px/1 var(--mono);color:var(--ink3);white-space:nowrap}
 
-/* the wheel: a native scroller that snaps, one value under the hairlines */
-.pick{display:flex;gap:13px;align-items:center;padding:13px 16px}
-.wheel{position:relative;flex:none;width:110px;height:165px;border-radius:22px;overflow:hidden}
-.wheel .sc{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;
-  -webkit-mask-image:linear-gradient(#0000,#000 34%,#000 66%,#0000);mask-image:linear-gradient(#0000,#000 34%,#000 66%,#0000)}
-.wheel .sc::-webkit-scrollbar{display:none}
-.wheel .it{height:55px;display:grid;place-items:center;scroll-snap-align:center;font:400 30px/1 var(--serif);color:var(--ink);transition:transform .2s,opacity .2s}
-.wheel .sp{height:55px}
-.wheel::before,.wheel::after{content:'';position:absolute;left:13px;right:13px;height:1px;background:var(--line2);pointer-events:none;z-index:1}
-.wheel::before{top:55px}.wheel::after{top:110px}
-.pick .lb{flex:1;display:flex;flex-direction:column;gap:5px}
-.pick .lb b{font:400 21px/1.15 var(--serif);color:var(--ink)}
-.bars{display:flex;flex-direction:column;gap:8px}
-.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 13px;align-items:center;padding:13px 16px;border-radius:22px;min-height:55px}
-.bar b{font:400 17px/1.2 var(--serif);color:var(--ink)}
-.bar .num{font-size:12.5px;color:var(--ink2)}
-.bar .meter{grid-column:1/-1;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
-.bar .meter i{display:block;height:100%;border-radius:2px;background:var(--c,var(--glow));transform-origin:left;transition:transform 1s var(--out)}
-.bar.sel{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--glow) 60%,transparent)}
-
-/* the building: outlets you drop people on */
-.outlets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.out{display:flex;flex-direction:column;gap:8px;padding:16px;min-height:144px;border-radius:24px;transition:transform .3s var(--spring),box-shadow .2s}
-.out b{font:400 19px/1.15 var(--serif);color:var(--ink)}
-.out .ln{display:flex;align-items:baseline;gap:6px}
-.out .ln strong{font:300 34px/1 var(--serif);color:var(--ink)}
-.out .ln span{font-size:12.5px;color:var(--ink2)}
-.out .soon{font-size:12.5px;line-height:1.35;color:var(--signal-t)}
-.out .who{margin-top:auto;display:flex;flex-wrap:wrap;gap:5px}
-.out .who span{font:500 10px/22px var(--mono);letter-spacing:.06em;padding:0 7px;border-radius:11px;background:var(--neutral-bg);color:var(--neutral-t);white-space:nowrap}
-.out .who span.new{background:var(--signal-bg);color:var(--signal-t)}
-.out.hot{transform:scale(1.04);box-shadow:inset 0 0 0 2px var(--glow),0 21px 34px -21px var(--glow)}
-.crew{display:flex;flex-wrap:wrap;gap:8px}
-.mate{position:relative;display:flex;align-items:center;gap:8px;min-height:50px;padding:0 16px 0 6px;border-radius:25px;touch-action:none;transition:opacity .2s,transform .3s var(--spring)}
-.mate .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:500 12px/1 var(--mono);background:var(--pearl);color:#111;box-shadow:var(--pearl-sh)}
-.mate .lb{display:flex;flex-direction:column;gap:1px}
-.mate .lb b{font:500 14px/1.2 var(--sans);color:var(--ink)}
-.mate .lb span{font-size:11.5px;color:var(--ink3)}
-.mate.lift{opacity:.25}
-.mate.moved{opacity:.42}
 .ghost{position:absolute;z-index:50;pointer-events:none;transform:translate3d(var(--gx),var(--gy),0) scale(1.1) rotate(-3deg);box-shadow:0 34px 55px -21px rgba(0,0,0,.7);transition:none}
 
 /* tomorrow: changes you approve with a swipe */
@@ -319,6 +280,9 @@ img{max-width:100%}
 .orb-cap{margin-top:21px;text-align:center}
 .orb-foot{margin-top:21px;display:flex;justify-content:center}
 .orb-foot img{height:30px;width:auto}
+
+/* ---------- the app's own components ---------- */
+/*__APPCSS__*/
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 :root.still *,:root.still *::before,:root.still *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
