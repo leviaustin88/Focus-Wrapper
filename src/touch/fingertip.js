@@ -702,7 +702,7 @@ const G = {
     capture: false,
     down(a) { a.x = 0; },
     move(a, e) {
-      if (!a.dir) { if (a.d < 10) return; a.dir = Math.abs(a.dx) > Math.abs(a.dy) * 1.3 ? 'x' : 'y'; if (a.dir === 'x') { try { a.el.setPointerCapture(e.pointerId); } catch (x) {} a.el.classList.add('drag'); this.under(a); } }
+      if (!a.dir) { if (a.d < 10) return; a.dir = Math.abs(a.dx) > Math.abs(a.dy) * 1.3 ? 'x' : 'y'; if (a.dir === 'x') { try { a.el.setPointerCapture(e.pointerId); } catch (x) {} a.el.classList.add('drag'); a.el.parentNode.classList.add('live'); clearTimeout(a.el.parentNode._lt); this.under(a); } }
       if (a.dir !== 'x') return;
       const dx = a.dx, lim = 144, x = Math.abs(dx) > lim ? Math.sign(dx) * (lim + (Math.abs(dx) - lim) * .3) : dx;
       a.el.style.setProperty('--x', `${x.toFixed(1)}px`);
@@ -720,7 +720,7 @@ const G = {
       a.el.classList.remove('drag');
       if (a.dir !== 'x') return;
       swallow();
-      if (!a.armed || cancel) { a.el.style.setProperty('--x', '0px'); return; }
+      if (!a.armed || cancel) { a.el.style.setProperty('--x', '0px'); const r = a.el.parentNode; r._lt = setTimeout(() => r.classList.remove('live'), 460); return; }
       const right = a.side === 'r', id = a.el.dataset.id, row = a.el.parentNode;
       if (a.el.dataset.kind === 'table') {
         const t = S.tables.find(x => String(x.id) === id); t.st = right ? 'done' : 'manager';
