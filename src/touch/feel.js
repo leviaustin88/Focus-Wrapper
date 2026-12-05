@@ -109,7 +109,7 @@ const fx = {
 const hm = m => { m = Math.round(m); let h = Math.floor(m / 60) % 24; const mm = m % 60, ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${String(mm).padStart(2, '0')} ${ap}`; };
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const listJoin = a => a.length < 2 ? a.join('') : a.length === 2 ? a.join(' and ') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
-const TAGC = { FORECAST: 'fc', INFERRED: 'fc', COMMITTED: 'cm', VERIFIED: 'cm', CALCULATED: 'cm' };
+const TAGC = { FORECAST: 'fc', INFERRED: 'fc', COMMITTED: 'cm', VERIFIED: 'cm', CALCULATED: 'cm', 'NOT RECORDED': 'ex' };
 const tag = t => `<span class="tag ${TAGC[t] || ''}">${t}</span>`;
 
 /* ---------- glyphs ---------- */

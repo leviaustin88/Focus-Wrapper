@@ -158,6 +158,11 @@ const Fan = {
     const n = this.items.length, capY = top ? kr.bottom - ar.top + 21 + n * ROW + 8 : kr.top - ar.top - 21 - 50 - (n - 1) * ROW - 34;
     fanEl.style.setProperty('--kx', `${Math.round(this.kx - ar.left)}px`); fanEl.style.setProperty('--ky', `${Math.round(this.ky - ar.top)}px`);
     fanEl.innerHTML = `<div class="scrim" data-a="fanClose"></div><span class="halo"></span>${html}<p class="cap" style="top:${Math.round(capY)}px">${esc(def.cap)}</p>`;
+    /* the arc bends long pills toward the far edge; pull any that would cross it back inside */
+    $$('.fp', fanEl).forEach(p => {
+      if (right && p.offsetLeft < 13) p.style.right = `${parseFloat(p.style.right) - (13 - p.offsetLeft)}px`;
+      if (!right && p.offsetLeft + p.offsetWidth > W - 13) p.style.left = `${parseFloat(p.style.left) - (p.offsetLeft + p.offsetWidth - (W - 13))}px`;
+    });
     /* each pill flies out of its key */
     $$('.fp', fanEl).forEach(p => { const r = p.getBoundingClientRect(); p.style.setProperty('--ox', `${Math.round(this.kx - (r.left + r.width / 2))}px`); p.style.setProperty('--oy', `${Math.round(this.ky - (r.top + r.height / 2))}px`); });
     void fanEl.offsetWidth; fanEl.classList.add('open');

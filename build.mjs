@@ -86,7 +86,8 @@ for (const a of APPS) {
   ];
   for (const t of touch) {
     if (!existsSync(new URL(`./src/touch/${t.app}.js`, import.meta.url))) continue;
-    const js = `{\n${read('touch/feel.js')}\n${read(`touch/${t.app}.js`)}\n${read('touch/frame.js')}\n}`;
+    const img = n => 'data:image/jpeg;base64,' + readFileSync(new URL(`./src/touch/img/${n}.jpg`, import.meta.url)).toString('base64');
+    const js = `{\n${read('touch/feel.js')}\n${read(`touch/${t.app}.js`).replace(/__IMG_(\w+)__/g, (m, n) => img(n))}\n${read('touch/frame.js')}\n}`;
     const html = read('touch/frame.html')
       .replaceAll('__TITLE__', t.title.replaceAll('&', '&amp;'))
       .replaceAll('__SHORT__', t.short)
