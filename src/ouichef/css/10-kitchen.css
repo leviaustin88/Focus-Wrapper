@@ -1,0 +1,78 @@
+/* ==========================================================================
+   OUI CHEF: the kitchen's own pieces. Capacity bars and the hour chart, the recipe map, the resolution
+   sequence, the in-room promise. Everything else is the platform's design system (src/platform/styles.css).
+   ========================================================================== */
+.row .t.late{color:var(--coral-t)}
+.row .t small{white-space:nowrap}
+.setrow .stepper span{min-width:64px;white-space:nowrap;font-size:14px}
+.row.reg>.ib{align-self:flex-start;margin-top:8px}
+.name .qty,.qty{font:400 13px/1 var(--mono);color:var(--ink3);letter-spacing:.02em}
+.row .meta+.meta{margin-top:-1px}
+
+/* capacity: committed, free, the floor, down. One bar per resource, scaled to its validated minutes */
+.capbar{display:flex;height:8px;margin:5px 0 3px;border-radius:4px;overflow:hidden;background:var(--neutral-bg);width:100%}
+.capbar i{display:block;height:100%}
+.capbar .cm{background:var(--chart)}
+.capbar .cm.over{background:var(--chart-over)}
+.capbar .rs{background:var(--sage-bg)}
+.capbar .fl{background:repeating-linear-gradient(135deg,var(--amber-bg) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--amber-bg)}
+.capbar .dn{background:repeating-linear-gradient(135deg,var(--dash) 0 2px,transparent 2px 5px)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 21px;margin-top:13px;font:400 12px/1 var(--mono);color:var(--ink2)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:10px;height:8px;border-radius:2px;display:block}
+.legend .cm{background:var(--chart)}.legend .rs{background:var(--sage-bg)}
+.legend .fl{background:repeating-linear-gradient(135deg,var(--amber-bg) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--amber-bg)}
+.legend .dn{background:repeating-linear-gradient(135deg,var(--dash) 0 2px,transparent 2px 5px)}
+
+/* load by the hour: the outline is what is available, the fill is what is committed */
+.hours{display:flex;align-items:flex-end;gap:3px;height:110px;padding-bottom:18px;margin:8px 0 13px;position:relative}
+.hours>div{flex:1;min-width:0;height:100%;position:relative}
+.hours i{position:absolute;left:0;right:0;bottom:0;border-radius:3px 3px 0 0;display:block}
+.hours .av{border:1px solid var(--line2);border-bottom:0;background:none}
+.hours .ld{background:var(--chart);opacity:.85}
+.hours .over .ld{background:var(--chart-over)}
+.hours .cur .av{border-color:var(--ink2)}
+.hours span{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font:400 9.5px/1 var(--mono);color:var(--ink3);white-space:nowrap}
+.hours>div:nth-child(even) span{visibility:hidden}
+
+/* a line of a recipe, a batch or an order: quantity, then the thing */
+.ln{display:flex;align-items:center;gap:13px;min-height:44px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ln .lq{flex:none;width:84px;font:500 14px/1.3 var(--mono);color:var(--ink)}
+.ln .lnn{flex:1;min-width:0;font-size:15px;line-height:1.3;color:var(--text)}
+.ln .lnn small{display:block;font-size:12.5px;color:var(--ink3);margin-top:2px}
+
+/* the recipe map: each level indented, tap a line to follow it */
+.tree{border-top:1px solid var(--line)}
+.node{padding-left:calc(var(--d) * 21px);position:relative}
+.node::before{content:'';position:absolute;left:calc(var(--d) * 21px - 11px);top:0;bottom:0;width:1px;background:var(--line2);display:var(--rail,block)}
+.node[style*="--d:0"]::before{display:none}
+.nd{display:flex;align-items:center;gap:13px;width:100%;min-height:50px;padding:6px 0;border-bottom:1px solid var(--line);text-align:left;flex-wrap:wrap}
+.nd .lq{flex:none;width:72px;font:500 13.5px/1.3 var(--mono);color:var(--ink)}
+.nd .lnn{flex:1;min-width:0;font-size:15px;line-height:1.3;color:var(--text)}
+.nd .lnn small{display:block;font-size:12.5px;color:var(--ink3);margin-top:2px}
+.node[style*="--d:0"]>.nd .lnn{font:400 18px/1.2 var(--serif);color:var(--ink)}
+.steps{margin:0;padding:0 0 0 21px;font-size:15px;line-height:1.5;color:var(--text)}
+.steps li{padding:6px 0;border-bottom:1px solid var(--line)}
+.steps li::marker{font:500 12px var(--mono);color:var(--ink3)}
+
+/* the resolution sequence: numbered steps with their figure on the right */
+.seq{display:flex;align-items:flex-start;gap:13px;padding:13px 0;border-bottom:1px solid var(--line)}
+.seq .sn{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font:500 12px/1 var(--mono);color:var(--ink2)}
+.seq .sb{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.seq .sb b{font:400 18px/1.2 var(--serif);color:var(--ink)}
+.seq .sb span{font-size:13.5px;line-height:1.35;color:var(--ink2)}
+.seq .sv{flex:none;font:500 14px/1.4 var(--mono);color:var(--ink);text-align:right;max-width:40%}
+.calls{display:flex;flex-direction:column;gap:3px;padding:8px 0 8px 39px;border-bottom:1px solid var(--line);font:400 12px/1.4 var(--mono);color:var(--ink3)}
+.opt-row{margin-left:39px;padding:8px 0 8px 13px;border-left:2px solid var(--line2);display:flex;flex-direction:column;gap:2px}
+.opt-row b{font-weight:500;font-size:14.5px;color:var(--ink2)}
+.opt-row span{font-size:13px;color:var(--ink3)}
+.opt-row.on{border-color:var(--sage)}.opt-row.on b{color:var(--ink)}
+
+/* the in-room promise */
+.promise{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 13px;padding:21px 0 13px;border-bottom:1px solid var(--line)}
+.promise b{font:300 55px/1 var(--serif);color:var(--ink);letter-spacing:-.01em}
+.promise b small{font:400 15px/1 var(--sans);color:var(--ink3);margin-left:5px;letter-spacing:0}
+.promise>span{flex:1;min-width:140px;font-size:14px;color:var(--ink2)}
+
+.sh-f .small.grow{flex:1;margin:0;align-self:center}
+:root[data-density=compact] .ln,:root[data-density=compact] .nd{min-height:44px;padding:3px 0}

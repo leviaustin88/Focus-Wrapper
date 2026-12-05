@@ -6,6 +6,8 @@ The thinking behind it is in the brief, *TABLESIDE · The Brief*. This file desc
 
 It is a working prototype. Everything is one self-contained file, `index.html`. Fonts, styles, brand files and code are inlined, so it opens on any phone or browser with no server and no signal.
 
+The same repository builds a second app on the same platform: **OUI CHEF**, the back of house, in `ouichef.html`. It is described in [OUI CHEF](#oui-chef) below.
+
 ## Open it
 
 1. Open `index.html`.
@@ -338,12 +340,67 @@ Types are `object.verb`, past tense.
 - **Members club guests.** A member's guests come in with the member and are not checked one by one.
 - **The pace chart uses one series color** with a labeled limit line. Bars over the limit change color and carry their count, so the state is never color alone.
 
+## OUI CHEF
+
+The back of house for a hotel: production, ordering and the recipe graph, for three kitchens (main, pastry, a commissary) and six outlets (a restaurant on TABLESIDE, in-room dining for 400 rooms, a conference lunch, a lobby market and two cafés). It is one self-contained file, `ouichef.html`, built from the same platform as TABLESIDE: the same door, frame, ten styles, ledger and lotus. The thinking behind it is in the doc *OUI CHEF · F&BI and the Culinary Intelligence Agency*.
+
+### Open it
+
+Open `ouichef.html`, choose **Continue with QUID**, and pick a person.
+
+| Person | Role | Seat | Lands on |
+|---|---|---|---|
+| Theo M. | Line cook, main kitchen | Cook | Make |
+| June P. | Pastry cook | Cook | Make |
+| Ana R. | Sous chef, main kitchen | Sous chef | Today |
+| Marc D. | Executive chef | Executive chef | Today |
+| Lena K. | Purchasing | Purchasing | Stock |
+| Sofia B. | Culinary director | Director | Recipes |
+
+People carry the safe fields only: first name and last initial, role, proficiency and availability. The demo opens at 9:10 AM on a busy morning and runs in real time. **Leaf → Restart the morning** resets it.
+
+### What it does
+
+- **Today** is the register: what needs a person now, in order of consequence (safety, the guest's promise, money, waste, the recipe record). Each item says what, by when, from what evidence, with its claim tag and one act. **For you** shows your seat's items; **Everyone** shows all. Setting one aside is written down as a decision and can be brought back. Below it, the day each outlet expects, with where its number comes from and how far along the work is, and tomorrow's forecast.
+- **Make** has four views. **Board**: work orders by when they start (or by kitchen), each with its next batch and one button, Start or Finish. Finishing asks for the measured yield, and a cooled batch asks for its cooling temperature next. **Capacity**: every resource in five states (theoretical, validated, available, committed, reserve) against a reserve floor, by the hour, and **What if we add an event**, which plans it on the board as it stands and names the earliest time it fits. A sous chef or the executive chef can reserve it; the work orders join the board. **Network**: the kitchens that make and the outlets that serve, with transfers. **In-room**: the promise to a floor from six availabilities, and the tray cycle.
+- **Recipes** is the graph from purchased material to what is served. **Map** follows every line down to what is bought, with each allergen's path ("Lemon-tahini dressing › Tahini"). A variant records only what it changes. **Scale** splits a job into validated batches and never multiplies a chef-set line (salt, yeast) past one batch, then explodes it to raw material and cost. **Where used** and **Versions**, where the director or the executive chef approves a draft.
+- **Stock**. **Order**: proposals by supplier and cutoff, each line through the eight-step resolution sequence (demand, explode, net, safety stock, net requirement, usable yield, supplier, whole cases), with the case range across tomorrow's forecast. Purchasing approves up to $2,500 and sends; the executive chef approves above it. **On hand**: every lot with its two clocks, first expiring first. **Receive**: one line at a time; a cold line is probed, and over its limit accept is not offered. **Waste**: what was thrown away, why, and its value at cost.
+- **Scan**, the corner key, reads a lot label or a delivery note. A camera stands in as a list.
+- **The lotus**, Ask OUI CHEF, answers eight questions from this device: what limits us today, whether 30 more conference bowls fit at 12:30, what we are short of, which dishes carry sesame and from where, why we are ordering chicken, this week's waste, the in-room promise to floor 14, and what a conference bowl costs.
+- **The house**: the places, the reserve floor (the director sets the house default, an executive chef a resource's own), the ledger, and how the kitchen thinks.
+
+### How it decides
+
+- **The planner.** Demand by origin and commitment (a banquet guarantee is committed; tomorrow's brunch is a forecast with a range) is exploded level by level. At each component the gross requirement is netted against stock still safe when it is needed, rounded to a batch the kitchen has validated, and scheduled backward from the moment it is needed on the one resource that limits it. A start before the kitchen opens moves to the evening before. Today and tomorrow are planned on one set of calendars, so tomorrow's work cannot take today's oven.
+- **Two clocks.** Every lot carries best quality and safety apart. Past best quality is a decision (use it first); past safety is a discard.
+- **The register's rules.** Safety: a lot near its safety window, a cooling log due or missing, a cold lot received with no reading. Promise: a batch due to start within 45 minutes (batches of one work order due together are one item), a shortage for today, a transfer unconfirmed for an hour, a resource asked for a fifth more than it holds in an hour of the next four, a delivery 30 minutes late. Money: orders within two hours of cutoff are their own items; the rest of the day's are one. Waste: lots past best quality, trays out more than 90 minutes, a batch that yielded short. Record: a recipe version waiting for approval.
+- **Claim tags.** Every figure says what it is: observed, calculated, forecast, validated, committed, experimental or not recorded. The weakest input decides.
+
+### Events
+
+Production writes to the same hash-chained ledger as TABLESIDE, in the six groups of the intelligence architecture plus the house's own: material (`lot.received`, `lot.rejected`, `lot.transformed`, `waste.recorded`), production (`workorder.planned`, `workorder.released`, `batch.started`, `batch.completed`), capacity (`capacity.reserved`, `reserve.changed`), quality (`temp.logged`, `control.failed`, `hold.placed`, `hold.released`), procurement (`purchase.approved`, `purchase.placed`, `delivery.confirmed`), fulfillment (`transfer.dispatched`, `transfer.received`, `fulfillment.promised`, `tray.collected`, `availability.changed`) and the house (`recipe.versioned`, `recipe.approved`, `decision.recorded`). Payloads carry ids, quantities and readings, never a name.
+
+### What is simulated
+
+- The morning before 9:10 AM is played from the plan the app computes, so every batch, lot and event on screen comes from the same code that runs live. One tray of vegetables came out short and one cooling log was missed, on purpose.
+- Passkeys, the camera, suppliers' systems and the outlets' counters. A transfer the counter never confirmed can be recorded by a sous chef, signed as themselves.
+- No model is called. The lotus computes its answers from this device.
+
+### Judgment calls worth a look
+
+- **The planner schedules on one resource per recipe.** Overload on the others (the blast chiller at 10 AM, when four batches want two shelves) is raised in the register with a way out, not silently prevented.
+- **What if plans without netting stock**, because what is on hand is already promised to the board.
+- **Floors and yields are written as so many of every 100**, never as a percentage.
+- **The kale example from the brief is in the data**: the whole-bunch case is cheaper per kilo bought and dearer per kilo used ($12.31 against $10.59), and the ordering picks by usable cost.
+
 ## Tests
 
-Both need Playwright and a built `index.html`.
+They need Playwright and the built files.
 
 - `node tests/walkthrough.js` is a scripted click-through of both roles with 997 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, the staffing rules, all ten styles, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
 - `node tests/stress.js` is a random-tap run of 4,800 actions across four roles, auditing the chain, the ledger for personal data, the step and table states, and the frame for overflow.
+- `node tests/ouichef.js` walks OUI CHEF through every seat with 364 checks: the frame, the register and its order, setting aside and bringing back, cooling and receiving temperatures, starting and finishing batches, a failed control and its hold, capacity and what if, the recipe graph and its allergen paths, scaling, ordering and its eight steps, approval limits, receiving and refusing, waste, version approval, the floor, every answer of the lotus, the ledger, voice and tap targets.
+- `node tests/ouichef-stress.js` is a random-tap run of 5,400 actions across the six seats, auditing the chain, lots, batches, orders, signatures, names in the ledger, stray values and the frame.
 
 ## Working on it
 
@@ -356,12 +413,16 @@ src/
                   the house (ledger view, the lotus), and the runtime
     fonts/        the typefaces (OFL)
     brand/        approved mark files, untouched
-  tableside/      this app
+  tableside/      the dining room
     js/           data, state, logic, screens, sheets, actions, and the shell hooks (40-shell.js)
     css/          the dining room's own styles, read after the platform's
-tests/            walkthrough and stress scripts
+  ouichef/        the back of house
+    js/           data, state, the production kernel (04-engine.js), operations, the four tabs,
+                  the house, actions, and the shell hooks
+    css/          the kitchen's own styles
+tests/            walkthrough and stress scripts for each app
   parts/          a module's own checks, run by the walkthrough from a fresh night
-build.mjs         builds each app into one self-contained file: TABLESIDE into index.html
+build.mjs         builds each app into one self-contained file: TABLESIDE into index.html, OUI CHEF into ouichef.html
 ```
 
 An app's scripts and the platform's are read in one file-name order: 00 to 09 are the platform's foundations, 10 to 89 the app, 99 the platform's runtime. An app tells the platform what differs through `SHELL` (the corner key, the lotus's name, the door line, the look, the boot) and adds its own event types to `EV`.
