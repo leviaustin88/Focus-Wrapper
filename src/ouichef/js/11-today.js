@@ -27,7 +27,7 @@ function dayBlock(day) {
     const o = OUTLETS[g[0].outlet], at = atMin(day, g[0].at), fc = g.some(d => d.basis === 'FORECAST');
     const st = g.map(demandState), worst = st.find(x => x[1] === 'amber') || st.find(x => x[1] === '') || st[0];
     return `<div class="row"><button class="row-main" data-a="outletOpen" data-id="${g[0].outlet}" data-day="${day}">${tcol(at)}
-      <span class="b"><span class="name">${o.n}</span><span class="meta">${g.map(d => `${d.q} × ${esc(lc(R(d.item).n))}${d.lo !== d.hi ? ` <span class="muted">(${d.lo} to ${d.hi})</span>` : ''}`).join(' · ')}</span>
+      <span class="b"><span class="name">${o.n}</span><span class="meta">${g.map(d => `${d.q} × ${esc(lc(R(d.item).n))}${chWord(d)}${d.lo !== d.hi ? ` <span class="muted">(${d.lo} to ${d.hi})</span>` : ''}`).join(' · ')}</span>
       <span class="flags">${day === 0 ? pill(worst[0], worst[1]) : ''}${tag(fc ? 'FORECAST' : 'COMMITTED')}</span></span></button></div>`;
   }).join('');
 }
@@ -59,7 +59,7 @@ SHEETS.outlet = () => {
   const o = OUTLETS[ui.sheet.id], day = ui.sheet.day, ds = S.demand.filter(d => d.outlet === ui.sheet.id && d.day === day);
   const trs = S.transfers.filter(x => x.to === ui.sheet.id);
   return sheetHead(o.n, esc(o.line), SHORT_DAY(atMin(day, 12 * 60))) + `<div class="sh-b">
-    ${ds.map(d => { const st = day === 0 ? demandState(d) : null; return `<div class="row"><div class="row-main">${tcol(atMin(d.day, d.at))}<span class="b"><span class="name">${d.q} × ${esc(lc(R(d.item).n))}</span>
+    ${ds.map(d => { const st = day === 0 ? demandState(d) : null; return `<div class="row"><div class="row-main">${tcol(atMin(d.day, d.at))}<span class="b"><span class="name">${d.q} × ${esc(lc(R(d.item).n))}${chWord(d)}</span>
       <span class="meta">${d.lo !== d.hi ? `Between ${d.lo} and ${d.hi}. ` : ''}${esc(d.origin)}</span><span class="flags">${st ? pill(st[0], st[1]) : ''}${tag(d.basis)}${al(d.item)}</span></span></div></div>`; }).join('')}
     ${trs.length && day === 0 ? `<div class="sec-l" style="margin-top:21px"><span class="eyebrow">Transfers</span></div>${trs.map(x => `<button class="strip" data-a="trOpen" data-id="${x.id}"><b>${x.id}</b><span class="x"><span>Sent ${fmtTime(x.at)}</span>${x.received ? pill('Received ' + fmtTime(x.received), 'sage') : pill('Not confirmed', 'amber')}</span>${I.chev}</button>`).join('')}` : ''}
   </div><div class="sh-pad"></div>`;

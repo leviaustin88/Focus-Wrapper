@@ -10,6 +10,8 @@ const LOAD = 4, STOP = 3, MAX_CARTS = 4;                              // minutes
 const ride = (a, b) => Math.round(2 + Math.abs(a - b) * 0.25);       // minutes between two floors
 const floorWord = f => f < 0 ? 'the lower level' : f === 0 ? 'the lobby' : `floor ${f}`;
 const phaseAt = m => FLOW ? FLOW.phases.find(p => m >= p.from && m < p.to) || null : null;
+/* a component made on the floor it is served on never rides: it is carried across the floor, not up the lift */
+const sameFloor = (rid, outlet) => !!FLOW && KITCHENS[R(rid).kitchen].floor === OUTLETS[outlet].floor;
 const dockKitchen = () => Object.keys(KITCHENS).filter(k => !KITCHENS[k].nonfood).sort((a, b) => KITCHENS[a].floor - KITCHENS[b].floor)[0];
 
 /* the orders of a day, grouped into what one trip carries: one outlet, one service time, one kitchen it leaves from */
@@ -25,7 +27,7 @@ function liftGroups(day) {
       const k = `${day}:${d.outlet}:${d.at}:mise`;
       const g = out[k] = out[k] || { key: k, day, outlet: d.outlet, at: d.at, mise: true, from, fromFloor: KITCHENS[from].floor, to, stops: 2, ds: [], lines: [], portions: 0, kg: 0 };
       g.ds.push(d.id); g.lines.push([d.item, d.q]); g.portions += d.q;
-      g.kg += sum(r.lines || [], l => { const v = d.q * l.q / r.out, u = lineUnit(l); return u === 'kg' || u === 'L' ? v : v * 0.2; });
+      g.kg += sum((r.lines || []).filter(l => !(l.r && sameFloor(l.r, d.outlet))), l => { const v = d.q * l.q / r.out, u = lineUnit(l); return u === 'kg' || u === 'L' ? v : v * 0.2; });
       return;
     }
     const from = r.kitchen, ff = KITCHENS[from].floor;
@@ -113,7 +115,7 @@ function projDone(w, depth = 0) {
 /* the work a run waits on: the items it carries, or for mise en place, the components of what is cooked upstairs */
 function runWos(run) {
   const ids = new Set(run.ds), items = new Set(run.lines.map(x => x[0]));
-  return S.wos.filter(w => w.pegs.some(p => ids.has(p.id)) && (run.mise ? !items.has(w.rid) : items.has(w.rid)));
+  return S.wos.filter(w => w.pegs.some(p => ids.has(p.id)) && (run.mise ? !items.has(w.rid) && KITCHENS[w.kitchen].floor !== run.to : items.has(w.rid)));
 }
 function runReady(run) { const ws = runWos(run); return ws.length ? Math.max(...ws.map(w => projDone(w))) : 0; }
 /* a run can be sent once what it carries is made, within the hour before it leaves, while the lift carries food up */

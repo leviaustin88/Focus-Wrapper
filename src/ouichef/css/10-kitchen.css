@@ -113,3 +113,10 @@
   body.print-label .lbl,body.print-label .lbl *{visibility:visible}
   body.print-label .lbl{position:fixed;left:0;top:0;margin:0;box-shadow:none;width:4in;max-width:none}
 }
+/* a setup check: a box to tick before a station opens */
+.tick{display:flex;align-items:center;gap:13px;width:100%;min-height:44px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:15px;color:var(--ink2);line-height:1.4;cursor:pointer}
+.tick i{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line2);display:grid;place-items:center}
+.tick[aria-pressed=true]{color:var(--ink)}
+.tick[aria-pressed=true] i{background:var(--ink);border-color:var(--ink)}
+.tick[aria-pressed=true] i::after{content:'';width:10px;height:5px;border-left:2px solid var(--flat);border-bottom:2px solid var(--flat);transform:translateY(-1px) rotate(-45deg)}
+.tick:disabled{cursor:default}

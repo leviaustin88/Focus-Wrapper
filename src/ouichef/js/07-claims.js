@@ -86,9 +86,9 @@ function labelOf(id, o = {}) {
   const r = R(id), lot = o.lot ? lotOf(o.lot) : null, w = o.wo ? woById(o.wo) : null, b = w ? w.batches.find(x => x.n === +o.b) : null;
   const made = lot ? lot.at : b && b.doneAt ? b.doneAt : null, used = lot ? lot.from : b ? b.used : null, traced = !!(used && used.length);
   const claims = declared(id).map(c => ({ c, ...claimCheck(id, c, traced ? usedFrac(used) : {}) }));
-  return { r, lot, w, b, made, traced, claims, ingredients: ingredients(id), store: storeOf(id), contains: r.nonfood ? [] : allergenList(id),
+  return { r, lot, w, b, made, traced, claims, ingredients: (r.labelFirst ? r.labelFirst + ', ' : '') + ingredients(id), store: storeOf(id), contains: r.nonfood ? [] : allergenList(id),
     qualBy: lot ? lot.qualBy : made ? made + r.life[0] * 3600000 : null, safeBy: lot ? lot.safeBy : made ? made + r.life[1] * 3600000 : null,
-    net: lot ? qtyOf(id, lot.q) : r.kind === 'item' ? `${Math.round(unitKg(id) * 1000)} g` : qtyOf(id, r.out),
+    net: lot ? qtyOf(id, lot.q) : r.net || (r.kind === 'item' ? `${Math.round(unitKg(id) * 1000)} g` : qtyOf(id, r.out)),
     code: lot ? lot.id : w ? `${w.id}-${b.n}` : null };
 }
 

@@ -109,9 +109,7 @@ Object.assign(A, {
     const dm = { id: 'D' + (++S.seq.dm), day: 0, outlet: 'conf', item: s.item, q: s.q, lo: s.q, hi: s.q, at: s.at, basis: 'COMMITTED', origin: `Added by ${me().name}, checked against capacity${FLOW ? ' and the lift' : ''}.`, made: false };
     S.demand.push(dm);
     S.rev = (S.rev || 0) + 1;                                          // the lift plan is fitted again with it
-    const cals = {};
-    Object.keys(RESOURCES).forEach(k => { const c = busyOf(k, 0); S.wos.forEach(w => w.batches.forEach(b => { const r = R(w.rid), p = primaryOf(r); if (p === k && b.state !== 'done') c.list.push({ u: b.unit || 0, a: b.start, b: b.start + r.res[p] * MIN }); })); cals[k] = c; });
-    const p = plan([dm], { net: false, cals, day: 0 });
+    const p = plan([dm], { net: false, cals: boardCals(), day: 0 });
     p.wos.sort((a, b) => a.start - b.start).forEach(w => {
       w.id = nextId('wo', 'WO-'); w.day = 0; w.state = 'planned'; w.kitchen = R(w.rid).kitchen; w.added = true; S.wos.push(w);
       emit('workorder.planned', { place: KITCHENS[w.kitchen].place, thing: w.id, payload: { recipe: w.rid, version: R(w.rid).v, qty: r2(w.q), unit: R(w.rid).u, batches: w.batches.length, due: isoAt(w.due) } });

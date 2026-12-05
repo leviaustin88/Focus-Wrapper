@@ -182,6 +182,58 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   ok(await chain(), 'the tower’s chain verifies after labels and recovery');
   await ev(() => A.recipeBack());
 
+  /* the food hall: concepts, channels, order ahead against its pace, the pickup shelf, setups, the shelf's theme, the build rule, infused water */
+  ok(await ev(() => !!HALL && SITE.makeTabs.some(t => t[0] === 'hall') && Object.keys(HALL.concepts).length === 5 && HALL.dayparts.length === 3), 'the tower’s market hall runs as a food hall: five concepts, three dayparts, its own tab');
+  ok(await ev(() => Object.values(HALL.concepts).every(c => c.items.every(id => R(id) && (SERVED_AT[id] || []).includes(HALL.outlet)))), 'every concept serves only what the hall can sell');
+  ok(await ev(() => hallDemand(0).every(d => CHANNELS[chOf(d)]) && hallDemand(0).some(d => d.ch === 'ahead') && hallDemand(0).some(d => chOf(d) === 'cater') && hallDemand(0).some(d => chOf(d) === 'walkin')), 'each line of the hall’s day says how it was ordered: walk-in, ahead, or catering');
+  /* the pace, worked here from the curve, independently of the app */
+  const paceRight = () => ev(() => aheadLines().every(d => {
+    const m = minOf(now()), c = HALL.ahead.curve; let share = 0;
+    for (let i = 1; i < c.length; i++) if (m <= c[i][0]) { const [a0, s0] = c[i - 1], [a1, s1] = c[i]; share = m <= a0 ? s0 : s0 + (s1 - s0) * (m - a0) / (a1 - a0); break; } else share = c[i][1];
+    if (m <= c[0][0]) share = c[0][1];
+    const got = aheadIn(d).length, x = paceOf(d);
+    return x.got === got && x.share === Math.floor(share) && (share >= 100 ? x.proj === got : share < 15 || got < 3 ? x.proj == null : x.proj === Math.ceil(got / (share / 100) - 1e-9));
+  }));
+  ok(await paceRight(), 'each order-ahead line points where its orders so far, against the usual share by now, say it will land');
+  ok(await ev(() => { const s = Object.fromEntries(aheadLines().map(d => [d.item, paceOf(d).state])); return s.ricebowl === 'ahead' && s.bowl === 'on' && s.caesar === 'on'; }), 'shrimp rice bowls run ahead; grain bowls and caesars are on pace');
+  ok(await ev(() => { const d = aheadLines().find(x => x.item === 'ricebowl'), x = raiseCheck(d, paceOf(d).raise); return x.verdict === 'fits' && x.by > now() && register().some(i => i.id.startsWith('pace:' + d.id) && i.cls === 'promise' && /^Raise the order-ahead plan for shrimp rice bowls by \d/.test(i.title)); }), 'the register asks for the raise while the hubs can still make it, by the time the first work must start');
+  ok(await ev(() => { const xs = aheadLines().flatMap(aheadIn), sl = aheadSlots(); return xs.every(o => sl.includes(o.slot)) && slotLoad().every(x => x.n <= x.cubbies); }), 'every order ahead holds a pickup slot, and no slot holds more than its cubbies');
+  ok(await ev(() => liftPlan(0).every(r => !r.lines.some(x => x[0] === 'fruitboat')) && S.wos.some(w => w.rid === 'fruitboat' && w.kitchen === 'hall')), 'fruit boats are made on the hall’s own floor and never ride the lift');
+  await ev(() => { ui.sheet = null; A.tab({ t: 'make' }); A.makeView({ v: 'hall' }); }); await voice('hall'); await targets('hall');
+  ok(await p.locator('.hours > div').count() === await ev(() => aheadSlots().length) && await p.locator('[data-a=stationOpen]').count() === 6 && await p.locator('[data-a=paceOpen]').count() === 3, 'the hall view shows every concept and the shelf, each order-ahead line, and the pickup shelf by slot');
+  ok(await ev(() => { const cl = conceptLoad(), t = Object.values(cl.out).reduce((a, o) => a + equipMin(o), 0) + equipMin(cl.rest); return Math.abs(t - Object.entries(cl.tot).filter(([k]) => k !== 'cooks').reduce((a, [, v]) => a + v, 0)) < 0.5; }), 'kitchen time by concept adds back up to every equipment minute of the day');
+  /* a cook can sign a setup, not raise a plan */
+  await signAs('theo');
+  await ev(() => { ui.sheet = null; A.tab({ t: 'make' }); A.makeView({ v: 'hall' }); A.paceOpen({ id: aheadLines().find(x => x.item === 'ricebowl').id }); });
+  ok(await p.locator('[data-a=paceRaise]').count() === 0 && await ev(() => !can('demand') && !can('theme')), 'a line cook sees the pace but cannot raise or cap it');
+  await ev(() => { ui.sheet = null; A.stationOpen({ id: 'rice' }); }); await voice('station sheet'); await targets('station sheet');
+  ok(await p.locator('.sh-f button[disabled]').count() === 1 && await p.locator('[data-a=stationSign]').count() === 0, 'a setup cannot be signed until every check is ticked');
+  for (let i = 0; i < await p.locator('[data-a=stationTick]').count(); i++) await tap(`[data-a=stationTick][data-i="${i}"]`);
+  await tap('[data-a=stationSign]');
+  ok(await ev(() => { const x = S.stations.rice, e = S.ledger[S.ledger.length - 1]; return isSet('rice') && x.by === 'theo' && e.event_type === 'station.opened' && e.actor_id === STAFF.theo.pid && !!EV['station.opened']; }), 'the rice station signed set by the cook, written as station.opened');
+  /* the sous chef raises the plan */
+  await signAs('ana');
+  const raised = await ev(() => { const d = aheadLines().find(x => x.item === 'ricebowl'); return { id: d.id, q: d.q, proj: paceOf(d).proj, wos: S.wos.length, short: requirements().filter(x => x.short > 1e-6).map(x => x.m).sort().join() }; });
+  await ev(id => { ui.sheet = null; A.tab({ t: 'make' }); A.makeView({ v: 'hall' }); A.paceOpen({ id }); }, raised.id); await voice('pace sheet'); await targets('pace sheet');
+  await tap('[data-a=paceRaise]');
+  ok(await ev(r0 => { const d = S.demand.find(x => x.id === r0.id), e = S.ledger[S.ledger.length - 1], add = S.wos.slice(r0.wos); return d.q === r0.proj && d.raised.from === r0.q && add.length && add.every(w => w.added && w.pegs.some(x => x.id === d.id)) && e.event_type === 'demand.revised' && e.payload.from === r0.q && e.payload.to === r0.proj && e.actor_id === STAFF.ana.pid; }, raised), 'the raise lifts the plan to where it points, adds its work orders pegged to the line, and is written as demand.revised');
+  ok(await ev(r0 => !register().some(i => i.id.startsWith('pace:' + r0.id)) && requirements().filter(x => x.short > 1e-6).map(x => x.m).sort().join() === r0.short, raised), 'once raised, the register lets it go, and the raise leaves nothing short that was not short before');
+  /* the cookbook shelf's theme */
+  ok(await ev(() => themeDue() && register().some(i => i.id.startsWith('theme:') && i.cls === 'record')), 'a new month with last month’s theme on the shelf is on the register');
+  await ev(() => { ui.sheet = null; A.stationOpen({ id: 'shelf' }); }); await voice('shelf sheet'); await targets('shelf sheet');
+  await tap('[data-a=themeNext]');
+  ok(await ev(() => S.theme.i === 1 && !themeDue() && S.ledger[S.ledger.length - 1].event_type === 'theme.changed' && !register().some(i => i.id.startsWith('theme:'))), 'the theme changes to the next in the year’s turn, written as theme.changed');
+  /* the fruit boat's build rule, read from the recipe */
+  ok(await ev(() => { const b = buildCheck('fruitboat'); return b.ok && b.rows.length === 4 && b.rows[0].have.length === 2 && b.opt[0].have.length === 1; }), 'the fruit boat holds its build: two primary fruits, an accent, a herb, a flower, and the citrus mist');
+  ok(await ev(() => { const r = R('fruitboat'), L = r.lines; try { r.lines = L.filter(l => l.m !== 'mint'); const a = buildCheck('fruitboat'); r.lines = L.map(l => l.m === 'borange' ? { ...l, q: 0.09 } : l); const b = buildCheck('fruitboat'); return !a.ok && /Herb/.test(a.why) && !b.ok && /too much for an accent/.test(b.why); } finally { r.lines = L; } }), 'a boat without its herb, or with an accent as heavy as a primary, breaks the build');
+  await ev(() => { ui.sheet = null; A.recipeOpen({ id: 'fruitboat' }); }); await voice('fruit boat recipe');
+  ok(await p.locator('.eyebrow:text-is("The build rule")').count() === 1, 'the fruit boat’s page shows its build rule');
+  /* infused water: frozen blocks from a concentrate, dispensers built the same day */
+  ok(await ev(() => { const w = S.wos.find(x => x.rid === 'concmint' && (x.day === 0 || x.day === 1)); return R('concmint').u === 'ea' && R('concmint').life[0] >= 720 && (!w || w.batches[0].start < atMin(1, 0)); }), 'the concentrate is frozen in blocks, kept for days, and steeped the day before it is needed');
+  ok(await ev(() => { const r = R('water'), l = labelOf('water'); return r.steps.length === 5 && r.std.holds.length && r.std.breaks.length && !r.std.say && /^filtered water/i.test(l.ingredients) && l.net === '7.6 L'; }), 'a dispenser carries its build and standard, and its label leads with the water');
+  ok(await chain(), 'the tower’s chain verifies after the hall');
+  await ev(() => A.recipeBack());
+
   /* the ask */
   for (const q of await ev(() => Object.keys(ASK))) { await ev(k => { ui.sheet = null; A.ask(); A.askQ({ q: k }); }, q); await voice('tower ask ' + q); }
   ok(await ev(() => Object.values(ASK).every(x => x.a().every(r => r.length === 3 && ['OBSERVED', 'CALCULATED', 'FORECAST', 'VALIDATED', 'COMMITTED', 'EXPERIMENTAL', 'NOT RECORDED'].includes(r[2])))), 'every tower answer carries a claim tag');
@@ -192,6 +244,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   ok(await ev(n0 => SITE_ID === 'hotel' && S.user === 'ana' && S.ledger.length === n0 && verifyChain().ok, hotelEvents), 'the hotel comes back as it was left, signed in, its chain intact');
   await voice('hotel again');
   ok(await ev(() => bestProduct('oats').id === 'oats-y' && !SITE.claims && !MATERIALS.grounds && !PRODUCT['oats-o'] && !('claims' in ASK) && !register().some(x => /^(claim|std):/.test(x.id)) && labelOf('bowlconf').claims.length === 0), 'the hotel is untouched: cheapest supply, no claims, no recovery');
+  ok(await ev(() => !HALL && !SITE.makeTabs.some(t => t[0] === 'hall') && !('ahead' in ASK) && !register().some(x => /^(pace|setup|theme|build):/.test(x.id))), 'the hotel has no food hall: no hall tab, no order-ahead pace, no setups');
   await ev(() => { ui.sheet = null; A.recipeOpen({ id: 'benedict' }); A.recipeOpen({ id: 'brioche' }); A.labelOpen({ id: 'brioche' }); }); await voice('hotel label'); await targets('hotel label');
 
   ok(errs.length === 0, 'no page errors: ' + errs.join(' | '));

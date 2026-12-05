@@ -15,7 +15,7 @@ function fmtQ(q, u) {
   return fmtNum(q);
 }
 /* a quantity with the thing it counts, so a count of eggs reads "24 eggs", not "24" */
-const COUNT_NOUN = { eggs: 'eggs', salmon: 'portions', muffin: 'muffins', flatbread: 'flatbreads', brioche: 'loaves', croissant: 'croissants', sourdough: 'loaves', scrub: 'jars' };
+const COUNT_NOUN = { eggs: 'eggs', salmon: 'portions', muffin: 'muffins', flatbread: 'flatbreads', brioche: 'loaves', croissant: 'croissants', sourdough: 'loaves', scrub: 'jars', concmint: 'blocks', water: 'dispensers' };
 const fmtQty = (q, u, id) => { if (u !== 'ea') return fmtQ(q, u); const n = COUNT_NOUN[id] || 'pieces'; return `${fmtNum(q)} ${q === 1 ? (n === 'loaves' ? 'loaf' : n.replace(/s$/, '')) : n}`; };
 const D0 = () => S.day0;                                         // midnight that opens today's service day
 const atMin = (day, min) => S.day0 + day * DAY + min * MIN;
@@ -199,7 +199,8 @@ function plan(lines, o = {}) {
     if (r.adds) reqs.forEach(q => r.adds.forEach(a => addNeed(a.r, q.q * a.q * a.rate / 100, q.due - 15 * MIN, q.peg)));
     if (r.mto) {                                                  // made to order: its components must be ready at service, or at the lift that takes them there
       reqs.forEach(q => { const due = q.peg && q.peg.d ? miseDue(q.peg.d, q.due) : q.due - 15 * MIN;
-        (r.lines || []).forEach(l => { const v = q.q * l.q / r.out; l.r ? addNeed(l.r, v, due, q.peg) : addMat(l.m, v, due, q.peg); }); });
+        (r.lines || []).forEach(l => { const v = q.q * l.q / r.out, here = l.r && q.peg && q.peg.d && sameFloor(l.r, q.peg.d.outlet);
+          l.r ? addNeed(l.r, v, here ? q.due - 15 * MIN : due, q.peg) : addMat(l.m, v, due, q.peg); }); });
       continue;
     }
     /* one work order per day the work would start: tomorrow morning's chicken is not tonight's */
@@ -286,18 +287,26 @@ function hourly(rid) {
 /* ---------- what if: an added event, checked against every resource it touches ---------- */
 /* the earliest of the given times today at which an added event fits */
 const earliestFit = (item, q, times) => times.find(m => atMin(0, m) > now() && ['fits', 'floor'].includes(whatIf(item, q, m).verdict));
-function whatIf(item, q, atM) {
+/* every resource's calendar as the board now holds it: what is down, and every batch not yet done */
+function boardCals() {
   const cals = {};
   Object.keys(RESOURCES).forEach(k => { const c = busyOf(k, 0); S.wos.forEach(w => w.batches.forEach(b => { const r = R(w.rid), p = primaryOf(r); if (p === k && b.state !== 'done') c.list.push({ u: b.unit || 0, a: b.start, b: b.start + r.res[p] * MIN }); })); cals[k] = c; });
-  const lift = liftFit(item, q, atM);
-  const p = plan([{ day: 0, item, q, at: atM, basis: 'COMMITTED', ...(lift && !lift.bad ? { shipAt: lift.depart - 10 * MIN } : {}) }], { net: false, cals });
+  return cals;
+}
+/* the extra minutes a plan asks of each resource, checked against what each has left */
+function verdictOf(p) {
   const add = {};
   p.wos.forEach(w => { const r = R(w.rid); Object.entries(r.res || {}).forEach(([k, m]) => add[k] = (add[k] || 0) + m * w.batches.length); });
   const rows = Object.entries(add).map(([k, m]) => capacity(k, m)).sort((a, b) => a.head / Math.max(1, a.available) - b.head / Math.max(1, b.available));
-  const late = p.wos.filter(w => w.start < now()).sort((a, b) => a.start - b.start);
-  const worst = rows[0];
-  const verdict = late.length ? 'late' : lift && lift.bad ? 'lift' : !worst || worst.head >= 0 ? 'fits' : worst.reserve - worst.extra >= 0 ? 'floor' : 'no';
-  return { p, rows, worst, late, verdict, lift };
+  const late = p.wos.filter(w => w.start < now()).sort((a, b) => a.start - b.start), worst = rows[0];
+  return { rows, worst, late, verdict: late.length ? 'late' : !worst || worst.head >= 0 ? 'fits' : worst.reserve - worst.extra >= 0 ? 'floor' : 'no' };
+}
+function whatIf(item, q, atM) {
+  const cals = boardCals();
+  const lift = liftFit(item, q, atM);
+  const p = plan([{ day: 0, item, q, at: atM, basis: 'COMMITTED', ...(lift && !lift.bad ? { shipAt: lift.depart - 10 * MIN } : {}) }], { net: false, cals });
+  const v = verdictOf(p);
+  return { p, ...v, verdict: v.verdict === 'late' ? 'late' : lift && lift.bad ? 'lift' : v.verdict, lift };
 }
 
 /* ---------- ordering: the resolution sequence ----------
@@ -492,6 +501,7 @@ function register() {
     if (FLOW) flowRegister(add, t);
     parRegister(add, t);
     claimRegister(add, t);
+    hallRegister(add, t);
     /* the record: a recipe version waiting for approval */
     Object.entries(VERSIONS).forEach(([id, vs]) => vs.filter(v => S.recipeState[id + ':' + v[0]] === 'draft' || (!S.recipeState[id + ':' + v[0]] && v[2] === 'draft')).forEach(v => add({
       id: 'ver:' + id + ':' + v[0], cls: 'record', by: Infinity, who: ['director', 'exec'],

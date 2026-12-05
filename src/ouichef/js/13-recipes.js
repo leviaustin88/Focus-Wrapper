@@ -60,9 +60,10 @@ SCREENS.recipe = () => {
     <div class="sec-l" style="margin-top:34px"><span class="eyebrow">Allergens, and where they come from</span></div>
     ${r.nonfood ? `<div class="rule"><b>Not food</b>Made in a room that makes no food, from nothing that may go into food. Its label says so: for external use only.</div>` : Object.keys(als).length ? Object.entries(als).sort().map(([a, paths]) => `<div class="rule"><b>${a}</b>${paths.map(p => p.map(esc).join(' › ')).join('<br>')}</div>`).join('') : `<div class="rule"><b>None of the fourteen</b>No line in the graph carries one. Cross-contact is managed on the line, not here.</div>`}
     ${r.adds && addAllergens(r).some(x => x.al.length) ? `<div class="rule"><b>Only with an add-on</b>${addAllergens(r).filter(x => x.al.length).map(x => `${esc(x.a.n)}: ${x.al.join(', ')}`).join('<br>')}<br>Not the dish’s own. Asked for at the counter, and printed on the label when chosen.</div>` : ''}
+    ${buildSection(id)}
     ${claimsSection(id)}
     ${!r.mto ? `<div class="links" style="margin-top:13px"><button class="link" data-a="labelOpen" data-id="${id}">See its label</button></div>` : ''}
-    ${r.steps ? `<div class="sec-l" style="margin-top:34px"><span class="eyebrow">${r.std ? 'The build' : 'Method'}</span><span class="small">${r.std ? `${r.steps.length} steps, in the glass` : `${esc(r.commit)} commits the inputs`}</span></div><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
+    ${r.steps ? `<div class="sec-l" style="margin-top:34px"><span class="eyebrow">${r.std ? 'The build' : 'Method'}</span><span class="small">${r.std ? `${r.steps.length} steps${r.mto ? ', in the glass' : ''}` : `${esc(r.commit)} commits the inputs`}</span></div><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
     ${stdSection(r)}`;
   else if (v === 'scale') {
     const q = ui.scaleQ ?? (r.kind === 'item' ? 120 : r.out * 2), sc = scale(id, q), step = r.kind === 'item' ? 10 : r.u === 'kg' ? r.out / 2 : r.round || 1;

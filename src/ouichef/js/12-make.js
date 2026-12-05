@@ -90,7 +90,7 @@ TABS.make = () => {
   return page(`<div class="scroll" data-scroll="main">
     ${head(FLOW ? `${VENUE.name} · ${plural(Object.values(KITCHENS).filter(K => !K.nonfood).length, 'kitchen')} · ${plural(Object.keys(OUTLETS).length, 'outlet')}` : Object.values(KITCHENS).map(K => K.n).join(' · '), 'Make', { sub: `<span class="asof">${plural(open, 'work order')} open today</span>` })}
     ${tabsRow('makeView', v, SITE.makeTabs)}
-    ${v === 'cap' ? capView() : v === 'net' ? networkView() : v === 'ird' && S.ird ? irdView() : v === 'flow' && FLOW ? flowView() : v === 'pars' ? parsView() : board()}
+    ${v === 'cap' ? capView() : v === 'net' ? networkView() : v === 'ird' && S.ird ? irdView() : v === 'flow' && FLOW ? flowView() : v === 'pars' ? parsView() : v === 'hall' && HALL ? hallView() : board()}
   </div>`);
 };
 

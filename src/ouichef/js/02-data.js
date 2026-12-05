@@ -83,7 +83,7 @@ const MATERIAL_LIST = [
   ['squash', 'Butternut squash', 'Produce', 'kg', [], 'cold', null, 4, 'Firm, unblemished.'],
   ['onion', 'Red onion', 'Produce', 'kg', [], 'dry', null, 2, 'Firm, dry skins.'],
   ['pepper', 'Red peppers', 'Produce', 'kg', [], 'cold', null, 2, 'Firm, glossy.'],
-  ['berries', 'Mixed berries', 'Produce', 'kg', [], 'cold', null, 1, 'Blueberries and raspberries, no mould.'],
+  ['berries', 'Mixed berries', 'Produce', 'kg', [], 'cold', null, 1, 'Blueberries and raspberries, no mold.'],
   ['muffin', 'English muffins', 'Bakery', 'ea', ['Wheat'], 'dry', null, 24, 'Split, 70 g.'],
   ['flatbread', 'Flatbread', 'Bakery', 'ea', ['Wheat'], 'dry', null, 12, 'Soft, 25 cm.'],
   ['shrimp', 'Shrimp, peeled and deveined', 'Fish', 'kg', ['Crustacean Shellfish'], 'cold', 3, 1, '26 to 30 a pound, tail off. 3 °C or colder at receipt.'],
@@ -272,6 +272,7 @@ Object.assign(EV, {
   'workorder.released': { group: 'production', carries: 'actor + place + thing' },
   'workorder.cancelled': { group: 'production', carries: 'actor + place + thing' },
   'par.set': { group: 'production', carries: 'actor + place + payload' },
+  'demand.revised': { group: 'production', carries: 'actor + place + payload' },
   'batch.started': { group: 'production', carries: 'actor + place + thing' },
   'batch.completed': { group: 'production', carries: 'actor + place + thing' },
   'batch.failed': { group: 'production', carries: 'actor + place + thing' },
@@ -299,17 +300,19 @@ Object.assign(EV, {
   'tray.collected': { group: 'fulfillment', carries: 'actor + place + thing' },
   'transfer.dispatched': { group: 'fulfillment', carries: 'actor + place + thing' },
   'transfer.received': { group: 'fulfillment', carries: 'actor + place + thing' },
+  'station.opened': { group: 'fulfillment', carries: 'actor + place + payload' },
   'recipe.versioned': { group: 'house', carries: 'actor + thing' },
   'recipe.approved': { group: 'house', carries: 'actor + thing' },
   'recipe.retired': { group: 'house', carries: 'actor + thing' },
   'spec.changed': { group: 'house', carries: 'actor + thing' },
   'experiment.concluded': { group: 'house', carries: 'actor + thing' },
   'decision.recorded': { group: 'house', carries: 'actor + payload' },
+  'theme.changed': { group: 'house', carries: 'actor + place + payload' },
 });
 const EV_GROUPS = ['identity', 'door', 'place', 'material', 'production', 'capacity', 'quality', 'procurement', 'fulfillment', 'house', 'correction'];
 
 /* who may set a par buffer: an outlet's own, or the house default */
-Object.assign(MAY, { bufLocal: ['exec', 'director'], bufAll: ['director'], pars: ['sous', 'exec'] });
+Object.assign(MAY, { bufLocal: ['exec', 'director'], bufAll: ['director'], pars: ['sous', 'exec'], demand: ['sous', 'exec'], theme: ['sous', 'exec', 'director'] });
 
 /* each person's own views */
 const PREF_DEFAULT = { home: 'today', density: 'comfortable', board: 'time' };

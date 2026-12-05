@@ -19,7 +19,7 @@ function claimsSection(id) {
 const stdSection = r => r.std ? `<div class="sec-l" style="margin-top:34px"><span class="eyebrow">The standard</span><span class="small">what it holds to, and what breaks it</span></div>
   <div class="rule"><b>Holds to</b>${r.std.holds.map(esc).join('<br>')}</div>
   <div class="rule"><b>Breaks it</b>${r.std.breaks.map(esc).join('<br>')}</div>
-  <div class="rule"><b>When it is set down</b>“${esc(r.std.say)}”</div>` : '';
+  ${r.std.say ? `<div class="rule"><b>When it is set down</b>“${esc(r.std.say)}”</div>` : ''}` : '';
 
 /* the label: for a recipe, a made lot, or a finished batch of a served item */
 SHEETS.label = () => {

@@ -37,9 +37,7 @@ function replanTomorrow(by) {
   S.wos = S.wos.filter(w => !drop.includes(w));
   drop.forEach(w => emit('workorder.cancelled', { actor: actorOf(by), place: KITCHENS[w.kitchen].place, thing: w.id, payload: { recipe: w.rid, reason: 'replanned from pars' } }));
   /* what is already booked on each resource, what today's open work will still draw, and what kept work will make */
-  const cals = {};
-  Object.keys(RESOURCES).forEach(k => { const c = busyOf(k, 0); S.wos.forEach(w => w.batches.forEach(b => { const r = R(w.rid), p = primaryOf(r); if (p === k && b.state !== 'done') c.list.push({ u: b.unit || 0, a: b.start, b: b.start + r.res[p] * MIN }); })); cals[k] = c; });
-  const used = {};
+  const cals = boardCals(), used = {};
   S.wos.forEach(w => { const r = R(w.rid);
     w.batches.filter(b => b.state === 'planned' || b.state === 'released').forEach(b => (r.lines || []).filter(l => l.r).forEach(l => used[l.r] = (used[l.r] || 0) + l.q * b.q / r.out));
     if (w.day === 1 && r.kind === 'prep') used[w.rid] = (used[w.rid] || 0) - w.q; });
