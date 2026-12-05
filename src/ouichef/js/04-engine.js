@@ -15,8 +15,8 @@ function fmtQ(q, u) {
   return fmtNum(q);
 }
 /* a quantity with the thing it counts, so a count of eggs reads "24 eggs", not "24" */
-const COUNT_NOUN = { eggs: 'eggs', salmon: 'portions', muffin: 'muffins', flatbread: 'flatbreads', brioche: 'loaves', croissant: 'croissants', sourdough: 'loaves' };
-const fmtQty = (q, u, id) => u === 'ea' ? `${fmtNum(q)} ${COUNT_NOUN[id] || 'pieces'}` : fmtQ(q, u);
+const COUNT_NOUN = { eggs: 'eggs', salmon: 'portions', muffin: 'muffins', flatbread: 'flatbreads', brioche: 'loaves', croissant: 'croissants', sourdough: 'loaves', scrub: 'jars' };
+const fmtQty = (q, u, id) => { if (u !== 'ea') return fmtQ(q, u); const n = COUNT_NOUN[id] || 'pieces'; return `${fmtNum(q)} ${q === 1 ? (n === 'loaves' ? 'loaf' : n.replace(/s$/, '')) : n}`; };
 const D0 = () => S.day0;                                         // midnight that opens today's service day
 const atMin = (day, min) => S.day0 + day * DAY + min * MIN;
 const minOf = ms => Math.round((ms - S.day0) / MIN) % (24 * 60);
@@ -72,15 +72,20 @@ const allergenList = id => Object.keys(allergensOf(id)).sort();
 
 /* the cheapest usable unit of a material, and what each supplier's product really costs once trimmed */
 const effCost = p => p.price / p.yld;
-const bestProduct = m => productsOf(m).slice().sort((a, b) => effCost(a) - effCost(b))[0];
-/* cost of one unit of a recipe's output (a kg, a loaf, a portion), from the cheapest usable supply */
-function costOf(id) {
-  return memo('cost:' + id, () => {
+const cheapest = m => productsOf(m).slice().sort((a, b) => effCost(a) - effCost(b))[0];
+/* where the site keeps a standard (organic oats, say), the standard is the product; elsewhere the cheapest usable */
+const STD = SITE.standards || {};
+const pinned = m => !!(STD[m] && PRODUCT[STD[m]]);
+const bestProduct = m => pinned(m) ? PRODUCT[STD[m]] : cheapest(m);
+/* cost of one unit of a recipe's output (a kg, a loaf, a portion), from the house's supply, or from the cheapest */
+function costOf(id, pick = bestProduct, k = 'cost:') {
+  return memo(k + id, () => {
     const r = R(id);
-    const batch = sum(r.lines || [], l => l.q * (l.m ? effCost(bestProduct(l.m)) : costOf(l.r)));
+    const batch = sum(r.lines || [], l => l.q * (l.m ? effCost(pick(l.m)) : costOf(l.r, pick, k)));
     return batch / r.out;
   });
 }
+const costCheapest = id => costOf(id, cheapest, 'cheap:');
 /* from raw to ready: the longest path through the components, in minutes */
 function leadOf(id) {
   return memo('lead:' + id, () => { const r = R(id); return (r.dur || 0) + Math.max(0, ...(r.lines || []).filter(l => l.r).map(l => leadOf(l.r))); });
@@ -321,6 +326,7 @@ function requirements() {
     const out = [];
     Object.entries(calls).forEach(([m, cs]) => {
       const M = MATERIALS[m];
+      if (M.recovered) return;                                        // the building supplies it, not an order
       cs.sort((a, b) => a.due - b.due);
       const todayCalls = cs.filter(c => c.due < midnight), later = cs.filter(c => c.due >= midnight);
       const today = sum(todayCalls, c => c.q), tomorrow = sum(later, c => c.q), gross = today + tomorrow;
@@ -351,7 +357,7 @@ function nextDelivery(sup, needBy) {
   return null;
 }
 function chooseProduct(m, needBy) {
-  const opts = productsOf(m).map(p => ({ p, eff: effCost(p), del: nextDelivery(p.sup, needBy) })).filter(x => x.del);
+  const opts = (pinned(m) ? [PRODUCT[STD[m]]] : productsOf(m)).map(p => ({ p, eff: effCost(p), del: nextDelivery(p.sup, needBy) })).filter(x => x.del);
   const inTime = opts.filter(x => x.del.inTime).sort((a, b) => a.eff - b.eff);
   return { pick: inTime[0] || opts.sort((a, b) => a.del.at - b.del.at)[0], opts };
 }
@@ -485,6 +491,7 @@ function register() {
     /* the vertical flow and tomorrow's pars, where the site has them */
     if (FLOW) flowRegister(add, t);
     parRegister(add, t);
+    claimRegister(add, t);
     /* the record: a recipe version waiting for approval */
     Object.entries(VERSIONS).forEach(([id, vs]) => vs.filter(v => S.recipeState[id + ':' + v[0]] === 'draft' || (!S.recipeState[id + ':' + v[0]] && v[2] === 'draft')).forEach(v => add({
       id: 'ver:' + id + ':' + v[0], cls: 'record', by: Infinity, who: ['director', 'exec'],

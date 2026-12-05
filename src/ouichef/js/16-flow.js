@@ -36,7 +36,8 @@ function flowView() {
     ${tomorrow.length ? `<p class="small" style="margin-top:8px">Tomorrow: ${plural(tomorrow.length, 'run')}, the first at ${fmtTime(tomorrow[0].depart)}.</p>` : ''}
     <div class="gh"><span class="eyebrow">${FLOW.lifts.B.n}</span><b>returns, down</b></div>
     ${returnsPlan().map(x => `<div class="row"><div class="row-main">${tcol(x.at)}<span class="b"><span class="name">${esc(x.what)}</span><span class="meta">${x.from == null ? 'Every floor' : cap(floorWord(x.from))} to the dock · lift B only</span></span></div></div>`).join('')}
-    <p class="small" style="margin-top:8px">Planned from when each service ends. The dock records what comes down.</p>
+    ${recoveryRow()}
+    <p class="small" style="margin-top:8px">Planned from when each service ends. The dock records what comes down${RECOVERY ? '; the recovery room weighs in the grounds' : ''}.</p>
     ${fold('phases', 'The day on lift A', `<b>${plural(FLOW.phases.length, 'phase')}</b>`, FLOW.phases.map(p => `<div class="row"><div class="row-main">${tcol(atMin(0, p.from))}<span class="b"><span class="name">${esc(p.n)}</span>
       <span class="meta">${esc(p.note)}</span><span class="meta">${p.carts ? `Up to ${plural(p.carts, 'cart')} a run up${p.gap ? `, ${p.gap} minutes apart` : ''}` : 'Nothing goes up'} · until ${fmtTime(atMin(0, p.to))}</span>
       ${cur === p ? `<span class="flags">${pill('Now', 'signal')}</span>` : ''}</span></div></div>`).join(''))}

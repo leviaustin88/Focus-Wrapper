@@ -20,6 +20,19 @@ SEEDS.tower = {
     recv('flatbread', 'flatbread-k', 36, T(5, 30, -1), null, { qual: 48, safe: 96 });
     made('caesardress', 2, T(14, 0, -1));
     made('croutons', 1.5, T(10, 0, -1));
+    /* the organic grocer was short of yogurt yesterday; the dairy sent its conventional tub in its place */
+    recv('yogurt', 'yogurt-d', 5, T(6, 12, -1), 3.4, { qual: 168, safe: 240, src: 'PO-5507', sub: true });
+    /* the bar's components: tea steeped yesterday afternoon, fruit in from produce */
+    recv('tea', 'tea-y', 1, T(8, 0, -6), null, { qual: 4320, safe: 8640 });
+    recv('soda', 'soda-y', 48, T(8, 0, -3), null, { qual: 2160, safe: 4320 });
+    [['peach', 'peach-a', 10], ['tarragon', 'tarragon-a', 0.5], ['borange', 'borange-b', 10]].forEach(([m, p, q]) => recv(m, p, q, T(6, 30, -1), null, { qual: 96, safe: 168 }));
+    made('whitetea', 6, T(15, 0, -1));
+    /* the recovery room: its supplies, and grounds from the espresso bar. Two collections this week already went into jars;
+       yesterday afternoon's and this morning's wait to be dried. */
+    [['cocooil', 'cocooil-s', 4], ['cocosugar', 'cocosugar-y', 5], ['eoil', 'eoil-s', 0.2], ['vite', 'vite-s', 0.1]].forEach(([m, p, q]) => recv(m, p, q, T(9, 0, -5), null, { qual: 4320, safe: 8640 }));
+    [[6, 1.3], [3, 1.2]].forEach(([d, kg]) => { const l = recoverGrounds(kg, 'theo', T(7, 40, -d)); l.q = 0; l.state = 'used'; });
+    recoverGrounds(0.8, 'theo', T(14, 30, -1));
+    recoverGrounds(0.6, 'theo', T(7, 45));
   },
   demand({ dm }) {
     /* the dawn run: made overnight and at first light from yesterday's components */
@@ -35,10 +48,18 @@ SEEDS.tower = {
     dm(0, 'bistro', 'protbox', 15, 11 * 60 + 45, 'FORECAST', lw, { lo: 13, hi: 17 });
     dm(0, 'conf', 'bowlconf', 112, 12 * 60 + 30, 'COMMITTED', 'Banquet event order 3104. Guarantee received.');
     dm(0, 'conf', 'bowlplant', 8, 12 * 60 + 30, 'COMMITTED', 'Banquet event order 3104. Eight plant-based, stated by the organizer.');
+    /* the market hall's zero-proof bar, built to order from 11:30 */
+    const bw = 'The bar’s last four weeks of the same day: warm days sell more.';
+    dm(0, 'market', 'spritz', 60, 11 * 60 + 30, 'FORECAST', bw, { lo: 48, hi: 72 });
+    dm(0, 'market', 'cooler', 40, 11 * 60 + 30, 'FORECAST', bw, { lo: 32, hi: 48 });
+    /* the lobby café's retail shelf: the last jars sold through */
+    dm(0, 'lobby', 'scrub', 12, 15 * 60, 'COMMITTED', 'Retail shelf in the lobby café: topped up to twelve jars. The last batch sold through.');
     dm(0, 'exec', 'salmonplate', 22, 12 * 60, 'FORECAST', 'Executive dining book: 19 covers booked, most order the salmon.', { lo: 16, hi: 26 });
     /* tomorrow, beyond the counters' pars */
     dm(1, 'conf', 'bowlconf', 140, 12 * 60 + 30, 'FORECAST', 'Banquet event order 3105. Guarantee due 10 AM tomorrow.', { lo: 120, hi: 160 });
     dm(1, 'conf', 'bowlplant', 10, 12 * 60 + 30, 'FORECAST', 'Banquet event order 3105. Guarantee due 10 AM tomorrow.', { lo: 8, hi: 12 });
+    dm(1, 'market', 'spritz', 55, 11 * 60 + 30, 'FORECAST', bw, { lo: 44, hi: 66 });
+    dm(1, 'market', 'cooler', 38, 11 * 60 + 30, 'FORECAST', bw, { lo: 30, hi: 46 });
     dm(1, 'exec', 'salmonplate', 20, 12 * 60, 'FORECAST', 'Executive dining, from the last four weeks and the book so far.', { lo: 15, hi: 24 });
   },
   dawn: { items: ['wrap', 'salad', 'granolacup', 'protbox'], h: 4, m: 40, dueH: 6, dueM: 30 },
@@ -56,5 +77,5 @@ SEEDS.tower = {
   },
   waste: [['salad', 6, 'Overproduction', 15, 10, -1, 'theo'], ['cfarro', 1.5, 'Past its safety window', 7, 0, -2, 'ana'], ['croissant', 4, 'Dropped', 6, 20, 0, 'june'], ['herbs', 0.3, 'Quality: wilted', 16, 0, -3, 'theo'],
     ['roastchix', 2.2, 'Past its safety window', 6, 30, -1, 'ana'], ['caesar', 7, 'Overproduction', 14, 30, -1, 'ana'], ['pshrimp', 0.6, 'Quality', 20, 0, -2, 'theo']],
-  dairy: [['yogurt', 'yogurt-d', 2], ['eggs', 'eggs-d', 1], ['parm', 'parm-d', 1]],
+  dairy: [['eggs', 'eggs-d', 1], ['parm', 'parm-d', 1]],
 };

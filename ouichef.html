@@ -509,6 +509,27 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .weeks b{position:absolute;left:0;right:0;text-align:center;font:400 10px/1 var(--mono);color:var(--ink2)}
 .weeks span{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font:400 9.5px/1 var(--mono);color:var(--ink3);white-space:nowrap}
 .promise>span.tag{flex:none;min-width:0}
+/* the label: printed paper, so black on white whatever the look */
+.lbl{margin-top:21px;background:#fff;color:#141414;border:1px solid #c9c9c9;border-radius:6px;padding:13px 15px;font:400 12.5px/1.4 var(--sans,system-ui),sans-serif;max-width:400px;box-shadow:0 8px 22px -16px rgba(0,0,0,.5)}
+.lbl p{margin:6px 0 0}
+.lbl b{font-weight:700}
+.lbl-h{display:flex;justify-content:space-between;align-items:baseline;gap:13px;border-bottom:2px solid #141414;padding-bottom:6px}
+.lbl-h b{font-size:17px;line-height:1.2}
+.lbl-h span{flex:none;font-weight:600}
+.lbl-cl{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.lbl-cl span{border:1.5px solid #141414;border-radius:3px;padding:2px 6px;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.lbl-w{border:1.5px solid #141414;padding:5px 7px}
+.lbl-d{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;border-top:1px solid #c9c9c9;border-bottom:1px solid #c9c9c9;padding:6px 0}
+.lbl-d span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#555}
+.lbl-d b{font-size:12px}
+.lbl-s{font-style:italic}
+.lbl-f{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:10.5px;color:#444}
+.lbl-f .mono{font-family:var(--mono),monospace;letter-spacing:.04em}
+@media print{
+  body.print-label *{visibility:hidden}
+  body.print-label .lbl,body.print-label .lbl *{visibility:visible}
+  body.print-label .lbl{position:fixed;left:0;top:0;margin:0;box-shadow:none;width:4in;max-width:none}
+}
 
 @media (prefers-color-scheme:dark){:root:not([data-look]){--flat:#0a0a0a;--bg:radial-gradient(900px 620px at 82% -8%,rgba(201,183,154,.09) 0,transparent 62%),radial-gradient(800px 560px at -8% 40%,rgba(174,140,242,.05) 0,transparent 60%),#0a0a0a;--ink:#ece7dd;--text:#ece7dd;--ink2:#c2bdb3;--ink3:#9a958d;--eyebrow:#9a958d;--line:rgba(201,196,186,.14);--line2:rgba(201,196,186,.3);--glass:rgba(28,28,27,.72);--glass-b:rgba(201,196,186,.14);--glass-sh:inset 0 1px 0 rgba(236,231,221,.05),0 14px 34px -20px rgba(0,0,0,.8);--raised:rgba(20,20,20,.96);--solid:#1c1c1c;--sec:rgba(28,28,27,.8);--sec-b:rgba(201,196,186,.2);--violet:#ae8cf2;--violet-anon:#8f7dc4;--action:linear-gradient(100deg,#c9b79a,#d6c7ad);--action-ink:#0a0a0a;--action-b:rgba(236,231,221,.3);--action-sh:inset 0 1px 0 rgba(255,255,255,.3),0 12px 26px -14px rgba(201,183,154,.5);--link:#c9b79a;--blue-ink:#c9b79a;--sage:#7fbf98;--sage-bg:rgba(79,154,110,.16);--sage-t:#9fd4b4;--amber:#d9a94e;--amber-bg:rgba(196,138,42,.16);--amber-t:#e3bd74;--coral:#e08a7a;--coral-bg:rgba(196,96,79,.18);--coral-t:#efa797;--signal:#8ea4ee;--signal-bg:rgba(79,111,216,.18);--signal-t:#a9baf3;--neutral-bg:#1c1c1b;--neutral-t:#9a958d;--dash:#4a4844;--pearl:radial-gradient(circle at 34% 30%,#fff 0 6%,#e9e4da 16%,#9d978c 44%,#3d3b37 72%,#161615 100%);--pearl-sh:0 5px 13px -5px rgba(0,0,0,.9),inset 0 0 0 1px rgba(236,231,221,.18);--leaf-sh:drop-shadow(0 2px 3px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(204,240,238,.45));--scrim:rgba(0,0,0,.6);--toast:#ece7dd;--toast-ink:#0a0a0a;--chart:#7f96ea;--chart-over:#d47362;--paper:rgba(28,28,27,.72);--serif:'Cormorant Garamond','Noto Serif Display',Georgia,serif;--disp:52px;color-scheme:dark}}
 </style>
@@ -966,11 +987,11 @@ const BOOK = {
     steps: ['Clarify the butter', 'Whisk yolks over heat', 'Mount with butter', 'Hold at 60 to 63 °C, four hours at most'] },
   brioche: { n: 'Brioche loaves', kind: 'prep', sites: ['hotel'], kitchen: 'pastry', out: 6, u: 'ea', v: 4, maxBatch: 12, minBatch: 6, round: 6,
     lines: [{ m: 'flour', q: 2.4 }, { m: 'butter', q: 0.9 }, { m: 'eggs', q: 12 }, { m: 'milk', q: 0.4 }, { m: 'sugar', q: 0.3 }, { m: 'yeast', q: 0.08, scale: 'chef' }, { m: 'salt', q: 0.04, scale: 'chef' }],
-    res: { mixer: 20, deck: 40, cooks: 40 }, dur: 14 * 60, life: [48, 96], commit: 'Mix', lead: 'Proofs overnight',
+    res: { mixer: 20, deck: 40, cooks: 40 }, dur: 14 * 60, life: [48, 96], commit: 'Mix', store: 'At room temperature, wrapped.', lead: 'Proofs overnight',
     steps: ['Mix to full development', 'Bulk ferment cold overnight', 'Shape into loaves', 'Proof two hours', 'Bake at 180 °C, 35 minutes', 'Cool, label'] },
   croissant: { n: 'Croissants', kind: 'prep', kitchen: 'pastry', out: 48, u: 'ea', v: 5, maxBatch: 48, minBatch: 24, round: 24,
     lines: [{ m: 'flour', q: 3.4 }, { m: 'butter', q: 1.9 }, { m: 'milk', q: 1.2 }, { m: 'sugar', q: 0.35 }, { m: 'yeast', q: 0.1, scale: 'chef' }, { m: 'salt', q: 0.07, scale: 'chef' }],
-    res: { mixer: 15, cooks: 90, deck: 25 }, dur: 16 * 60, life: [10, 24], commit: 'Laminate', lead: 'Laminated today, baked at dawn',
+    res: { mixer: 15, cooks: 90, deck: 25 }, dur: 16 * 60, life: [10, 24], commit: 'Laminate', store: 'At room temperature, covered. Best the day it is baked.', lead: 'Laminated today, baked at dawn',
     steps: ['Mix the dough, rest cold', 'Laminate: three single turns', 'Cut and shape', 'Retard overnight', 'Proof and bake at dawn, 18 minutes'] },
   granola: { n: 'Granola', kind: 'prep', kitchen: 'pastry', out: 3, u: 'kg', v: 2, maxBatch: 6, minBatch: 3, round: 3,
     lines: [{ m: 'oats', q: 2 }, { m: 'almonds', q: 0.6 }, { m: 'honey', q: 0.4 }, { m: 'oil', q: 0.2 }],
@@ -1053,6 +1074,7 @@ Object.assign(EV, {
   'lot.quarantined': { group: 'material', carries: 'actor + place + thing' },
   'lot.released': { group: 'material', carries: 'actor + place + thing' },
   'waste.recorded': { group: 'material', carries: 'actor + place + thing' },
+  'lot.recovered': { group: 'material', carries: 'actor + place + thing' },
   'workorder.planned': { group: 'production', carries: 'place + thing', by: 'planner' },
   'workorder.released': { group: 'production', carries: 'actor + place + thing' },
   'workorder.cancelled': { group: 'production', carries: 'actor + place + thing' },
@@ -1254,6 +1276,106 @@ SITES.tower = {
 };
 
 /* ==========================================================================
+   OUI CHEF, the tower's house standards. What it promises on a label and what it makes from what the building
+   would throw away. It buys organic where it says so and nowhere else; it declares a few claims and lets the graph
+   check them; it recovers coffee grounds from service into a jar sold in the lobby; and it runs a zero-proof bar
+   in the market hall, built to order from components made in the hubs. The products, prices, formula and drinks
+   are made up. Nothing here reaches the hotel.
+   ========================================================================== */
+Object.assign(SITES.tower, {
+  /* materials only this site uses. The flags: recovered (it comes from the building, not a supplier) and
+     nonfood (it may never go into food, and nothing made from it may). */
+  materials: [
+    ['grounds', 'Spent coffee grounds', 'Recovered', 'kg', [], 'dry', null, 0, 'Collected at the espresso bar before the bin, dried within 24 hours.', { recovered: true, nonfood: true }],
+    ['cocooil', 'Coconut oil, cosmetic grade', 'Recovery supplies', 'kg', [], 'dry', null, 0.5, 'Refined, for use on skin. Never in food.', { nonfood: true }],
+    ['cocosugar', 'Coconut sugar', 'Recovery supplies', 'kg', [], 'dry', null, 0.5, 'Coarse, unrefined.', { nonfood: true }],
+    ['eoil', 'Essential oil blend', 'Recovery supplies', 'kg', [], 'dry', null, 0.02, 'Orange and vanilla, cosmetic grade.', { nonfood: true }],
+    ['vite', 'Vitamin E oil', 'Recovery supplies', 'kg', [], 'dry', null, 0.02, 'Keeps the oil from turning.', { nonfood: true }],
+    ['tea', 'White tea leaves', 'Dry goods', 'kg', [], 'dry', null, 0.2, 'Loose white tea, whole leaf.'],
+    ['peach', 'Peaches', 'Produce', 'kg', [], 'cold', null, 2, 'Ripe, yielding at the stem, no bruising.'],
+    ['tarragon', 'Tarragon', 'Produce', 'kg', [], 'cold', null, 0.1, 'Bunched, leaves bright, no black spots.'],
+    ['borange', 'Blood oranges', 'Produce', 'kg', [], 'cold', null, 2, 'Heavy for their size, deep red inside.'],
+    ['soda', 'Soda water', 'Dry goods', 'L', [], 'cold', null, 12, 'Highly carbonated, kept at 4 °C for service.'],
+  ],
+  suppliers: {
+    org: { n: 'Sample organic grocer', cutoff: 13 * 60, deliver: 7 * 60, lead: 1, days: [1, 2, 3, 4, 5, 6] },
+    sundry: { n: 'Sample sundries supplier', cutoff: 15 * 60, deliver: 9 * 60, lead: 2, days: [1, 2, 3, 4, 5] },
+    recovered: { n: 'Recovered in the building', cutoff: 0, deliver: 0, lead: 0, days: [] },
+  },
+  /* id, material, supplier, name, pack, price, usable yield, and whether it is certified organic */
+  products: [
+    ['oats-o', 'oats', 'org', 'Rolled oats, organic, 10 kg', 10, 3.1, 1, true],
+    ['honey-o', 'honey', 'org', 'Honey, organic, 3 kg', 3, 12.6, 1, true],
+    ['yogurt-o', 'yogurt', 'org', 'Greek yogurt, organic, 5 kg tub', 5, 6.9, 1, true],
+    ['berries-o', 'berries', 'org', 'Mixed berries, organic, 2 kg flat', 2, 15.5, 0.93, true],
+    ['grounds-r', 'grounds', 'recovered', 'Spent coffee grounds, collected', 1, 0, 0.9],
+    ['cocooil-s', 'cocooil', 'sundry', 'Coconut oil, cosmetic grade, 4 kg', 4, 9.5, 1],
+    ['cocosugar-y', 'cocosugar', 'dry', 'Coconut sugar, 5 kg', 5, 6.2, 1],
+    ['eoil-s', 'eoil', 'sundry', 'Essential oil blend, 100 g', 0.1, 180, 1],
+    ['vite-s', 'vite', 'sundry', 'Vitamin E oil, 100 g', 0.1, 120, 1],
+    ['tea-y', 'tea', 'dry', 'White tea, loose, 1 kg', 1, 38, 1],
+    ['peach-a', 'peach', 'prodA', 'Peaches, 5 kg case', 5, 4.8, 0.8],
+    ['tarragon-a', 'tarragon', 'prodA', 'Tarragon, 0.5 kg', 0.5, 14, 0.75],
+    ['borange-b', 'borange', 'prodB', 'Blood oranges, 10 kg case', 10, 3.6, 0.55],
+    ['soda-y', 'soda', 'dry', 'Soda water, 24 bottles of 1 L', 24, 0.9, 1],
+  ],
+  /* the house standard: where it buys one product and no other. The planner and the orders keep to it. */
+  standards: { oats: 'oats-o', honey: 'honey-o', yogurt: 'yogurt-o', berries: 'berries-o' },
+  /* claims the menu and the labels make. Each is checked against the graph, down to the lots that went in.
+     The wrap's is the menu's, not the kitchen's: the graph says no, and the register says so. */
+  claims: { granolacup: ['organic', 'house'], croiss: ['house'], bowl: ['house'], wrap: ['house'], scrub: ['house', 'upcycled'] },
+  /* where grounds come from: the espresso bar in the lobby café */
+  recovery: { from: 'lobby', what: 'Coffee grounds, from the espresso bar', perJar: 0.09 },
+});
+/* the recovery room is beside the dock, the bar is in the market hall */
+Object.assign(SITES.tower.KITCHENS, {
+  recovery: { n: 'Recovery room', place: 'plc_tower.recovery', floor: -1, nonfood: true, line: 'Lower level, behind the dock. Grounds into retail goods. Never food, never a food kitchen' },
+  bar: { n: 'Bar station', place: 'plc_tower.bar', floor: 6, line: 'Floor 6, in the market hall. Zero-proof drinks built to order' },
+});
+Object.assign(SITES.tower.HOURS, { recovery: [7 * 60, 15 * 60], bar: [10 * 60 + 30, 15 * 60] });
+Object.assign(SITES.tower.RESOURCES, {
+  bench: { n: 'Recovery bench', kitchen: 'recovery', units: 1, from: 7 * 60, to: 15 * 60, valid: 90, why: 'Drying trays, and sanitizing jars between batches' },
+});
+Object.assign(SITES.tower.SERVED_AT, { scrub: ['lobby'], spritz: ['market'], cooler: ['market'] });
+
+Object.assign(BOOK, {
+  /* the jar: grounds that would have gone in the bin, into a body scrub sold in the lobby café */
+  scrub: { n: 'Coffee body scrub, 200 g jar', kind: 'item', kitchen: 'recovery', sites: ['tower'], nonfood: true, out: 1, u: 'ea', v: 1, maxBatch: 12, minBatch: 12,
+    lines: [{ m: 'grounds', q: 0.09 }, { m: 'cocooil', q: 0.05 }, { m: 'cocosugar', q: 0.04 }, { m: 'salt', q: 0.015 }, { m: 'eoil', q: 0.003, scale: 'chef' }, { m: 'vite', q: 0.002, scale: 'chef' }],
+    res: { bench: 45 }, dur: 160, life: [336, 336], commit: 'Blend', store: 'Cool and dry, lid on. For external use only.',
+    steps: ['Dry the grounds on trays at 60 °C until they run free, about 2 hours', 'Melt the coconut oil until just liquid', 'Stir in the grounds, coconut sugar and salt', 'Off the heat, add the essential oil blend and vitamin E', 'Fill sanitized 200 g jars, seal and label: for external use only'] },
+
+  /* the bar's components, made in the hubs and sent up with the market hall's mise en place */
+  whitetea: { n: 'Cold-brewed white tea', kind: 'prep', kitchen: 'cold', sites: ['tower'], out: 10, u: 'L', v: 1, maxBatch: 20, minBatch: 5, round: 5,
+    lines: [{ m: 'tea', q: 0.08 }], res: { coldprep: 10, cooks: 10 }, dur: 480, life: [48, 72], commit: 'Steep', lead: 'Steeps eight hours, so it starts the day before',
+    steps: ['Weigh the tea: 8 g a litre', 'Cold filtered water over the leaves', 'Steep 8 hours at 4 °C, never hot', 'Strain through a fine cloth', 'Label with the time it was strained'] },
+  peachpuree: { n: 'Peach purée', kind: 'prep', kitchen: 'cold', sites: ['tower'], out: 2, u: 'kg', v: 1, maxBatch: 4, minBatch: 1, round: 0.5,
+    lines: [{ m: 'peach', q: 2.2 }, { m: 'lemon', q: 0.05 }, { m: 'sugar', q: 0.1, scale: 'chef' }], res: { coldprep: 20, cooks: 20 }, dur: 30, life: [48, 72], commit: 'Blend',
+    steps: ['Peel and stone the peaches', 'Blend with lemon, so it does not brown', 'Sweeten to the reference: taste against it', 'Pass through a fine sieve', 'Label'] },
+  tarsyrup: { n: 'Tarragon syrup', kind: 'prep', kitchen: 'hot', sites: ['tower'], out: 1, u: 'L', v: 1, maxBatch: 2, minBatch: 0.5, round: 0.5,
+    lines: [{ m: 'sugar', q: 0.6 }, { m: 'tarragon', q: 0.08 }], res: { range: 15, cooks: 10 }, dur: 60, life: [168, 336], commit: 'Infuse',
+    steps: ['Sugar and water, one to one, to a simmer', 'Off the heat: tarragon in for 20 minutes', 'Strain and cool', 'Label'] },
+  bocordial: { n: 'Blood orange cordial', kind: 'prep', kitchen: 'cold', sites: ['tower'], out: 1, u: 'L', v: 1, maxBatch: 2, minBatch: 0.5, round: 0.5,
+    lines: [{ m: 'borange', q: 1.4 }, { m: 'sugar', q: 0.35 }], res: { coldprep: 20, cooks: 15 }, dur: 40, life: [72, 120], commit: 'Juice',
+    steps: ['Zest two of the oranges', 'Juice the rest', 'Dissolve the sugar into the juice, cold', 'Strain, bottle, label'] },
+
+  /* two zero-proof drinks, built in layers at the bar to order. Each has its build, what it holds to, what breaks it,
+     and what to say when it is set down. */
+  spritz: { n: 'Peach and tarragon spritz', kind: 'item', kitchen: 'bar', sites: ['tower'], out: 1, u: 'portion', v: 1, mto: true, cook: 0, assemble: 2,
+    lines: [{ r: 'peachpuree', q: 0.045 }, { r: 'tarsyrup', q: 0.015 }, { m: 'soda', q: 0.12 }, { m: 'lemon', q: 0.01 }], res: {}, dur: 2, life: [0.25, 0.5], commit: 'Build',
+    steps: ['Ice: fill a 12 oz glass to the rim with cubed ice', 'Base: 45 g of peach purée to the bottom', 'Middle: 15 ml of tarragon syrup, poured slowly over the purée', 'Top: 120 ml of cold soda, down a bar spoon so the layers hold', 'Finish: a squeeze of lemon and a tarragon sprig. Not stirred'],
+    std: { holds: ['Three layers: purée, then syrup, then soda', 'Built in the glass it is served in, full of ice', 'Set down unstirred, with a spoon'],
+      breaks: ['Warm soda: it foams through the purée and the layers run', 'Stirring it at the bar', 'Purée past its 48 hours: it browns'],
+      say: 'Built in layers. Give it a stir before your first sip.' } },
+  cooler: { n: 'Blood orange and white tea cooler', kind: 'item', kitchen: 'bar', sites: ['tower'], out: 1, u: 'portion', v: 1, mto: true, cook: 0, assemble: 2,
+    lines: [{ r: 'bocordial', q: 0.03 }, { r: 'whitetea', q: 0.12 }, { m: 'soda', q: 0.06 }], res: {}, dur: 2, life: [0.25, 0.5], commit: 'Build',
+    steps: ['Ice: fill a 12 oz glass to the rim with cubed ice', 'Base: 30 ml of blood orange cordial', 'Middle: 120 ml of cold white tea, poured over the back of a spoon', 'Top: 60 ml of cold soda, poured gently', 'Finish: a thin wheel of blood orange on the rim. Not stirred'],
+    std: { holds: ['Red at the bottom, pale tea above it', 'The tea poured slowly, over a spoon', 'Set down within two minutes of building'],
+      breaks: ['Pouring the tea fast: the colors mix', 'Tea brewed hot and cooled: bitter and cloudy', 'Too little ice: it warms and the layers blur'],
+      say: 'Red at the bottom, tea on top. Stir it, or sip it as it changes.' } },
+});
+
+/* ==========================================================================
    OUI CHEF: which sample site this device runs, and the recipe book as that site makes it. The house switches
    sites; each keeps its own record on the device.
    ========================================================================== */
@@ -1264,6 +1386,10 @@ const { VENUE, KITCHENS, OUTLETS, RESOURCES, DOWN, SERVED_AT } = SITE;
 const FLOW = SITE.FLOW || null;
 const placeName = p => { if (p === VENUE.place) return 'Stores'; const k = Object.values(KITCHENS).find(x => x.place === p) || Object.values(OUTLETS).find(x => x.place === p); return k ? k.n : p; };
 Object.entries(SITE.roles).forEach(([k, o]) => Object.assign(STAFF[k], o));
+/* what only this site buys: its own materials, suppliers and products, organic ones marked */
+(SITE.materials || []).forEach(t => { const [id, n, cat, u, al, store, limit, safety, spec, x] = t; MATERIAL_LIST.push(t); MATERIALS[id] = { id, n, cat, u, al, store, limit, safety, spec, ...(x || {}) }; });
+Object.assign(SUPPLIERS, SITE.suppliers || {});
+(SITE.products || []).forEach(([id, m, sup, n, pack, price, yld, organic]) => { const p = { id, m, sup, n, pack, price, yld, organic: !!organic }; PRODUCTS.push(p); PRODUCT[id] = p; });
 
 /* the book as this site makes it: its own recipes, in its own kitchens, with its own add-ons */
 const RECIPES = {};
@@ -1279,6 +1405,13 @@ Object.values(RECIPES).filter(r => r.master).forEach(r => {
   ['lines', 'res', 'dur', 'life', 'commit', 'steps'].forEach(k => { if (r[k] === undefined) r[k] = m[k]; });
   if (r.swap) r.lines = m.lines.map(l => r.swap[l.r] ? { ...r.swap[l.r] } : l);
 });
+/* a place that is not a food kitchen makes nothing that is food, a food kitchen makes nothing that is not, and nothing
+   that is not food ever goes into food. Checked here, at load, so it cannot be planned. */
+function checkFood(rs) { Object.values(rs).forEach(r => {
+  if (!!KITCHENS[r.kitchen].nonfood !== !!r.nonfood) throw new Error(r.nonfood ? `${r.n} is not food and would be made in ${KITCHENS[r.kitchen].n}, a food kitchen` : `${r.n} is food and would be made in ${KITCHENS[r.kitchen].n}, which is not a food kitchen`);
+  if (!r.nonfood) (r.lines || []).forEach(l => { const x = l.m ? MATERIALS[l.m] : rs[l.r] || RECIPES[l.r]; if (x && x.nonfood) throw new Error(`${r.n} is food and would take ${x.n}, which is not`); });
+}); }
+checkFood(RECIPES);
 /* a protected kitchen cooks to order. Bulk prep routed to one is refused here, at load, not discovered on the day. */
 Object.values(RECIPES).forEach(r => { if (KITCHENS[r.kitchen].protected && !r.mto) throw new Error(`${r.n} would be made ahead in ${KITCHENS[r.kitchen].n}, which is kept for service`); });
 /* materials, products and versions only as far as this site's recipes reach */
@@ -1310,9 +1443,9 @@ function seed() {
   const T = (h, m = 0, off = 0) => day0 + off * DAY + (h * 60 + m) * MIN;
   memoKey = '';
   S = {
-    v: 1, site: SITE_ID, clock: { real0, sim0 }, day0, user: null, settings: { look: 'auto' }, prefs: {}, rev: 0,
+    v: 2, site: SITE_ID, clock: { real0, sim0 }, day0, user: null, settings: { look: 'auto' }, prefs: {}, rev: 0,
     seq: { wo: 1200, lot: 4100, po: 5520, tr: 410, dm: 0 },
-    demand: [], wos: [], lots: [], pos: [], transfers: [], waste: [], decisions: {}, recipeState: {}, promises: [],
+    demand: [], wos: [], lots: [], pos: [], transfers: [], waste: [], recovered: [], decisions: {}, recipeState: {}, promises: [],
     floor: { all: 10, local: { combi: 15 } }, buffer: { all: 10, local: { ...PAR.local } },
     ird: SITE.ird ? { stationAt: sim0 + 4 * MIN, runners: [{ id: 'R1', at: sim0 + 12 * MIN }, { id: 'R2', at: sim0 + 26 * MIN }, { id: 'R3', at: sim0 + 19 * MIN }], trays: [] } : null,
     ledger: [],
@@ -1325,7 +1458,7 @@ function seed() {
   Object.values(KITCHENS).concat(Object.values(OUTLETS)).forEach(p => E('place.registered', T(9, 0, -60), { place: p.place, payload: { name: p.n, parent: VENUE.place } }));
 
   /* stock at dawn, before the morning's production. Received lots carry their purchase and, when cold, a reading. */
-  const recv = (m, prod, q, at, temp, o = {}) => { if (!MATERIALS[m]) return null; const l = makeLot({ m, prod, q, at, place: VENUE.place, temp: temp != null ? { c: temp, at, by: 'ana' } : null, src: o.src || 'PO-55' + (10 + Math.floor(rng() * 8)), qual: o.qual, safe: o.safe, qualBy: o.qualBy, safeBy: o.safeBy }); E('lot.received', at, { actor: STAFF.ana.pid, place: VENUE.place, thing: l.id, payload: { purchase: l.src, material: m, product: prod, qty: q, ...(temp != null ? { reading_c: temp } : {}) } }); return l; };
+  const recv = (m, prod, q, at, temp, o = {}) => { if (!MATERIALS[m]) return null; if (pinned(m) && !o.sub) prod = STD[m]; const l = makeLot({ m, prod, q, at, place: VENUE.place, temp: temp != null ? { c: temp, at, by: 'ana' } : null, src: o.src || 'PO-55' + (10 + Math.floor(rng() * 8)), qual: o.qual, safe: o.safe, qualBy: o.qualBy, safeBy: o.safeBy }); E('lot.received', at, { actor: STAFF.ana.pid, place: VENUE.place, thing: l.id, payload: { purchase: l.src, material: m, product: prod, qty: q, ...(temp != null ? { reading_c: temp } : {}) } }); return l; };
   const made = (r, q, at, o = {}) => { if (!R(r)) return null; return makeLot({ r, q, at, place: KITCHENS[R(r).kitchen].place, src: o.src || 'WO-11' + (70 + Math.floor(rng() * 20)), safeBy: o.safeBy, qualBy: o.qualBy }); };
   const dm = (day, outlet, item, q, at, basis, origin, o = {}) => S.demand.push({ id: 'D' + (++S.seq.dm), day, outlet, item, q, lo: o.lo ?? q, hi: o.hi ?? q, at, basis, origin, made: !!o.made, par: !!o.par });
   const ctx = { rng, T, E, sim0, recv, made, dm };
@@ -1468,7 +1601,7 @@ SEEDS.hotel = {
 
 function loadState() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
-  const stale = !S || S.v !== 1 || (S.site || 'hotel') !== SITE_ID || !S.buffer || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.5 * 3600000;
+  const stale = !S || S.v !== 2 || (S.site || 'hotel') !== SITE_ID || !S.buffer || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.5 * 3600000;
   if (stale) {
     const keep = S && S.v === 1 ? { look: S.settings && S.settings.look, prefs: S.prefs, floor: S.floor, buffer: S.buffer } : null;
     S = seed();
@@ -1499,6 +1632,19 @@ SEEDS.tower = {
     recv('flatbread', 'flatbread-k', 36, T(5, 30, -1), null, { qual: 48, safe: 96 });
     made('caesardress', 2, T(14, 0, -1));
     made('croutons', 1.5, T(10, 0, -1));
+    /* the organic grocer was short of yogurt yesterday; the dairy sent its conventional tub in its place */
+    recv('yogurt', 'yogurt-d', 5, T(6, 12, -1), 3.4, { qual: 168, safe: 240, src: 'PO-5507', sub: true });
+    /* the bar's components: tea steeped yesterday afternoon, fruit in from produce */
+    recv('tea', 'tea-y', 1, T(8, 0, -6), null, { qual: 4320, safe: 8640 });
+    recv('soda', 'soda-y', 48, T(8, 0, -3), null, { qual: 2160, safe: 4320 });
+    [['peach', 'peach-a', 10], ['tarragon', 'tarragon-a', 0.5], ['borange', 'borange-b', 10]].forEach(([m, p, q]) => recv(m, p, q, T(6, 30, -1), null, { qual: 96, safe: 168 }));
+    made('whitetea', 6, T(15, 0, -1));
+    /* the recovery room: its supplies, and grounds from the espresso bar. Two collections this week already went into jars;
+       yesterday afternoon's and this morning's wait to be dried. */
+    [['cocooil', 'cocooil-s', 4], ['cocosugar', 'cocosugar-y', 5], ['eoil', 'eoil-s', 0.2], ['vite', 'vite-s', 0.1]].forEach(([m, p, q]) => recv(m, p, q, T(9, 0, -5), null, { qual: 4320, safe: 8640 }));
+    [[6, 1.3], [3, 1.2]].forEach(([d, kg]) => { const l = recoverGrounds(kg, 'theo', T(7, 40, -d)); l.q = 0; l.state = 'used'; });
+    recoverGrounds(0.8, 'theo', T(14, 30, -1));
+    recoverGrounds(0.6, 'theo', T(7, 45));
   },
   demand({ dm }) {
     /* the dawn run: made overnight and at first light from yesterday's components */
@@ -1514,10 +1660,18 @@ SEEDS.tower = {
     dm(0, 'bistro', 'protbox', 15, 11 * 60 + 45, 'FORECAST', lw, { lo: 13, hi: 17 });
     dm(0, 'conf', 'bowlconf', 112, 12 * 60 + 30, 'COMMITTED', 'Banquet event order 3104. Guarantee received.');
     dm(0, 'conf', 'bowlplant', 8, 12 * 60 + 30, 'COMMITTED', 'Banquet event order 3104. Eight plant-based, stated by the organizer.');
+    /* the market hall's zero-proof bar, built to order from 11:30 */
+    const bw = 'The bar’s last four weeks of the same day: warm days sell more.';
+    dm(0, 'market', 'spritz', 60, 11 * 60 + 30, 'FORECAST', bw, { lo: 48, hi: 72 });
+    dm(0, 'market', 'cooler', 40, 11 * 60 + 30, 'FORECAST', bw, { lo: 32, hi: 48 });
+    /* the lobby café's retail shelf: the last jars sold through */
+    dm(0, 'lobby', 'scrub', 12, 15 * 60, 'COMMITTED', 'Retail shelf in the lobby café: topped up to twelve jars. The last batch sold through.');
     dm(0, 'exec', 'salmonplate', 22, 12 * 60, 'FORECAST', 'Executive dining book: 19 covers booked, most order the salmon.', { lo: 16, hi: 26 });
     /* tomorrow, beyond the counters' pars */
     dm(1, 'conf', 'bowlconf', 140, 12 * 60 + 30, 'FORECAST', 'Banquet event order 3105. Guarantee due 10 AM tomorrow.', { lo: 120, hi: 160 });
     dm(1, 'conf', 'bowlplant', 10, 12 * 60 + 30, 'FORECAST', 'Banquet event order 3105. Guarantee due 10 AM tomorrow.', { lo: 8, hi: 12 });
+    dm(1, 'market', 'spritz', 55, 11 * 60 + 30, 'FORECAST', bw, { lo: 44, hi: 66 });
+    dm(1, 'market', 'cooler', 38, 11 * 60 + 30, 'FORECAST', bw, { lo: 30, hi: 46 });
     dm(1, 'exec', 'salmonplate', 20, 12 * 60, 'FORECAST', 'Executive dining, from the last four weeks and the book so far.', { lo: 15, hi: 24 });
   },
   dawn: { items: ['wrap', 'salad', 'granolacup', 'protbox'], h: 4, m: 40, dueH: 6, dueM: 30 },
@@ -1535,7 +1689,7 @@ SEEDS.tower = {
   },
   waste: [['salad', 6, 'Overproduction', 15, 10, -1, 'theo'], ['cfarro', 1.5, 'Past its safety window', 7, 0, -2, 'ana'], ['croissant', 4, 'Dropped', 6, 20, 0, 'june'], ['herbs', 0.3, 'Quality: wilted', 16, 0, -3, 'theo'],
     ['roastchix', 2.2, 'Past its safety window', 6, 30, -1, 'ana'], ['caesar', 7, 'Overproduction', 14, 30, -1, 'ana'], ['pshrimp', 0.6, 'Quality', 20, 0, -2, 'theo']],
-  dairy: [['yogurt', 'yogurt-d', 2], ['eggs', 'eggs-d', 1], ['parm', 'parm-d', 1]],
+  dairy: [['eggs', 'eggs-d', 1], ['parm', 'parm-d', 1]],
 };
 
 /* ==========================================================================
@@ -1555,8 +1709,8 @@ function fmtQ(q, u) {
   return fmtNum(q);
 }
 /* a quantity with the thing it counts, so a count of eggs reads "24 eggs", not "24" */
-const COUNT_NOUN = { eggs: 'eggs', salmon: 'portions', muffin: 'muffins', flatbread: 'flatbreads', brioche: 'loaves', croissant: 'croissants', sourdough: 'loaves' };
-const fmtQty = (q, u, id) => u === 'ea' ? `${fmtNum(q)} ${COUNT_NOUN[id] || 'pieces'}` : fmtQ(q, u);
+const COUNT_NOUN = { eggs: 'eggs', salmon: 'portions', muffin: 'muffins', flatbread: 'flatbreads', brioche: 'loaves', croissant: 'croissants', sourdough: 'loaves', scrub: 'jars' };
+const fmtQty = (q, u, id) => { if (u !== 'ea') return fmtQ(q, u); const n = COUNT_NOUN[id] || 'pieces'; return `${fmtNum(q)} ${q === 1 ? (n === 'loaves' ? 'loaf' : n.replace(/s$/, '')) : n}`; };
 const D0 = () => S.day0;                                         // midnight that opens today's service day
 const atMin = (day, min) => S.day0 + day * DAY + min * MIN;
 const minOf = ms => Math.round((ms - S.day0) / MIN) % (24 * 60);
@@ -1612,15 +1766,20 @@ const allergenList = id => Object.keys(allergensOf(id)).sort();
 
 /* the cheapest usable unit of a material, and what each supplier's product really costs once trimmed */
 const effCost = p => p.price / p.yld;
-const bestProduct = m => productsOf(m).slice().sort((a, b) => effCost(a) - effCost(b))[0];
-/* cost of one unit of a recipe's output (a kg, a loaf, a portion), from the cheapest usable supply */
-function costOf(id) {
-  return memo('cost:' + id, () => {
+const cheapest = m => productsOf(m).slice().sort((a, b) => effCost(a) - effCost(b))[0];
+/* where the site keeps a standard (organic oats, say), the standard is the product; elsewhere the cheapest usable */
+const STD = SITE.standards || {};
+const pinned = m => !!(STD[m] && PRODUCT[STD[m]]);
+const bestProduct = m => pinned(m) ? PRODUCT[STD[m]] : cheapest(m);
+/* cost of one unit of a recipe's output (a kg, a loaf, a portion), from the house's supply, or from the cheapest */
+function costOf(id, pick = bestProduct, k = 'cost:') {
+  return memo(k + id, () => {
     const r = R(id);
-    const batch = sum(r.lines || [], l => l.q * (l.m ? effCost(bestProduct(l.m)) : costOf(l.r)));
+    const batch = sum(r.lines || [], l => l.q * (l.m ? effCost(pick(l.m)) : costOf(l.r, pick, k)));
     return batch / r.out;
   });
 }
+const costCheapest = id => costOf(id, cheapest, 'cheap:');
 /* from raw to ready: the longest path through the components, in minutes */
 function leadOf(id) {
   return memo('lead:' + id, () => { const r = R(id); return (r.dur || 0) + Math.max(0, ...(r.lines || []).filter(l => l.r).map(l => leadOf(l.r))); });
@@ -1861,6 +2020,7 @@ function requirements() {
     const out = [];
     Object.entries(calls).forEach(([m, cs]) => {
       const M = MATERIALS[m];
+      if (M.recovered) return;                                        // the building supplies it, not an order
       cs.sort((a, b) => a.due - b.due);
       const todayCalls = cs.filter(c => c.due < midnight), later = cs.filter(c => c.due >= midnight);
       const today = sum(todayCalls, c => c.q), tomorrow = sum(later, c => c.q), gross = today + tomorrow;
@@ -1891,7 +2051,7 @@ function nextDelivery(sup, needBy) {
   return null;
 }
 function chooseProduct(m, needBy) {
-  const opts = productsOf(m).map(p => ({ p, eff: effCost(p), del: nextDelivery(p.sup, needBy) })).filter(x => x.del);
+  const opts = (pinned(m) ? [PRODUCT[STD[m]]] : productsOf(m)).map(p => ({ p, eff: effCost(p), del: nextDelivery(p.sup, needBy) })).filter(x => x.del);
   const inTime = opts.filter(x => x.del.inTime).sort((a, b) => a.eff - b.eff);
   return { pick: inTime[0] || opts.sort((a, b) => a.del.at - b.del.at)[0], opts };
 }
@@ -2025,6 +2185,7 @@ function register() {
     /* the vertical flow and tomorrow's pars, where the site has them */
     if (FLOW) flowRegister(add, t);
     parRegister(add, t);
+    claimRegister(add, t);
     /* the record: a recipe version waiting for approval */
     Object.entries(VERSIONS).forEach(([id, vs]) => vs.filter(v => S.recipeState[id + ':' + v[0]] === 'draft' || (!S.recipeState[id + ':' + v[0]] && v[2] === 'draft')).forEach(v => add({
       id: 'ver:' + id + ':' + v[0], cls: 'record', by: Infinity, who: ['director', 'exec'],
@@ -2059,7 +2220,7 @@ const actorOf = id => STAFF[id] ? STAFF[id].pid : null;
 function makeLot(o) {
   const life = o.r ? R(o.r).life : [o.qual || 72, o.safe || 120];
   const l = { id: nextId('lot', 'L-'), m: o.m || null, r: o.r || null, prod: o.prod || null, q: o.q, place: o.place, at: o.at,
-    qualBy: o.qualBy || o.at + life[0] * 3600000, safeBy: o.safeBy || o.at + life[1] * 3600000, temp: o.temp || null, state: o.state || 'available', src: o.src || null };
+    qualBy: o.qualBy || o.at + life[0] * 3600000, safeBy: o.safeBy || o.at + life[1] * 3600000, temp: o.temp || null, state: o.state || 'available', src: o.src || null, ...(o.from ? { from: o.from } : {}) };
   S.lots.push(l);
   return l;
 }
@@ -2081,7 +2242,7 @@ const woById = id => S.wos.find(w => w.id === id);
 function batchStart(w, b, by, at) {
   const r = R(w.rid), f = b.q / r.out, used = [], short = [];
   (r.lines || []).forEach(l => { const c = consume(lineId(l), l.q * f, at); used.push(...c.took); if (c.short > 1e-6) short.push([lineId(l), r2(c.short)]); });
-  b.state = 'started'; b.startedAt = at; b.by = by;
+  b.state = 'started'; b.startedAt = at; b.by = by; b.used = used;   // the lots that went in: what a label may claim is read from them
   if (w.state !== 'started') w.state = 'started';
   put('batch.started', { at, actor: actorOf(by), place: KITCHENS[r.kitchen].place, thing: w.id, payload: { batch: b.n, recipe: w.rid, version: r.v, planned: r2(b.q), unit: r.u } });
   if (used.length) put('lot.transformed', { at, actor: actorOf(by), place: KITCHENS[r.kitchen].place, thing: w.id, payload: { batch: b.n, consumed: used } });
@@ -2090,7 +2251,7 @@ function batchStart(w, b, by, at) {
 function batchDone(w, b, by, at, yieldQ) {
   const r = R(w.rid);
   b.state = 'done'; b.doneAt = at; b.yieldQ = yieldQ;
-  const lot = r.kind === 'prep' ? makeLot({ r: w.rid, q: yieldQ, place: KITCHENS[r.kitchen].place, at, src: w.id }) : null;
+  const lot = r.kind === 'prep' ? makeLot({ r: w.rid, q: yieldQ, place: KITCHENS[r.kitchen].place, at, src: w.id, from: b.used }) : null;
   if (lot) b.lot = lot.id;
   if (w.batches.every(x => x.state === 'done' || x.state === 'failed')) w.state = 'done';
   put('batch.completed', { at, actor: actorOf(by), place: KITCHENS[r.kitchen].place, thing: w.id, payload: { batch: b.n, planned: r2(b.q), measured: r2(yieldQ), unit: r.u, ...(lot ? { lot: lot.id } : {}) } });
@@ -2139,7 +2300,7 @@ const LOAD = 4, STOP = 3, MAX_CARTS = 4;                              // minutes
 const ride = (a, b) => Math.round(2 + Math.abs(a - b) * 0.25);       // minutes between two floors
 const floorWord = f => f < 0 ? 'the lower level' : f === 0 ? 'the lobby' : `floor ${f}`;
 const phaseAt = m => FLOW ? FLOW.phases.find(p => m >= p.from && m < p.to) || null : null;
-const dockKitchen = () => Object.keys(KITCHENS).sort((a, b) => KITCHENS[a].floor - KITCHENS[b].floor)[0];
+const dockKitchen = () => Object.keys(KITCHENS).filter(k => !KITCHENS[k].nonfood).sort((a, b) => KITCHENS[a].floor - KITCHENS[b].floor)[0];
 
 /* the orders of a day, grouped into what one trip carries: one outlet, one service time, one kitchen it leaves from */
 function liftGroups(day) {
@@ -2384,6 +2545,132 @@ function parRegister(add, t) {
     title: `Send ${plural(ch.length, 'changed par')} to tomorrow’s plan`,
     why: `${ch.slice(0, 3).map(p => `${lc(R(p.item).n)} at ${OUTLETS[p.outlet].n}, ${p.planned} to ${p.par}`).join('; ')}${ch.length > 3 ? ` and ${plural(ch.length - 3, 'more')}` : ''}. The board and the orders still carry the old numbers.`,
     tag: 'FORECAST', act: ['parsGo', 'See the pars', ''] });
+}
+
+/* ==========================================================================
+   OUI CHEF: what a label may say, read off the graph. The ingredients in order of weight, the allergens, how to
+   keep it and its two dates come from the recipe and the lot. A claim (made in house, made with organic
+   ingredients, upcycled) is printed only when the graph holds it, down to the lots that went in: a claim is a
+   promise to a guest, and the kitchen checks it, not the label maker. And the building's own supply: what is
+   recovered before it is thrown away.
+   ========================================================================== */
+const KG_EACH = { salmon: 0.16, eggs: 0.05, muffin: 0.07, flatbread: 0.08, sourdough: 0.8 };
+const kgOf = (m, q) => q * (MATERIALS[m].u === 'ea' ? KG_EACH[m] || 0.1 : 1);          // a litre is counted as a kilo
+const LABEL_N = { chix: 'chicken thigh', bacon: 'Canadian bacon', berries: 'blueberries, raspberries', sourdough: 'sourdough bread', muffin: 'English muffins',
+  herbs: 'parsley, dill', grounds: 'coffee grounds (recovered)', vite: 'vitamin E' };
+const labelName = m => LABEL_N[m] || lc(MATERIALS[m].n.split(',')[0]);
+const andList = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+
+/* every material in one unit of a recipe (a kilo, a piece, a portion), in kilos, all the way down */
+function flat(id) {
+  return memo('flat:' + id, () => {
+    const r = R(id), out = {};
+    (r.lines || []).forEach(l => {
+      if (l.m) out[l.m] = (out[l.m] || 0) + kgOf(l.m, l.q) / r.out;
+      else Object.entries(flat(l.r)).forEach(([m, kg]) => out[m] = (out[m] || 0) + kg * l.q / r.out);
+    });
+    return out;
+  });
+}
+const unitKg = id => ['kg', 'L'].includes(R(id).u) ? 1 : sum(Object.values(flat(id)), x => x);
+/* the ingredient line: heaviest first, a component followed by its own ingredients in brackets */
+function ingredients(id, depth = 0) {
+  const rows = (R(id).lines || []).map(l => ({ l, kg: l.m ? kgOf(l.m, l.q) : l.q * unitKg(l.r) })).sort((a, b) => b.kg - a.kg);
+  if (rows.length === 1 && rows[0].l.r) return ingredients(rows[0].l.r, depth);
+  return rows.map(({ l }) => l.m ? labelName(l.m) : `${lc(R(l.r).n)}${depth < 2 ? ` (${ingredients(l.r, depth + 1)})` : ''}`).join(', ');
+}
+/* how to keep it: the recipe says, or the graph does */
+function storeOf(id) {
+  const r = R(id);
+  if (r.store) return r.store;
+  if ((r.lines || []).length === 1 && r.lines[0].r) return storeOf(r.lines[0].r);
+  if (r.hot) return 'Hot held at 60 to 63 °C. Four hours at most.';
+  return r.cool || Object.keys(flat(id)).some(m => MATERIALS[m].store === 'cold') ? 'Keep at 5 °C or colder.' : 'Cool and dry, airtight.';
+}
+
+/* ---------- claims ---------- */
+const CLAIMS = {
+  house: { n: 'Made in house', rule: 'Nothing in it was bought ready-made.' },
+  organic: { n: 'Made with organic ingredients', rule: 'At least 70 of every 100 parts by weight are organic, salt and water aside.' },
+  upcycled: { n: 'Upcycled', rule: 'Made with something the building would otherwise have thrown away.' },
+};
+const ORGANIC_MIN = 70, NOT_COUNTED = ['salt', 'soda'];
+const declared = id => (SITE.claims && SITE.claims[id]) || [];
+const orgOf = m => bestProduct(m) && bestProduct(m).organic ? 1 : 0;
+/* does a recipe hold a claim? From the house's products, or from what actually went in (of each material, the
+   share that was organic) */
+function claimCheck(id, c, frac = {}) {
+  const f = flat(id), ms = Object.keys(f);
+  if (c === 'house') {
+    const b = ms.filter(m => MATERIALS[m].cat === 'Bakery');
+    return { ok: !b.length, why: b.length ? `${andList(b.map(m => MATERIALS[m].n))} ${b.length === 1 ? 'is' : 'are'} bought ready-made` : 'Everything in it is made here, from raw' };
+  }
+  if (c === 'organic') {
+    const cs = ms.filter(m => !NOT_COUNTED.includes(m)), tot = sum(cs, m => f[m]), o = m => m in frac ? frac[m] : orgOf(m);
+    const share = tot ? Math.floor(sum(cs, m => f[m] * o(m)) / tot * 100 + 1e-9) : 0, not = cs.filter(m => o(m) < 1).sort((a, b) => f[b] - f[a]);
+    return { ok: share >= ORGANIC_MIN, share, not, why: `${share} of every 100 parts by weight are organic${not.length ? `. Not organic: ${andList(not.slice(0, 3).map(labelName))}${not.length > 3 ? ', and more' : ''}` : ''}` };
+  }
+  const rc = ms.filter(m => MATERIALS[m].recovered);
+  return { ok: rc.length > 0, why: rc.length ? `${andList(rc.map(m => MATERIALS[m].n))}, recovered in the building` : 'Nothing in it was recovered' };
+}
+/* what went into a made lot or a finished batch, down through the lots it was made from: of each material, the
+   share that was organic */
+function usedFrac(used) {
+  const acc = {};
+  const walk = (pairs, d) => (pairs || []).forEach(([id, q]) => {
+    const l = lotOf(id);
+    if (!l || d > 5) return;
+    if (!l.m) return walk(l.from, d + 1);
+    const a = acc[l.m] = acc[l.m] || [0, 0], p = l.prod ? PRODUCT[l.prod] : bestProduct(l.m);
+    a[1] += q; if (p && p.organic) a[0] += q;
+  });
+  walk(used, 0);
+  return Object.fromEntries(Object.entries(acc).map(([m, [o, t]]) => [m, t ? o / t : 0]));
+}
+/* the extra a portion costs for keeping to the standard, against the cheapest usable products */
+const stdCost = id => costOf(id) - costCheapest(id);
+
+/* everything a label carries: for a recipe, a made lot, or a finished batch of a served item */
+function labelOf(id, o = {}) {
+  const r = R(id), lot = o.lot ? lotOf(o.lot) : null, w = o.wo ? woById(o.wo) : null, b = w ? w.batches.find(x => x.n === +o.b) : null;
+  const made = lot ? lot.at : b && b.doneAt ? b.doneAt : null, used = lot ? lot.from : b ? b.used : null, traced = !!(used && used.length);
+  const claims = declared(id).map(c => ({ c, ...claimCheck(id, c, traced ? usedFrac(used) : {}) }));
+  return { r, lot, w, b, made, traced, claims, ingredients: ingredients(id), store: storeOf(id), contains: r.nonfood ? [] : allergenList(id),
+    qualBy: lot ? lot.qualBy : made ? made + r.life[0] * 3600000 : null, safeBy: lot ? lot.safeBy : made ? made + r.life[1] * 3600000 : null,
+    net: lot ? qtyOf(id, lot.q) : r.kind === 'item' ? `${Math.round(unitKg(id) * 1000)} g` : qtyOf(id, r.out),
+    code: lot ? lot.id : w ? `${w.id}-${b.n}` : null };
+}
+
+/* ---------- the building's own supply ---------- */
+const RECOVERY = SITE.recovery || null;
+const recoveryRoom = () => Object.values(KITCHENS).find(k => k.nonfood) || null;
+const recoveredIn = (days = 7) => (S.recovered || []).filter(x => now() - x.at < days * DAY && x.at <= now());
+function recoverGrounds(kg, by, at) {
+  const room = recoveryRoom();
+  const l = makeLot({ m: 'grounds', prod: 'grounds-r', q: kg, at, place: room.place, qual: 24, safe: 72, src: 'Recovered' });
+  (S.recovered = S.recovered || []).push({ id: l.id, at, kg, by, from: RECOVERY.from });
+  put('lot.recovered', { at, actor: actorOf(by), place: room.place, thing: l.id, payload: { material: 'grounds', kg, from: OUTLETS[RECOVERY.from].place } });
+  return l;
+}
+
+/* ---------- the register: a claim the graph does not hold, and a lot that would break one ---------- */
+function claimRegister(add, t) {
+  Object.entries(SITE.claims || {}).forEach(([id, cs]) => R(id) && cs.forEach(c => {
+    const x = claimCheck(id, c);
+    if (!x.ok) add({ id: 'claim:' + id + ':' + c, cls: 'record', by: Infinity, who: ['director', 'exec'],
+      title: `${R(id).n} is labeled “${CLAIMS[c].n}”, and the graph says no`,
+      why: `${x.why}. Its label prints without the claim until the recipe or the claim changes.`, tag: 'CALCULATED', act: ['recipeOpen', 'Open the recipe', id] });
+  }));
+  S.lots.filter(l => l.m && pinned(l.m) && l.prod && l.prod !== STD[l.m] && l.state === 'available' && l.q > 1e-6 && l.safeBy > t).forEach(l => {
+    const as = { [l.m]: PRODUCT[l.prod].organic ? 1 : 0 };
+    const hit = Object.entries(SITE.claims || {}).flatMap(([id, cs]) => R(id) && flat(id)[l.m] ? cs.filter(c => claimCheck(id, c).ok && !claimCheck(id, c, as).ok).map(c => [id, c]) : [])[0];
+    if (!hit) return;
+    const [id, c] = hit, x = claimCheck(id, c, as);
+    add({ id: 'std:' + l.id, cls: 'promise', by: l.safeBy, who: ['sous', 'exec', 'purchasing'],
+      title: `${MATERIALS[l.m].n} on hand is not the house standard`,
+      why: `${fmtQty(l.q, MATERIALS[l.m].u, l.m)} of ${PRODUCT[l.prod].n}${l.src ? ` (${l.src})` : ''}, where the standard is ${PRODUCT[STD[l.m]].n}. ${R(id).n}: made from it, ${x.share != null ? `${x.share} of every 100 parts would be organic, under the ${ORGANIC_MIN} the claim needs` : `it would lose “${CLAIMS[c].n}”`}, so its label prints without the claim. Use it where no claim rides on it, or hold it.`,
+      tag: 'OBSERVED', act: ['lotOpen', 'Open the lot', l.id] });
+  });
 }
 
 /* ==========================================================================
@@ -2780,7 +3067,7 @@ function irdView() {
 TABS.make = () => {
   const t = now(), v = ui.makeView, open = S.wos.filter(w => woState(w) !== 'done' && dayOf(nextBatch(w).start) <= 0).length;
   return page(`<div class="scroll" data-scroll="main">
-    ${head(FLOW ? `${VENUE.name} · ${plural(Object.keys(KITCHENS).length, 'kitchen')} · ${plural(Object.keys(OUTLETS).length, 'outlet')}` : Object.values(KITCHENS).map(K => K.n).join(' · '), 'Make', { sub: `<span class="asof">${plural(open, 'work order')} open today</span>` })}
+    ${head(FLOW ? `${VENUE.name} · ${plural(Object.values(KITCHENS).filter(K => !K.nonfood).length, 'kitchen')} · ${plural(Object.keys(OUTLETS).length, 'outlet')}` : Object.values(KITCHENS).map(K => K.n).join(' · '), 'Make', { sub: `<span class="asof">${plural(open, 'work order')} open today</span>` })}
     ${tabsRow('makeView', v, SITE.makeTabs)}
     ${v === 'cap' ? capView() : v === 'net' ? networkView() : v === 'ird' && S.ird ? irdView() : v === 'flow' && FLOW ? flowView() : v === 'pars' ? parsView() : board()}
   </div>`);
@@ -2808,7 +3095,7 @@ SHEETS.wo = () => {
       ${sc.lines.map(x => { const id = lineId(x.l), have = onHand(id), q = x.l.q * nb.q / r.out, short = have + 1e-6 < q;
         return `<div class="ln"><span class="lq">${fmtQty(q, lineUnit(x.l), id)}</span><span class="lnn">${esc(lineName(x.l))}${x.chef ? '<small>Set by the chef per batch</small>' : ''}</span>${short ? pill('Short ' + fmtQty(q - have, lineUnit(x.l), id), 'coral') : pill('In stock', 'sage')}</div>`; }).join('')}` : ''}
     ${r.steps ? `<div class="sec-l" style="margin-top:21px"><span class="eyebrow">Method</span><span class="small">${esc(r.commit)} commits the inputs</span></div><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
-  </div><div class="sh-f"><button class="btn grow" data-a="recipeOpen" data-id="${w.rid}">Open the recipe</button>${can('release') && st === 'planned' && !w.released ? `<button class="btn" data-a="woRelease" data-id="${w.id}">Release</button>` : ''}</div>`;
+  </div><div class="sh-f"><button class="btn grow" data-a="recipeOpen" data-id="${w.rid}">Open the recipe</button>${r.kind === 'item' && !r.mto && w.batches.some(b => b.state === 'done') ? (b => `<button class="btn" data-a="labelOpen" data-id="${w.rid}" data-wo="${w.id}" data-b="${b.n}">Label</button>`)(w.batches.filter(b => b.state === 'done').pop()) : ''}${can('release') && st === 'planned' && !w.released ? `<button class="btn" data-a="woRelease" data-id="${w.id}">Release</button>` : ''}</div>`;
 };
 
 /* finishing a batch: what came out, weighed */
@@ -2888,7 +3175,7 @@ SHEETS.tr = () => {
 const KIND = { item: 'Served', prep: 'Component' };
 const perUnit = id => R(id).u === 'portion' ? 'a portion' : R(id).u === 'ea' ? 'each' : 'a ' + R(id).u;
 const unitCost = id => `${money(costOf(id))} ${perUnit(id)}`;
-const matCost = m => { const p = bestProduct(m); return `${money(effCost(p))} a usable ${MATERIALS[m].u === 'ea' ? (COUNT_NOUN[m] || 'piece').replace(/s$/, '') : MATERIALS[m].u}`; };
+const matCost = m => { if (MATERIALS[m].recovered) return 'Recovered in the building, at no cost'; const p = bestProduct(m); return `${money(effCost(p))} a usable ${MATERIALS[m].u === 'ea' ? (COUNT_NOUN[m] || 'piece').replace(/s$/, '') : MATERIALS[m].u}`; };
 const draftOf = id => (VERSIONS[id] || []).find(v => (S.recipeState[id + ':' + v[0]] || v[2]) === 'draft');
 
 function recipeRow(r) {
@@ -2934,15 +3221,18 @@ SCREENS.recipe = () => {
   const per = r.kind === 'item' ? 1 : r.out, d = draftOf(id);
   let body = '';
   if (v === 'map') body = `${r.master ? `<div class="callout quiet" style="margin-top:21px"><b>A variant of ${esc(R(r.master).n)}.</b> ${esc(r.changes)}. Everything else follows the master, so a change there reaches this.</div>` : ''}
-    <div class="sec-l" style="margin-top:21px"><span class="eyebrow">${r.kind === 'item' ? 'One portion' : 'One batch, ' + qtyOf(id, r.out)}</span><span class="small">tap a line to follow it</span></div>
+    <div class="sec-l" style="margin-top:21px"><span class="eyebrow">${r.kind === 'item' ? (r.u === 'ea' ? 'One ' + unitWord(id) : 'One portion') : 'One batch, ' + qtyOf(id, r.out)}</span><span class="small">tap a line to follow it</span></div>
     <div class="tree">${mapTree(id, 1, 0)}</div>
     ${r.adds ? `<div class="sec-l" style="margin-top:34px"><span class="eyebrow">Add-ons a guest can choose</span><span class="small">of every 100 sold, the last ${WEEKS} weeks</span></div>
       ${addAllergens(r).map(({ a, al: xs }) => `<div class="row"><button class="row-main" data-a="recipeOpen" data-id="${a.r}"><span class="t">${a.rate}<small>OF 100</small></span><span class="b"><span class="name">${esc(a.n)} <span class="qty">${fmtQty(a.q, R(a.r).u, a.r)}</span></span>
         <span class="meta">${esc(R(a.r).n)} · ${money(a.q * costOf(a.r))} a portion · planned into production at this rate</span><span class="flags">${tag('OBSERVED')}${xs.map(x => pill(x, 'coral')).join('')}</span></span>${I.chev}</button></div>`).join('')}` : ''}
     <div class="sec-l" style="margin-top:34px"><span class="eyebrow">Allergens, and where they come from</span></div>
-    ${Object.keys(als).length ? Object.entries(als).sort().map(([a, paths]) => `<div class="rule"><b>${a}</b>${paths.map(p => p.map(esc).join(' › ')).join('<br>')}</div>`).join('') : `<div class="rule"><b>None of the fourteen</b>No line in the graph carries one. Cross-contact is managed on the line, not here.</div>`}
+    ${r.nonfood ? `<div class="rule"><b>Not food</b>Made in a room that makes no food, from nothing that may go into food. Its label says so: for external use only.</div>` : Object.keys(als).length ? Object.entries(als).sort().map(([a, paths]) => `<div class="rule"><b>${a}</b>${paths.map(p => p.map(esc).join(' › ')).join('<br>')}</div>`).join('') : `<div class="rule"><b>None of the fourteen</b>No line in the graph carries one. Cross-contact is managed on the line, not here.</div>`}
     ${r.adds && addAllergens(r).some(x => x.al.length) ? `<div class="rule"><b>Only with an add-on</b>${addAllergens(r).filter(x => x.al.length).map(x => `${esc(x.a.n)}: ${x.al.join(', ')}`).join('<br>')}<br>Not the dish’s own. Asked for at the counter, and printed on the label when chosen.</div>` : ''}
-    ${r.steps ? `<div class="sec-l" style="margin-top:34px"><span class="eyebrow">Method</span><span class="small">${esc(r.commit)} commits the inputs</span></div><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}`;
+    ${claimsSection(id)}
+    ${!r.mto ? `<div class="links" style="margin-top:13px"><button class="link" data-a="labelOpen" data-id="${id}">See its label</button></div>` : ''}
+    ${r.steps ? `<div class="sec-l" style="margin-top:34px"><span class="eyebrow">${r.std ? 'The build' : 'Method'}</span><span class="small">${r.std ? `${r.steps.length} steps, in the glass` : `${esc(r.commit)} commits the inputs`}</span></div><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
+    ${stdSection(r)}`;
   else if (v === 'scale') {
     const q = ui.scaleQ ?? (r.kind === 'item' ? 120 : r.out * 2), sc = scale(id, q), step = r.kind === 'item' ? 10 : r.u === 'kg' ? r.out / 2 : r.round || 1;
     const ex = plan([{ day: 0, item: id, q, at: 23 * 60 }], { net: false });
@@ -2967,7 +3257,7 @@ SCREENS.recipe = () => {
     ${d && !can('recipe') ? `<p class="small" style="margin-top:13px">The culinary director or the executive chef approves a version.</p>` : ''}
     ${d ? `<p class="small" style="margin-top:8px">Approving it changes ${plural(servedFrom(id).length, 'served item')} and the cost of each.</p>` : ''}`;
   return page(`<div class="scroll" data-scroll="main">
-    ${head(`${KIND[r.kind]} · version ${r.v} · ${KITCHENS[r.kitchen].n}`, esc(r.n), { asof: false })}
+    ${head(`${r.nonfood ? 'Retail, not food' : KIND[r.kind]} · version ${r.v} · ${KITCHENS[r.kitchen].n}`, esc(r.n), { asof: false })}
     <div class="figs"><div><b>${money(costOf(id))}</b><span class="l">Cost ${perUnit(id)}</span>${tag('CALCULATED')}</div>
       <div><b>${fmtDur(leadOf(id))}</b><span class="l">Raw to ready</span>${tag('VALIDATED')}</div>
       <div><b>${Object.keys(als).length}</b><span class="l">${Object.keys(als).length === 1 ? 'Allergen' : 'Allergens'}</span>${tag('CALCULATED')}</div></div>
@@ -2983,10 +3273,10 @@ SHEETS.mat = () => {
     <div class="kv">${kvf('Allergens', M.al.length ? M.al.map(a => pill(a, 'coral')).join('') : '<span>None of the fourteen</span>')}
       ${kvf('Stored', `<span>${M.store === 'cold' ? 'Cold' : 'Dry'}${M.limit != null ? ` · received at ${M.limit} °C or colder` : ''}</span>`)}
       ${kvf('Safety stock', `<span>${fmtQty(M.safety, M.u, M.id)} usable</span>`)}</div>
-    <div class="sec-l" style="margin-top:21px"><span class="eyebrow">Who sells it</span><span class="small">usable cost decides</span></div>
+    <div class="sec-l" style="margin-top:21px"><span class="eyebrow">Who sells it</span><span class="small">${pinned(M.id) ? 'the house standard decides' : M.recovered ? 'the building supplies it' : 'usable cost decides'}</span></div>
     ${productsOf(M.id).map(p => `<div class="row"><div class="row-main"><span class="b"><span class="name">${esc(p.n)}</span>
       <span class="meta">${esc(SUPPLIERS[p.sup].n)} · ${money(p.price)} ${M.u === 'ea' ? 'each' : 'a ' + M.u} as bought · ${p.yld * 100 === 100 ? 'all of it usable' : `${Math.round(p.yld * 100)} of every 100 usable`}</span>
-      <span class="flags">${pill(`${money(effCost(p))} usable`, p === best ? 'sage' : '')}${p === best && productsOf(M.id).length > 1 ? pill('Lowest usable cost', 'sage') : ''}</span></span></div></div>`).join('')}
+      <span class="flags">${pill(`${money(effCost(p))} usable`, p === best ? 'sage' : '')}${p === best && pinned(M.id) ? pill('The house standard', 'sage') : p === best && productsOf(M.id).length > 1 ? pill('Lowest usable cost', 'sage') : ''}${p.organic ? pill('Organic', 'sage') : ''}</span></span></div></div>`).join('')}
     <div class="sec-l" style="margin-top:21px"><span class="eyebrow">On hand</span><span class="small">first expiring first</span></div>
     ${lots.map(l => { const w = lotWindow(l); return `<button class="strip" data-a="lotOpen" data-id="${l.id}"><b>${fmtQty(l.q, M.u, M.id)}</b><span class="x"><span class="mono">${l.id}</span>${pill(w[0], w[1])}${M.limit != null && !l.temp ? pill('No receiving temperature', 'coral') : ''}</span>${I.chev}</button>`; }).join('') || `<p class="small">None on hand.</p>`}
     <div class="sec-l" style="margin-top:21px"><span class="eyebrow">Used in</span></div>
@@ -3067,6 +3357,7 @@ function wasteView() {
   week.forEach(x => by[x.reason] = (by[x.reason] || 0) + x.value);
   const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
   return `<div class="figs" style="margin-top:21px"><div><b>${money0(sum(week, x => x.value))}</b><span class="l">This week</span>${tag('OBSERVED')}</div><div><b>${week.length}</b><span class="l">Times recorded</span>${tag('OBSERVED')}</div>${top ? `<div><b>${money0(top[1])}</b><span class="l">${esc(top[0])}</span>${tag('OBSERVED')}</div>` : '<div></div>'}</div>
+    ${keptOut()}
     ${can('batch') ? `<div class="links" style="margin-top:21px"><button class="link" data-a="wasteOpen">Record waste</button></div>` : ''}
     <div class="gh"><span class="eyebrow">Recorded</span><b>last seven days</b></div>
     ${week.map(x => `<div class="row"><div class="row-main">${tcol(x.at)}<span class="b"><span class="name">${esc((R(x.id) || MATERIALS[x.id]).n)} <span class="qty">${fmtQty(x.q, x.u, x.id)}</span></span><span class="meta">${esc(x.reason)} · ${esc(STAFF[x.by] ? STAFF[x.by].name : 'the team')} · ${SHORT_DAY(x.at)}</span></span><span class="e"><b>${money(x.value)}</b></span></div></div>`).join('') || `<div class="empty"><b>Nothing thrown away</b>This week, so far.</div>`}`;
@@ -3149,7 +3440,8 @@ SHEETS.lot = () => {
       ${kvf('State', l.state === 'held' ? pill('On hold', 'coral') : pill(w[0], w[1]))}
     </div>
     ${l.r && R(l.r).hot ? `<p class="small" style="margin-top:13px">Hot held at 60 to 63 °C. Four hours at most, then discarded.</p>` : ''}
-  </div><div class="sh-f">
+    ${l.m && pinned(l.m) && l.prod && l.prod !== STD[l.m] ? `<div class="callout amber" style="margin-top:13px"><b>Not the house standard.</b> The standard is ${esc(PRODUCT[STD[l.m]].n)}. ${esc(Object.entries(SITE.claims || {}).filter(([id, cs]) => R(id) && flat(id)[l.m] && cs.some(c => claimCheck(id, c).ok && !claimCheck(id, c, { [l.m]: PRODUCT[l.prod].organic ? 1 : 0 }).ok)).map(([id]) => R(id).n).join(', ') || 'No claim rides on it')}${Object.keys(SITE.claims || {}).some(id => R(id) && flat(id)[l.m]) ? ': made from this lot, the label prints without its claim.' : '.'}</div>` : ''}
+  </div><div class="sh-f">${l.r ? `<button class="btn" data-a="labelOpen" data-id="${l.r}" data-lot="${l.id}">Label</button>` : ''}
     ${M && M.limit != null && !l.temp && recvd && can('receive') ? `<button class="btn grow" data-a="tempOpen" data-id="lot:${l.id}">Log temperature</button>` : ''}
     ${can('hold') && l.state === 'available' ? `<button class="btn" data-a="lotHold" data-id="${l.id}">Hold</button>` : can('hold') && l.state === 'held' ? `<button class="btn" data-a="lotRelease" data-id="${l.id}">Release</button>` : ''}
     ${can('batch') ? `<button class="btn ${l.safeBy <= now() + 90 * MIN ? 'primary' : ''} grow" data-a="wasteOpen" data-id="${l.id}">${l.safeBy <= now() ? 'Discard' : 'Record waste'}</button>` : ''}
@@ -3281,13 +3573,19 @@ const ASK = {
   pars: { q: 'What should the counters start with tomorrow?', a: () => { const ps = pars(), ch = parsChanged();
     return [[`${sum(ps, p => p.par)} portions across ${plural(new Set(ps.map(p => p.outlet)).size, 'counter')}`, `${PAR.driver.n}: ${PAR.driver.now.toLocaleString('en-US')} against a usual ${PAR.driver.avg.toLocaleString('en-US')}. House buffer ${bufAll()}.${ch.length ? ` ${plural(ch.length, 'par')} not yet sent to the plan.` : ''}`, 'FORECAST'],
       ...ps.filter(p => p.risk !== 'normal').sort((a, b) => (a.risk === 'stockout' ? 0 : 1) - (b.risk === 'stockout' ? 0 : 1)).slice(0, 3).map(p => [`${R(p.item).n} at ${OUTLETS[p.outlet].n}: ${p.par}`, `${PAR_RISK[p.risk][0]}. ${p.fc} forecast; the last ${WEEKS} averaged ${Math.round(p.m)}.`, 'FORECAST'])]; } },
-  cost: { q: 'What does a conference bowl cost to make?', a: () => [[money(costOf('bowlconf')), 'A portion, from the cheapest usable supply of each material.', 'CALCULATED'],
+  cost: { q: 'What does a conference bowl cost to make?', a: () => [[money(costOf('bowlconf')), Object.keys(STD).length ? 'A portion, from the house’s supply: its standard where it keeps one, the cheapest usable elsewhere.' : 'A portion, from the cheapest usable supply of each material.', 'CALCULATED'],
     ...R('bowlconf').lines.map(l => [lineName(l), money(l.q * (l.m ? effCost(bestProduct(l.m)) : costOf(l.r))), 'CALCULATED'])] },
 };
 /* a recipe that reaches a material, through its lines or an add-on */
 const uses = (id, m, depth = 0) => { const r = R(id); return !!r && depth < 6 && ((r.lines || []).some(l => l.m === m || (l.r && uses(l.r, m, depth + 1))) || (r.adds || []).some(a => uses(a.r, m, depth + 1))); };
 if (!SITE.ird) delete ASK.ird;
 if (!FLOW) delete ASK.lift;
+/* where a site declares claims: which hold, which do not, and what on hand would break one */
+if (SITE.claims) ASK.claims = { q: 'What may our labels claim?', a: () => {
+  const rows = Object.entries(SITE.claims).filter(([id]) => R(id)).flatMap(([id, cs]) => cs.map(c => { const x = claimCheck(id, c); return [`${R(id).n}: ${CLAIMS[c].n}`, `${x.ok ? 'Holds' : 'Not printed'}. ${x.why}.`, 'CALCULATED']; }));
+  const lots = register().filter(x => x.id.startsWith('std:')).map(x => [x.title, x.why, 'OBSERVED']);
+  return [...rows.filter(r => r[1].startsWith('Not')), ...lots, ...rows.filter(r => !r[1].startsWith('Not'))];
+} };
 
 /* the sample sites: each keeps its own record on this device */
 SHEETS.site = () => {
@@ -3335,7 +3633,8 @@ function flowView() {
     ${tomorrow.length ? `<p class="small" style="margin-top:8px">Tomorrow: ${plural(tomorrow.length, 'run')}, the first at ${fmtTime(tomorrow[0].depart)}.</p>` : ''}
     <div class="gh"><span class="eyebrow">${FLOW.lifts.B.n}</span><b>returns, down</b></div>
     ${returnsPlan().map(x => `<div class="row"><div class="row-main">${tcol(x.at)}<span class="b"><span class="name">${esc(x.what)}</span><span class="meta">${x.from == null ? 'Every floor' : cap(floorWord(x.from))} to the dock · lift B only</span></span></div></div>`).join('')}
-    <p class="small" style="margin-top:8px">Planned from when each service ends. The dock records what comes down.</p>
+    ${recoveryRow()}
+    <p class="small" style="margin-top:8px">Planned from when each service ends. The dock records what comes down${RECOVERY ? '; the recovery room weighs in the grounds' : ''}.</p>
     ${fold('phases', 'The day on lift A', `<b>${plural(FLOW.phases.length, 'phase')}</b>`, FLOW.phases.map(p => `<div class="row"><div class="row-main">${tcol(atMin(0, p.from))}<span class="b"><span class="name">${esc(p.n)}</span>
       <span class="meta">${esc(p.note)}</span><span class="meta">${p.carts ? `Up to ${plural(p.carts, 'cart')} a run up${p.gap ? `, ${p.gap} minutes apart` : ''}` : 'Nothing goes up'} · until ${fmtTime(atMin(0, p.to))}</span>
       ${cur === p ? `<span class="flags">${pill('Now', 'signal')}</span>` : ''}</span></div></div>`).join(''))}
@@ -3419,6 +3718,92 @@ SHEETS.par = () => {
     <div class="kv" style="margin-top:13px">${kvf('Tomorrow’s plan', p.planned == null ? '<span class="blank">Not in the plan</span>' : `<span>${p.planned}</span>${p.planned !== p.par ? pill('Not sent', 'amber') : pill('Matches', 'sage')}`)}</div>
   </div>${p.planned != null && p.planned !== p.par && can('pars') ? `<div class="sh-f"><button class="btn primary grow" data-a="parsSend">Send ${plural(parsChanged().length, 'par')} to tomorrow’s plan</button></div>` : '<div class="sh-pad"></div>'}`;
 };
+
+/* ==========================================================================
+   OUI CHEF, labels and the building's own supply. A label is read off the graph and the lot, and a claim is
+   printed only when the graph holds it. Below the label, what it was checked against. Grounds recovered at the
+   espresso bar are recorded where lift B brings them down.
+   ========================================================================== */
+const labelDate = x => `${fmtDay(x)}, ${fmtTime(x)}`;
+const lifeWord = h => h >= 48 && h % 24 === 0 ? plural(h / 24, 'day') : plural(h, 'hour');
+
+/* what a label may claim, on the recipe page: each declared claim, whether the graph holds it, and what the standard costs */
+function claimsSection(id) {
+  const cs = declared(id), extra = stdCost(id);
+  if (!cs.length) return '';
+  return `<div class="sec-l" style="margin-top:34px"><span class="eyebrow">What its label claims</span><span class="small">checked against the graph</span></div>
+    ${cs.map(c => { const x = claimCheck(id, c);
+      return `<div class="rule"><b>${CLAIMS[c].n} ${x.ok ? pill('Holds', 'sage') : pill('Not printed', 'coral')}</b>${CLAIMS[c].rule} ${esc(x.why)}.</div>`; }).join('')}
+    ${extra > 0.005 ? `<p class="small" style="margin-top:8px">The house standard costs ${money(extra)} more ${perUnit(id)} than the cheapest usable products. ${tag('CALCULATED')}</p>` : ''}`;
+}
+/* a drink's standard: what it holds to, what breaks it, what is said when it is set down */
+const stdSection = r => r.std ? `<div class="sec-l" style="margin-top:34px"><span class="eyebrow">The standard</span><span class="small">what it holds to, and what breaks it</span></div>
+  <div class="rule"><b>Holds to</b>${r.std.holds.map(esc).join('<br>')}</div>
+  <div class="rule"><b>Breaks it</b>${r.std.breaks.map(esc).join('<br>')}</div>
+  <div class="rule"><b>When it is set down</b>“${esc(r.std.say)}”</div>` : '';
+
+/* the label: for a recipe, a made lot, or a finished batch of a served item */
+SHEETS.label = () => {
+  const o = ui.sheet, x = labelOf(o.id, o), r = x.r, K = KITCHENS[r.kitchen], held = x.claims.filter(c => c.ok);
+  const d = (k, v, rel) => `<div><span>${k}</span><b>${v != null ? labelDate(v) : rel}</b></div>`;
+  return sheetHead(`Label: ${esc(r.n)}`, x.code ? (x.lot ? `Lot ${x.code}` : `Batch ${x.code}`) : 'As the recipe prints it, before a batch', x.traced ? 'Traced' : 'Standard') + `<div class="sh-b" data-scroll="slabel">
+    <div class="lbl" id="lbl" aria-label="The label as printed">
+      <div class="lbl-h"><b>${esc(r.n)}</b><span>Net ${esc(x.net)}</span></div>
+      ${held.length ? `<div class="lbl-cl">${held.map(c => `<span>${CLAIMS[c.c].n}</span>`).join('')}</div>` : ''}
+      <p><b>Ingredients:</b> ${esc(cap(x.ingredients))}.</p>
+      ${r.nonfood ? `<p class="lbl-w"><b>For external use only. Not food.</b> Patch test before first use.</p>` : `<p><b>Contains:</b> ${x.contains.length ? x.contains.join(', ') : 'none of the fourteen'}.</p>`}
+      <div class="lbl-d">${d('Made', x.made, 'At the batch')}${d('Best by', x.qualBy, `${lifeWord(r.life[0])} after`)}${d('Use by', x.safeBy, `${lifeWord(r.life[1])} after`)}</div>
+      <p class="lbl-s">${esc(x.store)}</p>
+      <div class="lbl-f"><span>${esc(K.n)} · ${esc(VENUE.name)}</span><span class="mono">${x.code || 'LOT AT THE BATCH'}</span></div>
+    </div>
+    <div class="sec-l" style="margin-top:21px"><span class="eyebrow">Read off</span><span class="small">${x.traced ? 'the lots that went in' : 'the recipe and the house’s products'}</span></div>
+    <div class="rule"><b>Ingredients</b>Every line of the recipe, down to what is bought, heaviest first. A component lists its own in brackets.</div>
+    ${r.nonfood ? `<div class="rule"><b>Not food</b>Made in the ${esc(K.n.toLowerCase())}, which makes no food. Nothing made here can go into food: the recipe book refuses it.</div>`
+      : `<div class="rule"><b>Contains</b>${x.contains.length ? `Carried up the graph: ${x.contains.map(a => `${a}, from ${esc(allergensOf(r.id)[a].map(p => p[p.length - 1]).join(', '))}`).join('; ')}.` : 'No line in the graph carries one of the fourteen.'}</div>`}
+    ${x.claims.map(c => `<div class="rule"><b>${CLAIMS[c.c].n} ${c.ok ? pill('Printed', 'sage') : pill('Not printed', 'coral')}</b>${CLAIMS[c.c].rule} ${esc(c.why)}.${!c.ok && x.traced ? ' Read from the lots this batch was made from.' : ''}</div>`).join('')}
+    ${!declared(r.id).length ? `<p class="small" style="margin-top:8px">The house declares no claim for it, so none is printed.</p>` : ''}
+  </div><div class="sh-f"><button class="btn primary grow" data-a="labelPrint">Print</button></div>`;
+};
+
+/* grounds come down on lift B: the recovery room weighs them in */
+SHEETS.recover = () => {
+  const kg = ui.sheet.kg, room = recoveryRoom(), jars = Math.floor(kg * PRODUCT['grounds-r'].yld / RECOVERY.perJar + 1e-9);
+  return sheetHead('Grounds recovered', `${esc(OUTLETS[RECOVERY.from].n)} to the ${esc(room.n.toLowerCase())}`, 'Lift B') + `<div class="sh-b">
+    <div class="setrow"><div><b>Weighed</b><span>Wet, as collected</span></div>${stepper('recoverStep', 'kg', fmtQ(kg, 'kg'), { step: 0.1 })}</div>
+    <p class="small" style="margin-top:13px">Dried, ${Math.round(PRODUCT['grounds-r'].yld * 10)} of every 10 kg remain: enough for ${plural(jars, 'jar')} of scrub. Dry it within 24 hours, or it molds. It never goes back into food.</p>
+  </div><div class="sh-f">${can('batch') ? `<button class="btn primary grow" data-a="recoverGo">Record ${fmtQ(kg, 'kg')}</button>` : `<p class="small grow">The line records what comes down.</p>`}</div>`;
+};
+/* lift B's row for it, in the flow */
+function recoveryRow() {
+  if (!RECOVERY || !recoveryRoom()) return '';
+  const today = recoveredIn(1).filter(x => dayOf(x.at) === 0), last = today[today.length - 1];
+  return `<div class="row"><button class="row-main" data-a="recoverOpen">${tcol(last ? last.at : atMin(0, 7 * 60 + 45))}<span class="b"><span class="name">${esc(RECOVERY.what)}</span>
+    <span class="meta">${cap(floorWord(OUTLETS[RECOVERY.from].floor))} to the ${esc(recoveryRoom().n.toLowerCase())} · lift B only · ${today.length ? `${fmtQ(sum(today, x => x.kg), 'kg')} recorded today` : 'nothing recorded today'}</span>
+    <span class="flags">${pill('Recovered', 'sage')}${tag('OBSERVED')}</span></span>${I.chev}</button></div>`;
+}
+/* the waste view's figure: what the building kept out of the bin */
+function keptOut() {
+  const wk = recoveredIn(7);
+  if (!RECOVERY || !wk.length) return '';
+  const kg = sum(wk, x => x.kg), jars = Math.floor(kg * PRODUCT['grounds-r'].yld / RECOVERY.perJar + 1e-9);
+  return `<div class="callout quiet" style="margin-top:13px"><b>Kept out of waste: ${fmtQ(kg, 'kg')} of coffee grounds in seven days.</b> Recovered at the espresso bar for the lobby’s scrub: ${plural(jars, 'jar')}’ worth, at ${Math.round(RECOVERY.perJar * 1000)} g a jar once dried. ${tag('OBSERVED')}</div>`;
+}
+
+Object.assign(A, {
+  labelOpen(d) { if (!R(d.id)) return; openSheet('label', { id: d.id, lot: d.lot || null, wo: d.wo || null, b: d.b || null }, !!ui.sheet); },
+  labelPrint() {
+    document.body.classList.add('print-label');
+    try { window.print(); } finally { setTimeout(() => document.body.classList.remove('print-label'), 400); }
+  },
+  recoverOpen() { openSheet('recover', { kg: 1.5 }, !!ui.sheet); },
+  recoverStep(d) { ui.sheet.kg = Math.max(0.1, Math.min(10, r1(ui.sheet.kg + +d.d))); render(); },
+  recoverGo() {
+    if (!can('batch')) return;
+    const kg = ui.sheet.kg, l = recoverGrounds(kg, S.user, now());
+    changed(); ui.sheet = null;
+    toast(`${fmtQ(kg, 'kg')} of grounds recorded as lot ${l.id}, in the ${esc(recoveryRoom().n.toLowerCase())}.`);
+  },
+});
 
 /* ==========================================================================
    OUI CHEF: every tap. Each act that changes the kitchen is signed by the person who made it and written to

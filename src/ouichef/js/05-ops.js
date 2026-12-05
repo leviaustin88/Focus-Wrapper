@@ -16,7 +16,7 @@ const actorOf = id => STAFF[id] ? STAFF[id].pid : null;
 function makeLot(o) {
   const life = o.r ? R(o.r).life : [o.qual || 72, o.safe || 120];
   const l = { id: nextId('lot', 'L-'), m: o.m || null, r: o.r || null, prod: o.prod || null, q: o.q, place: o.place, at: o.at,
-    qualBy: o.qualBy || o.at + life[0] * 3600000, safeBy: o.safeBy || o.at + life[1] * 3600000, temp: o.temp || null, state: o.state || 'available', src: o.src || null };
+    qualBy: o.qualBy || o.at + life[0] * 3600000, safeBy: o.safeBy || o.at + life[1] * 3600000, temp: o.temp || null, state: o.state || 'available', src: o.src || null, ...(o.from ? { from: o.from } : {}) };
   S.lots.push(l);
   return l;
 }
@@ -38,7 +38,7 @@ const woById = id => S.wos.find(w => w.id === id);
 function batchStart(w, b, by, at) {
   const r = R(w.rid), f = b.q / r.out, used = [], short = [];
   (r.lines || []).forEach(l => { const c = consume(lineId(l), l.q * f, at); used.push(...c.took); if (c.short > 1e-6) short.push([lineId(l), r2(c.short)]); });
-  b.state = 'started'; b.startedAt = at; b.by = by;
+  b.state = 'started'; b.startedAt = at; b.by = by; b.used = used;   // the lots that went in: what a label may claim is read from them
   if (w.state !== 'started') w.state = 'started';
   put('batch.started', { at, actor: actorOf(by), place: KITCHENS[r.kitchen].place, thing: w.id, payload: { batch: b.n, recipe: w.rid, version: r.v, planned: r2(b.q), unit: r.u } });
   if (used.length) put('lot.transformed', { at, actor: actorOf(by), place: KITCHENS[r.kitchen].place, thing: w.id, payload: { batch: b.n, consumed: used } });
@@ -47,7 +47,7 @@ function batchStart(w, b, by, at) {
 function batchDone(w, b, by, at, yieldQ) {
   const r = R(w.rid);
   b.state = 'done'; b.doneAt = at; b.yieldQ = yieldQ;
-  const lot = r.kind === 'prep' ? makeLot({ r: w.rid, q: yieldQ, place: KITCHENS[r.kitchen].place, at, src: w.id }) : null;
+  const lot = r.kind === 'prep' ? makeLot({ r: w.rid, q: yieldQ, place: KITCHENS[r.kitchen].place, at, src: w.id, from: b.used }) : null;
   if (lot) b.lot = lot.id;
   if (w.batches.every(x => x.state === 'done' || x.state === 'failed')) w.state = 'done';
   put('batch.completed', { at, actor: actorOf(by), place: KITCHENS[r.kitchen].place, thing: w.id, payload: { batch: b.n, planned: r2(b.q), measured: r2(yieldQ), unit: r.u, ...(lot ? { lot: lot.id } : {}) } });

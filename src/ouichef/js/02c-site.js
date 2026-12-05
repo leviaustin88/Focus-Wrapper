@@ -9,6 +9,10 @@ const { VENUE, KITCHENS, OUTLETS, RESOURCES, DOWN, SERVED_AT } = SITE;
 const FLOW = SITE.FLOW || null;
 const placeName = p => { if (p === VENUE.place) return 'Stores'; const k = Object.values(KITCHENS).find(x => x.place === p) || Object.values(OUTLETS).find(x => x.place === p); return k ? k.n : p; };
 Object.entries(SITE.roles).forEach(([k, o]) => Object.assign(STAFF[k], o));
+/* what only this site buys: its own materials, suppliers and products, organic ones marked */
+(SITE.materials || []).forEach(t => { const [id, n, cat, u, al, store, limit, safety, spec, x] = t; MATERIAL_LIST.push(t); MATERIALS[id] = { id, n, cat, u, al, store, limit, safety, spec, ...(x || {}) }; });
+Object.assign(SUPPLIERS, SITE.suppliers || {});
+(SITE.products || []).forEach(([id, m, sup, n, pack, price, yld, organic]) => { const p = { id, m, sup, n, pack, price, yld, organic: !!organic }; PRODUCTS.push(p); PRODUCT[id] = p; });
 
 /* the book as this site makes it: its own recipes, in its own kitchens, with its own add-ons */
 const RECIPES = {};
@@ -24,6 +28,13 @@ Object.values(RECIPES).filter(r => r.master).forEach(r => {
   ['lines', 'res', 'dur', 'life', 'commit', 'steps'].forEach(k => { if (r[k] === undefined) r[k] = m[k]; });
   if (r.swap) r.lines = m.lines.map(l => r.swap[l.r] ? { ...r.swap[l.r] } : l);
 });
+/* a place that is not a food kitchen makes nothing that is food, a food kitchen makes nothing that is not, and nothing
+   that is not food ever goes into food. Checked here, at load, so it cannot be planned. */
+function checkFood(rs) { Object.values(rs).forEach(r => {
+  if (!!KITCHENS[r.kitchen].nonfood !== !!r.nonfood) throw new Error(r.nonfood ? `${r.n} is not food and would be made in ${KITCHENS[r.kitchen].n}, a food kitchen` : `${r.n} is food and would be made in ${KITCHENS[r.kitchen].n}, which is not a food kitchen`);
+  if (!r.nonfood) (r.lines || []).forEach(l => { const x = l.m ? MATERIALS[l.m] : rs[l.r] || RECIPES[l.r]; if (x && x.nonfood) throw new Error(`${r.n} is food and would take ${x.n}, which is not`); });
+}); }
+checkFood(RECIPES);
 /* a protected kitchen cooks to order. Bulk prep routed to one is refused here, at load, not discovered on the day. */
 Object.values(RECIPES).forEach(r => { if (KITCHENS[r.kitchen].protected && !r.mto) throw new Error(`${r.n} would be made ahead in ${KITCHENS[r.kitchen].n}, which is kept for service`); });
 /* materials, products and versions only as far as this site's recipes reach */

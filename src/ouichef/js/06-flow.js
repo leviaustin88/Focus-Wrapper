@@ -10,7 +10,7 @@ const LOAD = 4, STOP = 3, MAX_CARTS = 4;                              // minutes
 const ride = (a, b) => Math.round(2 + Math.abs(a - b) * 0.25);       // minutes between two floors
 const floorWord = f => f < 0 ? 'the lower level' : f === 0 ? 'the lobby' : `floor ${f}`;
 const phaseAt = m => FLOW ? FLOW.phases.find(p => m >= p.from && m < p.to) || null : null;
-const dockKitchen = () => Object.keys(KITCHENS).sort((a, b) => KITCHENS[a].floor - KITCHENS[b].floor)[0];
+const dockKitchen = () => Object.keys(KITCHENS).filter(k => !KITCHENS[k].nonfood).sort((a, b) => KITCHENS[a].floor - KITCHENS[b].floor)[0];
 
 /* the orders of a day, grouped into what one trip carries: one outlet, one service time, one kitchen it leaves from */
 function liftGroups(day) {

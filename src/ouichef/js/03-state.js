@@ -18,9 +18,9 @@ function seed() {
   const T = (h, m = 0, off = 0) => day0 + off * DAY + (h * 60 + m) * MIN;
   memoKey = '';
   S = {
-    v: 1, site: SITE_ID, clock: { real0, sim0 }, day0, user: null, settings: { look: 'auto' }, prefs: {}, rev: 0,
+    v: 2, site: SITE_ID, clock: { real0, sim0 }, day0, user: null, settings: { look: 'auto' }, prefs: {}, rev: 0,
     seq: { wo: 1200, lot: 4100, po: 5520, tr: 410, dm: 0 },
-    demand: [], wos: [], lots: [], pos: [], transfers: [], waste: [], decisions: {}, recipeState: {}, promises: [],
+    demand: [], wos: [], lots: [], pos: [], transfers: [], waste: [], recovered: [], decisions: {}, recipeState: {}, promises: [],
     floor: { all: 10, local: { combi: 15 } }, buffer: { all: 10, local: { ...PAR.local } },
     ird: SITE.ird ? { stationAt: sim0 + 4 * MIN, runners: [{ id: 'R1', at: sim0 + 12 * MIN }, { id: 'R2', at: sim0 + 26 * MIN }, { id: 'R3', at: sim0 + 19 * MIN }], trays: [] } : null,
     ledger: [],
@@ -33,7 +33,7 @@ function seed() {
   Object.values(KITCHENS).concat(Object.values(OUTLETS)).forEach(p => E('place.registered', T(9, 0, -60), { place: p.place, payload: { name: p.n, parent: VENUE.place } }));
 
   /* stock at dawn, before the morning's production. Received lots carry their purchase and, when cold, a reading. */
-  const recv = (m, prod, q, at, temp, o = {}) => { if (!MATERIALS[m]) return null; const l = makeLot({ m, prod, q, at, place: VENUE.place, temp: temp != null ? { c: temp, at, by: 'ana' } : null, src: o.src || 'PO-55' + (10 + Math.floor(rng() * 8)), qual: o.qual, safe: o.safe, qualBy: o.qualBy, safeBy: o.safeBy }); E('lot.received', at, { actor: STAFF.ana.pid, place: VENUE.place, thing: l.id, payload: { purchase: l.src, material: m, product: prod, qty: q, ...(temp != null ? { reading_c: temp } : {}) } }); return l; };
+  const recv = (m, prod, q, at, temp, o = {}) => { if (!MATERIALS[m]) return null; if (pinned(m) && !o.sub) prod = STD[m]; const l = makeLot({ m, prod, q, at, place: VENUE.place, temp: temp != null ? { c: temp, at, by: 'ana' } : null, src: o.src || 'PO-55' + (10 + Math.floor(rng() * 8)), qual: o.qual, safe: o.safe, qualBy: o.qualBy, safeBy: o.safeBy }); E('lot.received', at, { actor: STAFF.ana.pid, place: VENUE.place, thing: l.id, payload: { purchase: l.src, material: m, product: prod, qty: q, ...(temp != null ? { reading_c: temp } : {}) } }); return l; };
   const made = (r, q, at, o = {}) => { if (!R(r)) return null; return makeLot({ r, q, at, place: KITCHENS[R(r).kitchen].place, src: o.src || 'WO-11' + (70 + Math.floor(rng() * 20)), safeBy: o.safeBy, qualBy: o.qualBy }); };
   const dm = (day, outlet, item, q, at, basis, origin, o = {}) => S.demand.push({ id: 'D' + (++S.seq.dm), day, outlet, item, q, lo: o.lo ?? q, hi: o.hi ?? q, at, basis, origin, made: !!o.made, par: !!o.par });
   const ctx = { rng, T, E, sim0, recv, made, dm };
@@ -176,7 +176,7 @@ SEEDS.hotel = {
 
 function loadState() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
-  const stale = !S || S.v !== 1 || (S.site || 'hotel') !== SITE_ID || !S.buffer || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.5 * 3600000;
+  const stale = !S || S.v !== 2 || (S.site || 'hotel') !== SITE_ID || !S.buffer || !S.clock || dayKey(Date.now()) !== dayKey(S.clock.real0) || (Date.now() - S.clock.real0) > 3.5 * 3600000;
   if (stale) {
     const keep = S && S.v === 1 ? { look: S.settings && S.settings.look, prefs: S.prefs, floor: S.floor, buffer: S.buffer } : null;
     S = seed();

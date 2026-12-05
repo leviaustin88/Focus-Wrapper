@@ -108,13 +108,19 @@ const ASK = {
   pars: { q: 'What should the counters start with tomorrow?', a: () => { const ps = pars(), ch = parsChanged();
     return [[`${sum(ps, p => p.par)} portions across ${plural(new Set(ps.map(p => p.outlet)).size, 'counter')}`, `${PAR.driver.n}: ${PAR.driver.now.toLocaleString('en-US')} against a usual ${PAR.driver.avg.toLocaleString('en-US')}. House buffer ${bufAll()}.${ch.length ? ` ${plural(ch.length, 'par')} not yet sent to the plan.` : ''}`, 'FORECAST'],
       ...ps.filter(p => p.risk !== 'normal').sort((a, b) => (a.risk === 'stockout' ? 0 : 1) - (b.risk === 'stockout' ? 0 : 1)).slice(0, 3).map(p => [`${R(p.item).n} at ${OUTLETS[p.outlet].n}: ${p.par}`, `${PAR_RISK[p.risk][0]}. ${p.fc} forecast; the last ${WEEKS} averaged ${Math.round(p.m)}.`, 'FORECAST'])]; } },
-  cost: { q: 'What does a conference bowl cost to make?', a: () => [[money(costOf('bowlconf')), 'A portion, from the cheapest usable supply of each material.', 'CALCULATED'],
+  cost: { q: 'What does a conference bowl cost to make?', a: () => [[money(costOf('bowlconf')), Object.keys(STD).length ? 'A portion, from the house’s supply: its standard where it keeps one, the cheapest usable elsewhere.' : 'A portion, from the cheapest usable supply of each material.', 'CALCULATED'],
     ...R('bowlconf').lines.map(l => [lineName(l), money(l.q * (l.m ? effCost(bestProduct(l.m)) : costOf(l.r))), 'CALCULATED'])] },
 };
 /* a recipe that reaches a material, through its lines or an add-on */
 const uses = (id, m, depth = 0) => { const r = R(id); return !!r && depth < 6 && ((r.lines || []).some(l => l.m === m || (l.r && uses(l.r, m, depth + 1))) || (r.adds || []).some(a => uses(a.r, m, depth + 1))); };
 if (!SITE.ird) delete ASK.ird;
 if (!FLOW) delete ASK.lift;
+/* where a site declares claims: which hold, which do not, and what on hand would break one */
+if (SITE.claims) ASK.claims = { q: 'What may our labels claim?', a: () => {
+  const rows = Object.entries(SITE.claims).filter(([id]) => R(id)).flatMap(([id, cs]) => cs.map(c => { const x = claimCheck(id, c); return [`${R(id).n}: ${CLAIMS[c].n}`, `${x.ok ? 'Holds' : 'Not printed'}. ${x.why}.`, 'CALCULATED']; }));
+  const lots = register().filter(x => x.id.startsWith('std:')).map(x => [x.title, x.why, 'OBSERVED']);
+  return [...rows.filter(r => r[1].startsWith('Not')), ...lots, ...rows.filter(r => !r[1].startsWith('Not'))];
+} };
 
 /* the sample sites: each keeps its own record on this device */
 SHEETS.site = () => {

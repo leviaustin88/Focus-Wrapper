@@ -88,7 +88,7 @@ function irdView() {
 TABS.make = () => {
   const t = now(), v = ui.makeView, open = S.wos.filter(w => woState(w) !== 'done' && dayOf(nextBatch(w).start) <= 0).length;
   return page(`<div class="scroll" data-scroll="main">
-    ${head(FLOW ? `${VENUE.name} · ${plural(Object.keys(KITCHENS).length, 'kitchen')} · ${plural(Object.keys(OUTLETS).length, 'outlet')}` : Object.values(KITCHENS).map(K => K.n).join(' · '), 'Make', { sub: `<span class="asof">${plural(open, 'work order')} open today</span>` })}
+    ${head(FLOW ? `${VENUE.name} · ${plural(Object.values(KITCHENS).filter(K => !K.nonfood).length, 'kitchen')} · ${plural(Object.keys(OUTLETS).length, 'outlet')}` : Object.values(KITCHENS).map(K => K.n).join(' · '), 'Make', { sub: `<span class="asof">${plural(open, 'work order')} open today</span>` })}
     ${tabsRow('makeView', v, SITE.makeTabs)}
     ${v === 'cap' ? capView() : v === 'net' ? networkView() : v === 'ird' && S.ird ? irdView() : v === 'flow' && FLOW ? flowView() : v === 'pars' ? parsView() : board()}
   </div>`);
@@ -116,7 +116,7 @@ SHEETS.wo = () => {
       ${sc.lines.map(x => { const id = lineId(x.l), have = onHand(id), q = x.l.q * nb.q / r.out, short = have + 1e-6 < q;
         return `<div class="ln"><span class="lq">${fmtQty(q, lineUnit(x.l), id)}</span><span class="lnn">${esc(lineName(x.l))}${x.chef ? '<small>Set by the chef per batch</small>' : ''}</span>${short ? pill('Short ' + fmtQty(q - have, lineUnit(x.l), id), 'coral') : pill('In stock', 'sage')}</div>`; }).join('')}` : ''}
     ${r.steps ? `<div class="sec-l" style="margin-top:21px"><span class="eyebrow">Method</span><span class="small">${esc(r.commit)} commits the inputs</span></div><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
-  </div><div class="sh-f"><button class="btn grow" data-a="recipeOpen" data-id="${w.rid}">Open the recipe</button>${can('release') && st === 'planned' && !w.released ? `<button class="btn" data-a="woRelease" data-id="${w.id}">Release</button>` : ''}</div>`;
+  </div><div class="sh-f"><button class="btn grow" data-a="recipeOpen" data-id="${w.rid}">Open the recipe</button>${r.kind === 'item' && !r.mto && w.batches.some(b => b.state === 'done') ? (b => `<button class="btn" data-a="labelOpen" data-id="${w.rid}" data-wo="${w.id}" data-b="${b.n}">Label</button>`)(w.batches.filter(b => b.state === 'done').pop()) : ''}${can('release') && st === 'planned' && !w.released ? `<button class="btn" data-a="woRelease" data-id="${w.id}">Release</button>` : ''}</div>`;
 };
 
 /* finishing a batch: what came out, weighed */

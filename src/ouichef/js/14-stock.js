@@ -71,6 +71,7 @@ function wasteView() {
   week.forEach(x => by[x.reason] = (by[x.reason] || 0) + x.value);
   const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
   return `<div class="figs" style="margin-top:21px"><div><b>${money0(sum(week, x => x.value))}</b><span class="l">This week</span>${tag('OBSERVED')}</div><div><b>${week.length}</b><span class="l">Times recorded</span>${tag('OBSERVED')}</div>${top ? `<div><b>${money0(top[1])}</b><span class="l">${esc(top[0])}</span>${tag('OBSERVED')}</div>` : '<div></div>'}</div>
+    ${keptOut()}
     ${can('batch') ? `<div class="links" style="margin-top:21px"><button class="link" data-a="wasteOpen">Record waste</button></div>` : ''}
     <div class="gh"><span class="eyebrow">Recorded</span><b>last seven days</b></div>
     ${week.map(x => `<div class="row"><div class="row-main">${tcol(x.at)}<span class="b"><span class="name">${esc((R(x.id) || MATERIALS[x.id]).n)} <span class="qty">${fmtQty(x.q, x.u, x.id)}</span></span><span class="meta">${esc(x.reason)} · ${esc(STAFF[x.by] ? STAFF[x.by].name : 'the team')} · ${SHORT_DAY(x.at)}</span></span><span class="e"><b>${money(x.value)}</b></span></div></div>`).join('') || `<div class="empty"><b>Nothing thrown away</b>This week, so far.</div>`}`;
@@ -153,7 +154,8 @@ SHEETS.lot = () => {
       ${kvf('State', l.state === 'held' ? pill('On hold', 'coral') : pill(w[0], w[1]))}
     </div>
     ${l.r && R(l.r).hot ? `<p class="small" style="margin-top:13px">Hot held at 60 to 63 °C. Four hours at most, then discarded.</p>` : ''}
-  </div><div class="sh-f">
+    ${l.m && pinned(l.m) && l.prod && l.prod !== STD[l.m] ? `<div class="callout amber" style="margin-top:13px"><b>Not the house standard.</b> The standard is ${esc(PRODUCT[STD[l.m]].n)}. ${esc(Object.entries(SITE.claims || {}).filter(([id, cs]) => R(id) && flat(id)[l.m] && cs.some(c => claimCheck(id, c).ok && !claimCheck(id, c, { [l.m]: PRODUCT[l.prod].organic ? 1 : 0 }).ok)).map(([id]) => R(id).n).join(', ') || 'No claim rides on it')}${Object.keys(SITE.claims || {}).some(id => R(id) && flat(id)[l.m]) ? ': made from this lot, the label prints without its claim.' : '.'}</div>` : ''}
+  </div><div class="sh-f">${l.r ? `<button class="btn" data-a="labelOpen" data-id="${l.r}" data-lot="${l.id}">Label</button>` : ''}
     ${M && M.limit != null && !l.temp && recvd && can('receive') ? `<button class="btn grow" data-a="tempOpen" data-id="lot:${l.id}">Log temperature</button>` : ''}
     ${can('hold') && l.state === 'available' ? `<button class="btn" data-a="lotHold" data-id="${l.id}">Hold</button>` : can('hold') && l.state === 'held' ? `<button class="btn" data-a="lotRelease" data-id="${l.id}">Release</button>` : ''}
     ${can('batch') ? `<button class="btn ${l.safeBy <= now() + 90 * MIN ? 'primary' : ''} grow" data-a="wasteOpen" data-id="${l.id}">${l.safeBy <= now() ? 'Discard' : 'Record waste'}</button>` : ''}
