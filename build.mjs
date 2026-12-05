@@ -66,3 +66,23 @@ for (const a of APPS) {
   writeFileSync(new URL('./' + a.out, import.meta.url), html);
   console.log(`${a.out.padEnd(13)} ${(html.length / 1024).toFixed(0)} KB  ${files.length} scripts`);
 }
+
+// Fingertip Home: a touch-first sample of the LiQUID frame (src/touch/). One page with its own script. It borrows
+// the platform's base tokens and the five Lilli styles from styles.css, its fonts, and the approved marks.
+{
+  const base = read('platform/styles.css');
+  const block = sel => {
+    const at = base.indexOf(sel + '{');
+    if (at < 0) throw new Error(`token block ${sel} not found in styles.css`);
+    return base.slice(at, base.indexOf('}', at) + 1);
+  };
+  const looks = [':root', ':root[data-look=pearl]', ':root[data-look=beyond]', ':root[data-look=mariana]', ':root[data-look=oldmoney]', ':root[data-look=ivory]'].map(block).join('\n');
+  const tfonts = fonts.split('\n').filter(f => !/Nothing You Could Do|font-style:italic/.test(f)).join('\n');
+  const html = read('touch/fingertip.html')
+    .replace('/*__FONTS__*/', () => tfonts)
+    .replace('/*__LOOKS__*/', () => looks)
+    .replace('/*__BRAND__*/', () => brandJs)
+    .replace('/*__JS__*/', () => read('touch/fingertip.js'));
+  writeFileSync(new URL('./fingertip.html', import.meta.url), html);
+  console.log(`${'fingertip.html'.padEnd(13)} ${(html.length / 1024).toFixed(0)} KB  touch sample`);
+}

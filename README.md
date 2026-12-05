@@ -6,7 +6,7 @@ The thinking behind it is in the brief, *TABLESIDE · The Brief*. This file desc
 
 It is a working prototype. Everything is one self-contained file, `index.html`. Fonts, styles, brand files and code are inlined, so it opens on any phone or browser with no server and no signal.
 
-The same repository builds three more apps on the same platform: **OUI CHEF**, the back of house, in `ouichef.html`; **F&BI COMMAND**, the building's command center, in `command.html`; and **POCKET OPS**, the operating environment that publishes tomorrow across the building, in `pocketops.html`. They are described in [OUI CHEF](#oui-chef), [F&BI COMMAND](#fbi-command) and [POCKET OPS](#pocket-ops) below.
+The same repository builds three more apps on the same platform: **OUI CHEF**, the back of house, in `ouichef.html`; **F&BI COMMAND**, the building's command center, in `command.html`; and **POCKET OPS**, the operating environment that publishes tomorrow across the building, in `pocketops.html`. They are described in [OUI CHEF](#oui-chef), [F&BI COMMAND](#fbi-command) and [POCKET OPS](#pocket-ops) below. **Fingertip Home**, in `fingertip.html`, is a touch-first sample of the Home Screen and the corner keys across all four; see [Fingertip Home](#fingertip-home).
 
 ## Open it
 
@@ -510,6 +510,58 @@ A revision is compared with the approved version field by field. Only the output
 - No model is called. The lotus computes its answers from this device.
 - **Not built yet:** the campaign kit's twelve packages beyond what the citrus campaign needs, the Awareness pass's twenty screens beyond the six outlets here, imposition files, and a real building audit.
 
+## Fingertip Home
+
+A touch-first sample of the consolidated Home Screen and the corner keys. The four apps are reached by touch alone. You press, hold, slide, swipe, drag and lift; nothing needs a small target or a second hand. It runs on its own sample lunch hour. The people, tables and figures are made up, and it shares no record with the other apps.
+
+It is one self-contained file, `fingertip.html`, built from `src/touch/` with the platform's tokens, the five Lilli looks (Black Pearl, Beyond, Mariana, Old Money, Ivory & Champagne), the approved marks and the typefaces.
+
+### Open it
+
+Open `fingertip.html` on a phone. Hold the orb until it fills, then lift. Sound and haptics start from that first touch.
+
+### The corner keys
+
+| Key | Tap | Hold (550 ms) or flick out of it |
+|---|---|---|
+| Leaf, bottom left | Home. Two taps go back | Every app: slide to one, lift to open |
+| Invite, top left | Invite a teammate | Invite, hand to a guest, share this view |
+| Pearl, top right | You: look, haptics, sound, motion, the feel test | The five looks, shown live as you slide over them |
+| Lotus, bottom right | Ask | The four questions |
+
+- A flick of more than 13 px out of a key opens it at once. A hold released on the key keeps it open for taps.
+- The choices fan along the arc your thumb draws from that corner, 58 px apart.
+- The scrim leaves a lit hole around the key you are holding.
+
+### The gestures
+
+- **Home.** The pulse: four rings, one for each app. Slide a finger around them to read each one. Below it, a deck of four cards, one for each app. Between the keys, the rail: slide along it, and a pause of 750 ms opens the app you are on.
+- **Floor.** Swipe a table right when it is handled, or left to call a manager, with undo. A swipe arms at 89 px and stretches past 144.
+- **Kitchen.** The dish that runs out first leads. Turn the wheel to how many to fire. It starts on the number that carries that dish through lunch. Then hold the long key.
+- **Building.** Drag people onto an outlet. Each outlet shows its line in ten minutes. Then hold to send the moves.
+- **Tomorrow.** Swipe each change right to approve it or left to hold it. Then hold to publish.
+- **Hold to commit.** The key fills over one second (publishing takes 1.3), and the lift commits. Lift early and nothing happens.
+- **Back.** Drag from the left edge. It follows your finger and goes back past 90 px or on a quick flick.
+- **Reach.** Pull the top of any view down past 89 px. The frame lowers so the top keys come to your thumb. Tap above it to raise it.
+- **Sheets.** Drag down 120 px, or flick, to let one go.
+
+### Haptics and sound
+
+- **iPhone.** Safari has no vibration call, so the tap comes from a real switch, as on the ONEARTH Welcome Studio. A hidden switch is clicked in the same instant as your own touch, never from a timer, so the tap you feel arrives when you lift.
+- **Android.** `navigator.vibrate`.
+- **The grammar.** A tap is 6 ms and a move between places 8 ms. A choice is a double tap. A commitment is a triple. A detent is 3 ms and marks each step of a slide.
+- **Detents on iPhone.** They are silent while you slide, because no touch of yours is there to carry them.
+- **Method.** **You → On iPhone, the tap comes from** offers the same instant (A, the default), or a real switch laid under each key, card and long key (B).
+- **The feel test.** It has four pads, as in the Black Pearl haptics test, so the methods can be compared by hand.
+- **Sound.** A short glassy ring on each touch and a soft harp on each commitment, made on the device. Sound is muted with the shared Lilli key, so every Lilli page on the device hears the same choice.
+- **Motion.** It is still at rest. Light follows your finger, and the keys answer with a spring. **Still** in You, or the system's reduced-motion setting, takes the movement away.
+
+### What is simulated
+
+- **The lunch hour.** It is a fixed sample from 11:42 AM: five tables, six items in the kitchen, four outlets, three people who can move and three changes for tomorrow.
+- **Integrations.** Nothing is sent. Invite, share and publish only say what they would do.
+- **Haptics on a desktop.** They do nothing; a phone is needed to feel them.
+
 ## Tests
 
 They need Playwright and the built files.
@@ -522,6 +574,7 @@ They need Playwright and the built files.
 - `node tests/command-stress.js` is a random-tap run of 4,000 actions across the four seats, with the clock jumping a quarter hour at a time, auditing the chain, signatures, names in the ledger, nothing read ahead of the clock, the moves, the headcount and labor cost across moves, stray values and the frame.
 - `node tests/pocketops.js` walks POCKET OPS with 381 checks: no client, vendor or building name anywhere in the build, the six seats and their safe fields, the clock, the change engine worked again by hand (what each revision remakes and carries forward), records and their sums, the proof, screens and print, an approval bound to its content and undone, publishing blocked until every unchanged group is confirmed, the allergen hold lifted by food safety, reserving and swapping (and the approvals it makes stale), Kai's card and the signed demonstration, publication and its seventeen jobs, the clock to tomorrow's opening (a forward ledger, delivery at 5:00 PM, the offline screen never acknowledged), the gates and releasing with exceptions, the camera's proposals, the served outlets released by their leads, the lotus, the library, the ledger, voice and tap targets.
 - `node tests/pocketops-stress.js` runs other afternoons with 2,561 checks: nothing approved (every outlet opens on today's versions and nothing claims a change), a late publication with the allergen change never verified, a change after publication published again, every sheet for every seat at 4:00 PM, at opening and at noon, all ten styles, and a reservation undone.
+- `node tests/fingertip.js` walks Fingertip Home with 138 checks: arrival, each corner key held, flicked and tapped, the pearl's live preview, the rail and its pause, the rings read by touch, swipe rows and undo, the wheel and a batch fired, people dragged to outlets, hold to commit (lifting early does nothing), sheets let go by dragging, edge back, the leaf's double tap, reach, every setting kept, the feel test's switches, every look, three phone sizes, voice and tap targets.
 - `node tests/ouichef-stress.js hotel` and `node tests/ouichef-stress.js tower` are random-tap runs of 5,400 actions each across the six seats, auditing the chain, lots, batches, orders, signatures, names in the ledger, the lift plan, the pars, stray values and the frame.
 
 ## Working on it
@@ -554,10 +607,12 @@ src/
                   training, readiness, dexterity and the clock (04), the tabs (11 Ready, 12 Proof, 13 Kits, 14 Learn),
                   the house, actions, and the shell hooks
     css/          its own styles
+  touch/          Fingertip Home: its page (fingertip.html) and its script (fingertip.js)
 tests/            walkthrough and stress scripts for each app
   parts/          a module's own checks, run by the walkthrough from a fresh night
 build.mjs         builds each app into one self-contained file: TABLESIDE into index.html, OUI CHEF into ouichef.html,
-                  F&BI COMMAND into command.html, POCKET OPS into pocketops.html
+                  F&BI COMMAND into command.html, POCKET OPS into pocketops.html,
+                  Fingertip Home into fingertip.html
 ```
 
 An app's scripts and the platform's are read in one file-name order: 00 to 09 are the platform's foundations, 10 to 89 the app, 99 the platform's runtime. An app tells the platform what differs through `SHELL` (the corner key, the lotus's name, the door line, the look, the boot) and adds its own event types to `EV`.
