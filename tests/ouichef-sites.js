@@ -171,6 +171,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   ok(await p.locator('[data-a=recoverOpen]').count() === 1, 'lift B’s list carries the grounds coming down');
   await tap('[data-a=recoverOpen]'); await voice('grounds sheet'); await targets('grounds sheet');
   await tap('[data-a=recoverGo]');
+  { const n0 = errs.length; await ev(() => { ui.sheet = null; A.recipeOpen({ id: 'cooler' }); ui.recipeView = 'scale'; render(); }); await p.waitForTimeout(100);
+    ok(errs.length === n0 && await ev(() => /Make/.test(document.body.innerText)), 'a drink made to order scales on its own, with no outlet to ride to'); await ev(() => { ui.recipeView = 'map'; go('main'); }); }
+  ok(await ev(() => !ui.sheet && !document.querySelector('#sheet').classList.contains('open') && !document.querySelector('[data-a=recoverStep]')), 'recording the grounds closes their sheet, so nothing on it can be tapped again');
   ok(await ev(n0 => { const x = S.recovered[S.recovered.length - 1], l = lotOf(x.id), e = S.ledger[S.ledger.length - 1]; return S.recovered.length === n0 + 1 && x.kg === 1.5 && l.m === 'grounds' && l.place === KITCHENS.recovery.place && e.event_type === 'lot.recovered' && e.actor_id === STAFF.ana.pid && !!EV['lot.recovered']; }, r0), 'grounds recorded: a lot in the recovery room, written as lot.recovered, signed');
   await ev(() => { A.tab({ t: 'stock' }); ui.stockView = 'waste'; render(); }); await voice('waste with recovery');
   ok(await p.locator('text=Kept out of waste').count() === 1, 'the waste view counts what was kept out of the bin');

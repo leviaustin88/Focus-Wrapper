@@ -297,7 +297,7 @@ function outletReady(o, h = clockH()) {
   const cs = checks(o, h), gates = cs.filter(c => c.gate), exc = cs.filter(c => !c.gate && c.st !== 'ok');
   const rel = S.released[o] || null, gateFail = gates.filter(c => c.st === 'fail'), gateDue = gates.filter(c => c.st === 'due');
   const canRel = !rel && h >= T(OUTLETS[o].shift) && gates.every(c => c.st === 'ok');
-  const word = rel ? ['Released', 'sage'] : gateFail.length ? ['Gate failing', 'coral'] : canRel ? ['Ready to release', 'sage'] : h >= T(OUTLETS[o].open) ? ['Not released', 'coral'] : gateDue.length || exc.length ? ['In progress', 'signal'] : ['Clear', 'sage'];
+  const word = rel ? ['Released', 'sage'] : gateFail.length ? ['Gate failing', 'coral'] : canRel ? ['Ready to release', 'sage'] : h >= T(OUTLETS[o].open) ? ['Not released', 'coral'] : gateDue.length || exc.length ? ['Under way', 'signal'] : ['Clear', 'sage'];
   return { o, cs, gates, exc, rel, gateFail, gateDue, canRel, word, ok: cs.filter(c => c.st === 'ok').length };
 }
 

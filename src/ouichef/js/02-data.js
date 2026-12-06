@@ -100,7 +100,7 @@ MATERIAL_LIST.forEach(([id, n, cat, u, al, store, limit, safety, spec]) => MATER
 const PRODUCTS = [
   ['chix-m', 'chix', 'meat', 'Chicken thigh, boneless, case', 10, 7.2, 0.92],
   ['salmon-f', 'salmon', 'fish', 'Salmon portions, case of 24', 24, 6.1, 1],
-  ['bacon-m', 'bacon', 'meat', 'Canadian bacon, 2 kg pack', 2, 14.5, 1],
+  ['bacon-m', 'bacon', 'meat', 'Canadian bacon, 2 kg pack', 2, 14, 1],
   ['eggs-d', 'eggs', 'dairy', 'Eggs, case of 180', 180, 0.31, 1],
   ['butter-d', 'butter', 'dairy', 'Butter, case of 10 kg', 10, 9.8, 1],
   ['milk-d', 'milk', 'dairy', 'Whole milk, 4 L', 4, 1.35, 1],

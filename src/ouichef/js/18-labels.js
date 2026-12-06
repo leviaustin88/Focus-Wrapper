@@ -80,6 +80,6 @@ Object.assign(A, {
     if (!can('batch')) return;
     const kg = ui.sheet.kg, l = recoverGrounds(kg, S.user, now());
     changed(); ui.sheet = null;
-    toast(`${fmtQ(kg, 'kg')} of grounds recorded as lot ${l.id}, in the ${esc(recoveryRoom().n.toLowerCase())}.`);
+    toast(`${fmtQ(kg, 'kg')} of grounds recorded as lot ${l.id}, in the ${esc(recoveryRoom().n.toLowerCase())}.`); render();
   },
 });

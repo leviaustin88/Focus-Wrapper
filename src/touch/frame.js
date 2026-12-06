@@ -111,9 +111,12 @@ function goHome(e) {
   vHome.classList.remove('in'); void vHome.offsetWidth; vHome.classList.add('in');
   refreshHome(); deckTo(S.card, false); paintMid(); paintBack();
 }
+/* a place on the rail, or a view inside one (an app may add views beyond the rail, such as a record); back from such a
+   view returns to the place it was opened from */
 function openApp(id, fromEl) {
-  const i = APPS.findIndex(a => a.id === id); if (i < 0) return;
-  S.view = id; S.card = i; S.reach = false; setReach(0);
+  const i = APPS.findIndex(a => a.id === id); if (i < 0 && !APPV[id]) return;
+  if (i >= 0) { S.card = i; S.up = null; } else if (APP[S.view]) S.up = S.view; else if (S.view === 'home') S.up = null;
+  S.view = id; S.reach = false; setReach(0); vApp.dataset.view = id;
   if (OPEN[id]) OPEN[id]();
   vApp.innerHTML = `<div class="scroll" id="appScroll">${APPV[id]()}</div><div class="edge" data-g="edge" aria-hidden="true" style="position:absolute;left:0;top:0;bottom:0;width:21px;z-index:6;touch-action:none"></div>`;
   const ar = app.getBoundingClientRect();
@@ -283,7 +286,7 @@ const A = {
   undo(d, e) { fx.tap(e); if (undoFn) { const f = undoFn; undoFn = null; f(); } $('#toast').classList.remove('show'); },
 };
 const felt = el => { el.classList.remove('felt'); void el.offsetWidth; el.classList.add('felt'); };
-function back(e) { if (Sheet.isOpen) { Sheet.close(); return; } if (S.view !== 'home') goHome(e); }
+function back(e) { if (Sheet.isOpen) { Sheet.close(); return; } if (S.view === 'home') return; if (S.up && APP[S.up] && S.up !== S.view) { const u = S.up; S.up = null; openApp(u); return; } goHome(e); }
 
 /* ---------- gestures: one active touch at a time ---------- */
 let act = null, swallowUntil = 0, railScrub = false;
@@ -424,7 +427,7 @@ const G = {
     up(a, e, cancel) {
       const v = $('#v-app'), fast = a.dx > 40 && a.dx / Math.max(1, performance.now() - a.t0) > .6; swallow();
       v.style.transition = 'transform .22s var(--out),opacity .22s'; v.style.transform = ''; v.style.opacity = '';
-      if ((a.armed || fast) && !cancel) { fx.nav(e); goHome(e); }
+      if ((a.armed || fast) && !cancel) { fx.nav(e); back(e); }
       setTimeout(() => { v.style.transition = ''; }, 240);
     },
   },

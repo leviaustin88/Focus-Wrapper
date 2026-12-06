@@ -6,7 +6,7 @@ The thinking behind it is in the brief, *TABLESIDE · The Brief*. This file desc
 
 It is a working prototype. Everything is one self-contained file, `index.html`. Fonts, styles, brand files and code are inlined, so it opens on any phone or browser with no server and no signal.
 
-The same repository builds three more apps on the same platform: **OUI CHEF**, the back of house, in `ouichef.html`; **F&BI COMMAND**, the building's command center, in `command.html`; and **POCKET OPS**, the operating environment that publishes tomorrow across the building, in `pocketops.html`. They are described in [OUI CHEF](#oui-chef), [F&BI COMMAND](#fbi-command) and [POCKET OPS](#pocket-ops) below. **Fingertip Home**, in `fingertip.html`, is a touch-first sample of the Home Screen and the corner keys across all four; see [Fingertip Home](#fingertip-home). The **Asset Manager**, in `assets.html`, is its own app on the same touch frame: every asset filed by type, with Procurement & Product as the cycle, and one Universal Object Record behind each; see [Asset Manager](#asset-manager).
+The same repository builds three more apps on the same platform: **OUI CHEF**, the back of house, in `ouichef.html`; **F&BI COMMAND**, the building's command center, in `command.html`; and **POCKET OPS**, the operating environment that publishes tomorrow across the building, in `pocketops.html`. They are described in [OUI CHEF](#oui-chef), [F&BI COMMAND](#fbi-command) and [POCKET OPS](#pocket-ops) below. **Fingertip Home**, in `fingertip.html`, is a touch-first sample of the Home Screen and the corner keys across all four; see [Fingertip Home](#fingertip-home). The **Asset Manager**, in `assets.html`, is its own app on the same touch frame: every asset managed end to end in one closed loop, with places for supply, refrigeration, thermometers and machines, every asset filed by type, and one Universal Object Record behind each object; see [Asset Manager](#asset-manager).
 
 ## Open it
 
@@ -18,7 +18,7 @@ The same repository builds three more apps on the same platform: **OUI CHEF**, t
 |---|---|---|---|
 | Alex Rivera | Maître d’ | Manager | Book |
 | Sam Patel | Server, Dining Room | Associate | Floor |
-| Jordan Lee | Captain, Dining Room | Team lead | Floor |
+| Rowan Lee | Captain, Dining Room | Team lead | Floor |
 | Riley Chen | Server, Garden Room | Associate | Floor |
 | Noor Haddad | General manager | GM | Book |
 | Dana Whitfield | Operator | Admin | Book |
@@ -372,7 +372,7 @@ People carry the safe fields only: first name and last initial, role, proficienc
 - **Pars** (both sites). What each counter starts tomorrow with: the last eight same weekdays, the recent ones weighted more, moved by tomorrow's driver (rooms occupied, desks booked), then raised by the house buffer and by the outlet's own, compounded (ten and then five is 1.10 × 1.05). Each par shows its arithmetic step by step, its eight weeks charted, and a stockout risk when it sold out. The director sets the house buffer, an executive chef an outlet's, and a sous chef or the executive chef sends changed pars to tomorrow's plan: unstarted work is planned again and the orders follow.
 - **Add-ons** (the tower). Chicken, shrimp or tofu on a bowl or a Caesar, at the rate guests choose them (of every 100 sold), are exploded into production with the dish. The recipe map lists each add-on with its rate, and the allergens it brings are shown apart from the dish's own.
 - **Labels** (both sites), from a recipe, a made lot or a finished batch: the ingredients heaviest first with each component's own in brackets, the allergens carried up the graph, net weight, how to keep it, made, best by and use by, the kitchen and the lot. **Print** sends the label alone to the printer. Below it, what each line was read off.
-- **Claims** (the tower). The house declares claims for some items: made in house (nothing in it bought ready-made), made with organic ingredients (at least 70 of every 100 parts by weight organic, salt and water aside), upcycled (something the building would have thrown away goes in). Each is checked against the graph, and for a batch, against the lots that actually went in: a made lot records the lots it was made from. A claim prints only when it holds. The recipe page shows each claim, why it holds or not, and what keeping to the standard costs against the cheapest products. The register tells the director when a declared claim does not hold (the wrap's flatbread is bought), and tells the kitchen when a lot on hand is not the standard and would break one (a conventional tub sent in place of the organic: the yogurt cups would fall to 33 of every 100).
+- **Claims** (the tower). The house declares claims for some items: made in house (nothing in it bought ready-made), made with organic ingredients (at least 70 of every 100 parts by weight organic, salt and water aside), upcycled (something the building would have thrown away goes in). Each is checked against the graph, and for a batch, against the lots that went in: a made lot records the lots it was made from. A claim prints only when it holds. The recipe page shows each claim, why it holds or not, and what keeping to the standard costs against the cheapest products. The register tells the director when a declared claim does not hold (the wrap's flatbread is bought), and tells the kitchen when a lot on hand is not the standard and would break one (a conventional tub sent in place of the organic: the yogurt cups would fall to 33 of every 100).
 - **The sourcing standard** (the tower). Where the house keeps one (organic oats, honey, yogurt and berries), that product is the one costed, planned and ordered, and no other is proposed for it.
 - **Recovery** (the tower). Grounds from the espresso bar come down on lift B to a recovery room beside the dock, are weighed in (`lot.recovered`, signed) and dried into a 200 g body scrub, planned like any batch and sent up to the lobby café's shelf. The recovery room is not a food kitchen: at load, the book refuses any food made there, anything not food made in a food kitchen, and anything not food going into food. The waste view counts what was kept out of the bin.
 - **The bar** (the tower). Two zero-proof drinks are built to order in the market hall. Their components (cold-brewed white tea, which steeps eight hours and so starts the day before, peach purée, blood orange cordial, tarragon syrup) are made in the hubs and ride up as one mise en place run. Each drink carries a five-step layered build, what it holds to, what breaks it, and what to say when it is set down.
@@ -564,13 +564,55 @@ Open `fingertip.html` on a phone. Hold the orb until it fills, then lift. Sound 
 
 ## Asset Manager
 
-The Asset Manager is its own app, beside Pocket Ops, LAD Studio and MA|KR. Pocket Ops keeps the day-to-day work of using and caring for assets. This is a touch-first sample of it, built on the same frame as Fingertip Home. It holds four objects, with one record each. Every image, model, drawing and file is a view of that record, made from one revision, and the record says what each view may be used for. The sample runs on its own morning. The objects, people and figures are made up, and it shares no record with the other apps.
+The Asset Manager is its own app, beside Pocket Ops, LAD Studio and MA|KR. Pocket Ops keeps the day-to-day work of using and caring for assets. This is a touch-first sample of it, built on the same frame as Fingertip Home. It manages every asset end to end, from the need that starts it to its recovery, in one closed loop. The sample runs on its own morning. The objects, machines, probes, people and figures are made up, and it shares no record with the other apps.
 
 It is one self-contained file, `assets.html`.
 
 ### Open it
 
-Open `assets.html` on a phone. Hold the orb until it fills, then lift. The rings on Home show how far each object has matured, from M0 to M6.
+Open `assets.html` on a phone. Hold the orb until it fills, then lift. Home has four places, a ring for each, and the asset types under the deck.
+
+### The four places
+
+| Place | What it keeps | Its ring |
+|---|---|---|
+| Supply | The closed loop: the whole life of every asset, its stock and where its materials come from | Material sources verified, of seven |
+| Cold | Refrigeration: each unit's temperature, its history and its alarms | Units in range, of four |
+| Probes | Thermometers: each probe's ice-water check and the probe log | Probes in date, of four |
+| Equipment | Machines: each one's service, parts, warranty and expected life | Machines in date, of seven |
+
+Each place leads with what it asks of you, and its long key does the next thing it needs.
+
+### Supply
+
+- **The closed loop.** Twelve stages in a ring, from Intelligence to Recovery, with the app that works at each. Slide a finger around it to read each stage and what stands there. Lift, and it settles. Recovery sits next to Intelligence: what comes back meets the next need before anything new is bought.
+- **Stock.** Each item counted five ways: on hand, reserved, available to promise, inbound and unavailable. A piece made to order shows its lead time instead.
+- **Where materials come from.** Each source passes four steps: not established, brand named, supplier known, verified. Swipe right to take it one step on, and left to leave it. Both can be undone.
+- **The records.** The chair, the glass, the table and the cooler. Tap one to open it. Back returns to Supply.
+- **The long key.** It sends the three chipped coupes to glass recycling, and they move to Recovery.
+
+### Cold
+
+- **Units.** The walk-in cooler, the reach-in freezer, the prep cooler and the beverage cooler. Each has a gauge: its safe band, today's range and now.
+- **History.** Twenty-four hours, a reading every quarter hour, with its events: a delivery, the hour it went above 41°F, the alarm. Slide a finger along it to read any quarter hour. Below it, the last seven days.
+- **An alarm.** The walk-in's door gasket is torn and it reads 43°F. The steps:
+  1. Probe the food. P2 failed its check, so the reading is taken with P1.
+  2. Close the door. Undo opens it again.
+  3. Wait for 41°F. The walk-in comes down a degree at a time.
+  4. Hold the long key to close the alarm. The excursion stays in its history.
+- **The beverage cooler.** Its unit opens the cooler's full record.
+
+### Probes
+
+- **The check.** Each probe is checked in ice water at 32°F. Swipe right to adjust it and check it again, and left to take it out of service.
+- **Readings taken again.** Readings a failed probe took are taken again with a good one. The first stays in the log, marked.
+- **The long key.** It signs the probe log once every probe is checked or retired.
+
+### Equipment
+
+- **Machines.** Seven, the one past its service first: what it is, its age against the life its maker expects, its warranty, its service history and its technician.
+- **Parts.** What is on hand and what is reserved for the next service. A part on order holds the machine until it arrives.
+- **The long key.** It logs the next service, and the part it uses comes off the shelf. A machine's own sheet has one too.
 
 ### Asset types
 
@@ -586,59 +628,60 @@ Every asset is filed under a type, and Home lists them under the deck. Tap one t
   The sample files three things here: the chair (a design), the table pieces not yet checked or made, and Saturday's request for 24 coupes.
 - **Furniture.** The table pieces checked as built.
 - **Glassware.** The two lots of coupes.
-- **Equipment.** The beverage cooler.
+- **Equipment.** The seven machines. Each opens its own sheet.
 
 Work moves things between types. When Lot B fills Saturday's request, the request closes and nothing is bought. When piece 05 is verified, it leaves Procurement & Product and moves to Furniture.
 
-### The four objects
+### The four records
 
-| Object | How it came to be | Where it is | What it asks of you |
+| Record | How it came to be | Where it is | What it asks of you |
 |---|---|---|---|
 | Oak reading chair. Procurement & Product | Designed first (pipeline B) | M3 Parametric. Stage 3, Prototyping | Rights for the cane texture, three checks, then a hold to make it Engineered |
 | Ribbed coupe glass. Glassware | Digitized from the real one (pipeline A) | M2 Spatial. Stage 9, Utilization. Counted by lot | Use the 24 in storage for Saturday before anyone buys new |
 | Lava side table, MA\|KR LUXE. Procurement & Product; checked pieces in Furniture | Designed first | M5 Production master. Stage 6, Manufacturing. An edition of 10 | Check piece 05 against the master |
 | Beverage cooler. Equipment | Bought in | M2 Spatial. Stage 10, Maintenance. A live twin | Restock against the planogram, and log the coil cleaning |
 
-### What every object shows
+### What every record shows
 
-- **What it asks of you.** One line with its claim tag, taken from whatever blocks the object first.
-- **Who it is.** Its code, revision, family and size, and where it is in its life: one of twelve stages, with the app that works on it there.
-- **The maturity ladder.** M0 Reference to M6 As built. Slide a finger along it to read each level and what that level allows. Lift, and it settles back on where the object is.
+- **What it asks of you.** One line with its claim tag, taken from whatever blocks the record first.
+- **Who it is.** Its code, revision, family and size, and where it is in its life: one of the twelve stages, with the app that works on it there.
+- **The maturity ladder.** M0 Reference to M6 As built. Slide a finger along it to read each level and what that level allows. Lift, and it settles back on where the record is.
 - **Representations.** Each file gives the revision it was made from and its state: available, under review, failed, rejected, out of date or waiting. Tap one to see why, what it may be used for, and the fix.
 - **The thread.** Family, design, revision, variant, batch, physical pieces, placement, and the events in the record.
 - **The material passport.** Each part, its material, and how it comes back.
 - **Who reads this record.** The same record as LAD HOME, LAD Studio, MA|KR, PLYMR, Pocket Ops, Awareness, LiQUID OS and QUID each see it. Swipe across.
-- **May be used for.** What the object's level allows, and the level each other use needs.
+- **May be used for.** What the record's level allows, and the level each other use needs.
 - **The Universal Object Protocol.** Eleven fields: identity, units, coordinates, geometry, materials, parts, provenance, rights, approval, versions and uses.
 
 ### The gestures
 
-- **Swipe a check.** Right records it, and left leaves it open. Both can be undone.
-- **Hold the long key.** It opens only once the work is done: every check for the chair, or a lot dragged for the glass. Lift early and nothing happens.
+- **Swipe a row.** A check, a source, a probe, a shelf or a step. Right does it, and left leaves it or flags it. Both can be undone.
+- **Hold the long key.** It opens only once the work is done. Lift early and nothing happens. Held before then, it says what is left.
+- **Slide along.** The closed loop, a unit's history and the maturity ladder read under the finger and settle when you lift.
 - **A revision.** Raise the chair's seat 2 cm and it becomes Rev 4:
   - files that read the shape go out of date
   - textures carry forward
-  - the CAD drawing waits
+  - the CAD (computer-aided design) drawing waits
   - the chair drops back to M3
 
   Undo puts Rev 3 back.
 - **Drag a lot.** Drag it onto the reception. The lot in service is refused. The lot in storage lands, and the long key allocates it.
 - **Tap a piece.** Each made piece of the table is its own record: where it is, its condition, and how it comes back.
-- **Swipe a shelf.** Right when it is restocked, left to flag it.
+- **Back.** Back, or a drag from the left edge, returns to the place a record was opened from, then Home.
 - **The lotus.** Six questions:
   - What needs me next
-  - What is out of date
+  - What ran warm today
+  - What do we own already
   - What can be bought today
-  - What we own already
-  - How each comes apart
-  - Where each is in its life
+  - How does each come apart
+  - Where is each in its life
 
 ### One frame, two apps
 
 - **The shared frame.**
   - `src/touch/frame.html` is the page and the shared styles.
   - `feel.js` holds the looks, haptics, sound and small helpers.
-  - `frame.js` holds the corner keys, fans, rail, rings, deck, sheets, swipe rows, long key, drag, edge back and reach.
+  - `frame.js` holds the corner keys, fans, rail, rings, deck, sheets, swipe rows, long key, drag, edge back and reach. A view beyond the rail, such as a record, opens from where you are, and back returns there.
 - **Each app.** It adds a script and a style sheet: `fingertip.js` and `fingertip.css`, or `assets.js` and `assets.css`. Through these, it tells the frame:
   - its apps, rings and asks
   - its views and long keys
@@ -648,7 +691,8 @@ Work moves things between types. When Lot B fills Saturday's request, the reques
 
 ### What is simulated
 
-- **The morning.** A fixed sample from 10:48 AM: four objects and one sample person.
+- **The morning.** A fixed sample from 10:48 AM: four places, four records, seven machines, four probes and one sample person.
+- **Temperatures.** The history is made from a fixed curve and its events. Once the door is closed, the walk-in comes down a degree every second or so.
 - **Files.** Nothing is made or converted. Remaking a file takes a moment and says so.
 - **Images.** The three reference images are crops from the LAD Studio, Pocket Ops and MA|KR boards.
 - **Integrations.** Nothing is sent. Invite and share only say what they would do.
@@ -660,13 +704,13 @@ They need Playwright and the built files.
 - `node tests/walkthrough.js` is a scripted click-through of both roles with 997 checks: key geometry, 44 px tap targets, the steps of service, TABLESIDE PRO and its seat rules, the staffing rules, all ten styles, every view and setting, identity rules, event fields, voice (no exclamation marks, no stray values, no truncated ids).
 - `node tests/stress.js` is a random-tap run of 4,800 actions across four roles, auditing the chain, the ledger for personal data, the step and table states, and the frame for overflow.
 - `node tests/ouichef.js` walks OUI CHEF (the hotel) through every seat with 370 checks: the frame, the register and its order, setting aside and bringing back, cooling and receiving temperatures, starting and finishing batches, a failed control and its hold, capacity and what if, the recipe graph and its allergen paths, scaling, ordering and its eight steps, approval limits, receiving and refusing, waste, version approval, the floor, every answer of the lotus, the ledger, voice and tap targets.
-- `node tests/ouichef-sites.js` runs both sites with 359 checks: the hotel's pars, the switch and back (each site keeps its own record, and the hotel is untouched by the tower's standard and claims), the tower's sourcing standard, claims checked by weight and through a batch's own lots, labels and printing, the food guards, recovered grounds, the bar's builds and its mise en place run, and the tower's lift plan (every run lands in time, in a phase that allows its carts, never two at once, nothing up at night, lunch built by 11, work due before its run), sending and receiving a run, what if with the lift, add-ons and their allergens, the par arithmetic and compounding, who may move which buffer, sending pars to tomorrow's plan, the food hall (each line's channel, the pace worked from the curve, the register's raise in time, the pickup shelf never over its cubbies, kitchen time by concept adding back up to the day, a cook signing a setup only once it is checked and never raising a plan, the raise and its work orders, the shelf's theme, the build rule held and broken, the infused water's blocks and dispensers, and the hotel with no hall), every answer of the lotus, voice and tap targets.
+- `node tests/ouichef-sites.js` runs both sites with 361 checks: the hotel's pars, the switch and back (each site keeps its own record, and the hotel is untouched by the tower's standard and claims), the tower's sourcing standard, claims checked by weight and through a batch's own lots, labels and printing, the food guards, recovered grounds (and their sheet closing once recorded), a drink scaled on its own, the bar's builds and its mise en place run, and the tower's lift plan (every run lands in time, in a phase that allows its carts, never two at once, nothing up at night, lunch built by 11, work due before its run), sending and receiving a run, what if with the lift, add-ons and their allergens, the par arithmetic and compounding, who may move which buffer, sending pars to tomorrow's plan, the food hall (each line's channel, the pace worked from the curve, the register's raise in time, the pickup shelf never over its cubbies, kitchen time by concept adding back up to the day, a cook signing a setup only once it is checked and never raising a plan, the raise and its work orders, the shelf's theme, the build rule held and broken, the infused water's blocks and dispensers, and the hotel with no hall), every answer of the lotus, voice and tap targets.
 - `node tests/command.js` walks F&BI COMMAND with 323 checks: no client name anywhere in the build, the frame and the four seats, the forecast close, its range and confidence worked again from the raw sample, status by budget and labor, the forecast never reading an hour that has not happened, the need by the half hour and for a banquet, who is on, the one move and its rule, labor cost following a move while the building's total holds, overtime, cards and breaks, who may act where, taking, closing and reopening, recording a late break and writing down a missed one, offering an open shift, every menu label against the stated rule, grab and go, the brief, every answer of the lotus, the clock running two hours on, the ledger, voice and tap targets.
 - `node tests/command-stress.js` is a random-tap run of 4,000 actions across the four seats, with the clock jumping a quarter hour at a time, auditing the chain, signatures, names in the ledger, nothing read ahead of the clock, the moves, the headcount and labor cost across moves, stray values and the frame.
 - `node tests/pocketops.js` walks POCKET OPS with 381 checks: no client, vendor or building name anywhere in the build, the six seats and their safe fields, the clock, the change engine worked again by hand (what each revision remakes and carries forward), records and their sums, the proof, screens and print, an approval bound to its content and undone, publishing blocked until every unchanged group is confirmed, the allergen hold lifted by food safety, reserving and swapping (and the approvals it makes stale), Kai's card and the signed demonstration, publication and its seventeen jobs, the clock to tomorrow's opening (a forward ledger, delivery at 5:00 PM, the offline screen never acknowledged), the gates and releasing with exceptions, the camera's proposals, the served outlets released by their leads, the lotus, the library, the ledger, voice and tap targets.
 - `node tests/pocketops-stress.js` runs other afternoons with 2,561 checks: nothing approved (every outlet opens on today's versions and nothing claims a change), a late publication with the allergen change never verified, a change after publication published again, every sheet for every seat at 4:00 PM, at opening and at noon, all ten styles, and a reservation undone.
 - `node tests/fingertip.js` walks Fingertip Home with 138 checks: arrival, each corner key held, flicked and tapped, the pearl's live preview, the rail and its pause, the rings read by touch, swipe rows and undo, the wheel and a batch fired, people dragged to outlets, hold to commit (lifting early does nothing), sheets let go by dragging, edge back, the leaf's double tap, reach, every setting kept, the feel test's switches, every look, three phone sizes, voice and tap targets.
-- `node tests/assets.js` walks the Asset Manager with 223 checks: arrival, the asset types (the cycle's steps and what is filed under each type, and how that moves as the request closes and piece 05 is verified), the rings, the chair's checks swiped both ways with undo, the long key held early and through, files remade and passed, a revision that makes geometry files go out of date and its undo, the ladder read by sliding, the glass's lots (the one in service refused, the stored one allocated), the table's pieces and piece 05 verified, the cooler's shelves and its service, every lotus answer tagged, the invite, every look, three phone sizes (each object, and every fan inside the screen), voice and tap targets.
+- `node tests/assets.js` walks the Asset Manager with 359 checks: arrival, the four places and their rings, the asset types (the cycle's steps, what is filed under each type and how that moves, a machine's sheet), Supply (the closed loop read by sliding round it and back to the start, stock counted five ways, sources swiped one step on with undo, recovery), back to the place a record was opened from (by key and by the left edge), the chair's checks with undo, the long key held early and through, files remade and passed, a revision and its undo, the ladder read by sliding, the glass's lots (the one in service refused, the stored one allocated), Cold (the history read by sliding, the door closed and undone, the walk-in coming down, the alarm closed, the freezer's history, the cooler's record from its unit), Probes (retired, adjusted, readings taken again, the log signed), Equipment (machines in order, a sheet's own long key, parts used, a part not yet arrived), every lotus answer tagged, the invite, every look, three phone sizes (each place and each record, the long key's words, every fan inside the screen), voice and tap targets.
 - `node tests/ouichef-stress.js hotel` and `node tests/ouichef-stress.js tower` are random-tap runs of 5,400 actions each across the six seats, auditing the chain, lots, batches, orders, signatures, names in the ledger, the lift plan, the pars, stray values and the frame.
 
 ## Working on it

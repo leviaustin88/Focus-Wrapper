@@ -17,7 +17,7 @@ function demandState(d) {
   if (!ws.length) return R(d.item).mto ? ['Made to order', ''] : ['Covered from stock', 'sage'];
   const st = ws.map(woState);
   if (st.every(x => x === 'done')) return [R(d.item).mto ? 'Components ready' : 'Ready', 'sage'];
-  if (st.some(x => x !== 'planned')) return ['In progress', 'amber'];
+  if (st.some(x => x !== 'planned')) return ['Under way', 'amber'];
   return ['Planned', ''];
 }
 function dayBlock(day) {

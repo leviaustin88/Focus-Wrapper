@@ -221,7 +221,7 @@ function seed() {
   }
   /* tonight's pre-shift: every line confirmed by the team, then the room approved by the GM seat before opening */
   {
-    const who = ['Sam', 'Jordan', 'Riley', 'Alex'], items = SERVICE_TYPES[0].pre.flatMap(([, list], i) => list.map((_, j) => `${i}.${j}`)), ticks = {};
+    const who = ['Sam', 'Rowan', 'Riley', 'Alex'], items = SERVICE_TYPES[0].pre.flatMap(([, list], i) => list.map((_, j) => `${i}.${j}`)), ticks = {};
     items.forEach((k, i) => ticks[k] = { by: who[i % 4], at: T(16, 6) + i * 70000 });
     st.preshift[dayKey(sim0)] = { svc: 'alacarte', ticks, approved: { by: 'Noor', at: T(16, 46) } };
     ev('preshift.approved', T(16, 46), { person: STAFF.noor.pid, place: VENUE.place, payload: { service: 'alacarte', items: items.length, for: dayKey(sim0) } });
@@ -241,7 +241,7 @@ function seed() {
   ['sam', 'jordan', 'riley', 'noor'].forEach((id, i) => ev('session.started', T(16, 30 + i * 3), { person: STAFF[id].pid, place: VENUE.place, payload: { kind: 'staff' } }));
 
   /* reads already on the access log */
-  st.access.push({ pid: maya.pid, by: STAFF.noor.pid, name: 'Noor', at: T(16, 42), purpose: 'pre-shift review' }, { pid: amara.pid, by: STAFF.noor.pid, name: 'Noor', at: T(16, 44), purpose: 'pre-shift review' }, { pid: amara.pid, by: STAFF.jordan.pid, name: 'Jordan', at: T(18, 31), purpose: 'seated at table 41' });
+  st.access.push({ pid: maya.pid, by: STAFF.noor.pid, name: 'Noor', at: T(16, 42), purpose: 'pre-shift review' }, { pid: amara.pid, by: STAFF.noor.pid, name: 'Noor', at: T(16, 44), purpose: 'pre-shift review' }, { pid: amara.pid, by: STAFF.jordan.pid, name: 'Rowan', at: T(18, 31), purpose: 'seated at table 41' });
 
   /* the week ahead: a believable book, auto-assigned by the same table logic the app uses */
   S = st;

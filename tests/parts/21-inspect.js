@@ -1,10 +1,10 @@
 /* Regressions from the full inspection: every finding the screen sweep and the four code reviews raised stays fixed. */
 module.exports = async ({ p, ok, tap, ev, voice, as }) => {
-  /* the screen sweep: tap targets reach 44, counting a hit area drawn by ::before or ::after */
+  /* the screen sweep: tap targets reach 44, counting a hit area drawn by ::before or ::after, by its insets or its own size */
   const small = () => p.evaluate(() => { const sh = document.querySelector('#sheet .sheet'), out = [];
     for (const e of (sh || document).querySelectorAll('button,[role=button],[data-a]')) { if (!e.getClientRects().length || (!sh && e.closest('#sheet')) || e.closest('svg') || getComputedStyle(e).visibility === 'hidden') continue;
       const r = e.getBoundingClientRect(); let h = r.height, w = r.width;
-      for (const pe of ['::before', '::after']) { const a = getComputedStyle(e, pe); if (a.content !== 'none' && a.position === 'absolute') { h = Math.max(h, r.height - 2 * Math.min(0, parseFloat(a.top) || 0)); w = Math.max(w, r.width - 2 * Math.min(0, parseFloat(a.left) || 0)); } }
+      for (const pe of ['::before', '::after']) { const a = getComputedStyle(e, pe); if (a.content !== 'none' && a.position === 'absolute') { h = Math.max(h, r.height - 2 * Math.min(0, parseFloat(a.top) || 0), parseFloat(a.height) || 0); w = Math.max(w, r.width - 2 * Math.min(0, parseFloat(a.left) || 0), parseFloat(a.width) || 0); } }
       if (h < 43.5 || w < 24) out.push(e.dataset.a + ':' + Math.round(w) + 'x' + Math.round(h)); }
     return [...new Set(out)]; });
   await as('alex'); await p.evaluate(() => { A.toMain(); A.tab({ t: 'book' }); A.bookView({ v: 'time' }); });

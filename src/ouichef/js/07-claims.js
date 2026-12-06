@@ -48,7 +48,7 @@ const CLAIMS = {
 const ORGANIC_MIN = 70, NOT_COUNTED = ['salt', 'soda'];
 const declared = id => (SITE.claims && SITE.claims[id]) || [];
 const orgOf = m => bestProduct(m) && bestProduct(m).organic ? 1 : 0;
-/* does a recipe hold a claim? From the house's products, or from what actually went in (of each material, the
+/* does a recipe hold a claim? From the house's products, or from what went in (of each material, the
    share that was organic) */
 function claimCheck(id, c, frac = {}) {
   const f = flat(id), ms = Object.keys(f);

@@ -37,7 +37,7 @@ const tablePlace = id => `${ROOMS[TABLES[id].room].place}.t${id}`;       // chil
 const STAFF = {
   alex: { name: 'Alex Rivera', role: 'Maître d’', home: 'book', level: 'manager' },
   sam: { name: 'Sam Patel', role: 'Server · Dining Room', home: 'floor', level: 'associate' },
-  jordan: { name: 'Jordan Lee', role: 'Captain · Dining Room', home: 'floor', level: 'lead' },
+  jordan: { name: 'Rowan Lee', role: 'Captain · Dining Room', home: 'floor', level: 'lead' },
   riley: { name: 'Riley Chen', role: 'Server · Garden Room', home: 'floor', level: 'associate' },
   noor: { name: 'Noor Haddad', role: 'General manager', home: 'book', level: 'gm' },
   dana: { name: 'Dana Whitfield', role: 'Operator', home: 'book', level: 'admin' },

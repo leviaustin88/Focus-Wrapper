@@ -18,7 +18,7 @@ function placeState(id) {
   const ws = S.wos.filter(w => w.rid === id && w.day === 0 && (w.pegs || []).some(p => p.outlet === HALL.outlet));
   if (!ws.length) return pill(`${fmtQty(onHand(id), r.u, id)} on hand`);
   const st = ws.map(woState);
-  return st.every(s => s === 'done') ? pill('Ready', 'sage') : st.some(s => s !== 'planned') ? pill('In progress', 'amber') : pill('Planned');
+  return st.every(s => s === 'done') ? pill('Ready', 'sage') : st.some(s => s !== 'planned') ? pill('Under way', 'amber') : pill('Planned');
 }
 function setupPill(st) {
   const x = (S.stations || {})[st.key], at = atMin(0, st.by), t = now();

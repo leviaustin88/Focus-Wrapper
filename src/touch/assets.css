@@ -116,3 +116,97 @@
 .cyc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:5px}
 /* a long type name keeps one line on its card; the claim tag steps under it */
 .card .ct{flex-wrap:wrap;row-gap:6px}.card .ct .eyebrow{white-space:nowrap}
+
+/* the head of a place: what it asks, in a line under the headline */
+.ahead .body{margin-top:-5px}
+.recs{display:flex;flex-direction:column}
+.recs .member:first-child{margin-top:0}
+.member>svg{width:16px;height:16px;color:var(--ink3)}
+
+/* supply: the closed loop, twelve stages round a ring you read by sliding a finger around it */
+.chain{position:relative;width:min(100%,290px);aspect-ratio:1;margin:0 auto;touch-action:none;-webkit-user-select:none;user-select:none}
+.chain svg{width:100%;height:100%}
+.chain .seg{fill:none;stroke:var(--line2);stroke-width:9;stroke-linecap:round;transition:stroke .25s}
+.chain .seg.on{stroke:color-mix(in srgb,var(--c1) 50%,transparent)}
+.chain .seg.sel{stroke:var(--c1)}
+.chain .dot{fill:var(--ink);stroke:none}
+.chain text{font:500 7px var(--mono);fill:var(--ink3);stroke:none;text-anchor:middle;letter-spacing:.04em}
+.chain text.sel{fill:var(--ink)}
+.chain .arrow{fill:none;stroke:var(--ink3);stroke-width:1.3}
+.chain .cc{position:absolute;inset:24%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;pointer-events:none}
+.chain .cc b{font:300 22px/1.1 var(--serif);color:var(--ink)}
+.chain .cc span:last-child{font-size:12px;line-height:1.3;color:var(--ink3)}
+.chain-cap{text-align:center;min-height:2.9em;margin:2px 8px 0}
+
+/* stock, counted the warehouse way */
+.stock{display:flex;flex-direction:column;gap:8px}
+.stk{display:flex;flex-direction:column;gap:8px;padding:13px 16px;border-radius:20px}
+.stk b{font:400 17px/1.2 var(--serif);color:var(--ink)}
+.stk .cts{display:flex;flex-wrap:wrap;gap:6px}
+.stk .cts span{display:inline-flex;align-items:baseline;gap:5px;padding:5px 9px;border-radius:10px;background:var(--neutral-bg);font-size:12.5px;color:var(--ink2)}
+.stk .cts span b{font:500 13px/1 var(--mono);color:var(--ink)}
+.stk .lead{font-size:13px;line-height:1.4;color:var(--ink3)}
+.steps{display:flex;gap:4px}
+.steps i{width:8px;height:8px;border-radius:50%;background:var(--line2)}
+.steps i.on{background:var(--sage-t)}
+
+/* cold: four units, each a history gauge of today from its lowest to its highest */
+.units{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.unit{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 10px 13px;border-radius:22px;text-align:center}
+.unit.sel{box-shadow:inset 0 0 0 1.5px var(--glow)}
+.unit .gauge{position:relative;width:100%;max-width:138px}
+.unit .gauge svg{display:block;width:100%;height:auto}
+.unit .gauge b{position:absolute;left:0;right:0;top:40%;font:300 25px/1 var(--serif);color:var(--ink)}
+.unit .nm{font:500 14px/1.2 var(--sans);color:var(--ink)}
+.unit .rg{font-size:12px;color:var(--ink3)}
+.unit .pill{margin-top:5px}
+.g-tr{fill:none;stroke:var(--line);stroke-width:7;stroke-linecap:round}
+.g-safe{fill:none;stroke:color-mix(in srgb,var(--sage-t) 40%,transparent);stroke-width:7}
+.g-day{fill:none;stroke:var(--c2);stroke-width:7;stroke-linecap:round}
+.g-day.hot{stroke:var(--coral-t)}
+.g-now{fill:var(--ink);stroke:var(--neutral-bg);stroke-width:1.5}
+.g-now.hot{fill:var(--coral-t)}
+
+/* twenty-four hours, read by sliding along them */
+.hist{padding:13px 13px 8px;border-radius:24px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.hist svg{display:block;width:100%;height:auto}
+.hcap{font-size:13.5px;line-height:1.4;color:var(--ink2);min-height:1.4em;margin-bottom:8px}
+.hcap b{font-weight:600;color:var(--ink)}
+.hist .band{fill:color-mix(in srgb,var(--sage-t) 16%,transparent);stroke:none}
+.hist .grid{stroke:var(--line);stroke-width:.6}
+.hist .ln{fill:none;stroke:var(--c2);stroke-width:1.6;stroke-linejoin:round}
+.hist .ev{fill:var(--ink);stroke:none}
+.hist .cur{stroke:var(--ink);stroke-width:.8;opacity:0}
+.hist .cd{fill:var(--ink);stroke:none;opacity:0}
+.hist.scrub .cur,.hist.scrub .cd{opacity:1}
+.axis{position:relative;height:15px;margin-top:5px}
+.axis span{position:absolute;top:0;transform:translateX(-50%);font:500 9px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:var(--ink3)}
+.axis span:first-child{transform:none}
+.axis span:last-child{transform:translateX(-100%)}
+.evs{margin-top:8px}
+
+/* seven days: a dot each, out of range in coral */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.week span{display:flex;flex-direction:column;align-items:center;gap:7px;padding:11px 0;border-radius:14px;background:var(--neutral-bg)}
+.week i{width:10px;height:10px;border-radius:50%;background:var(--sage-t)}
+.week .out i{background:var(--coral-t)}
+.week em{font:500 9px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;font-style:normal;color:var(--ink3)}
+.week .today{box-shadow:inset 0 0 0 1px var(--line2)}
+.week .today em{color:var(--ink)}
+
+/* the house's rules, as a list */
+.rule{list-style:none;padding:2px 16px;border-radius:22px}
+.rule li{padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4;color:var(--text)}
+.rule li:last-child{border-bottom:0}
+
+/* equipment: each machine with its life counted against what its maker expects */
+.machs{display:flex;flex-direction:column;gap:8px}
+.mach{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:68px;padding:12px 16px;border-radius:22px;text-align:left}
+.mach .lb{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mach b{font:400 18px/1.2 var(--serif);color:var(--ink)}
+.mach .lb>span:not(.lifebar){font-size:13px;line-height:1.35;color:var(--ink3)}
+.lifebar{display:block;height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:3px}
+.lifebar i{display:block;height:100%;width:calc(var(--f) * 100%);border-radius:2px;background:var(--c4)}
+.lifebar.late i{background:var(--amber-t)}
+.lifeg{display:flex;flex-direction:column;gap:6px}
+.lifeg .lifebar{height:8px;border-radius:4px}

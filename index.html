@@ -124,7 +124,7 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.4;stroke
 .btn:active:not(:disabled){transform:scale(.98);opacity:.85}
 .btn.primary{padding:0 26px;background:var(--action);border-color:var(--action-b);color:var(--action-ink);font-weight:600;box-shadow:var(--action-sh)}
 .btn.sm{min-height:36px;padding:0 13px;font-size:14px;border-radius:18px;position:relative}
-.btn.sm::after{content:'';position:absolute;inset:-4px 0}
+.btn.sm::after{content:'';position:absolute;inset:-5px 0}
 .btn.grow{flex:1;min-width:0}
 .btn.warn{color:var(--coral-t)}
 .btn .num{font:500 14px/1 var(--mono);opacity:.9}
@@ -182,7 +182,7 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .tabs{display:flex;gap:21px;border-bottom:1px solid var(--line)}
 .tabs button{position:relative;min-height:44px;padding:0;font:500 15px/1 var(--sans);color:var(--ink3);white-space:nowrap;flex:none}
 .tabs button[aria-pressed=true]{color:var(--ink)}
-.tabs button::before,.cats button::before{content:'';position:absolute;inset:0 -8px}
+.tabs button::before,.cats button::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:max(calc(100% + 16px),44px);transform:translateX(-50%)}
 .tabs button[aria-pressed=true]::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--ink)}
 .tabs .n{font:400 11px/1 var(--mono);margin-left:5px;color:var(--ink3)}
 .tabs .sp{flex:1}
@@ -255,7 +255,7 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .numgrid button.over{border-style:dashed;color:var(--ink3)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--line2);background:var(--sec);font:500 14px/1 var(--sans);color:var(--ink2);position:relative}
-.chip::after{content:'';position:absolute;inset:-4px 0}
+.chip::after{content:'';position:absolute;top:-5px;bottom:-5px;left:50%;width:max(100%,44px);transform:translateX(-50%)}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--flat)}
 .chip.al[aria-pressed=true]{background:var(--coral-t);border-color:var(--coral-t);color:#fff}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -378,7 +378,7 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 .st.pending .sr{color:var(--ink);font-weight:500}
 .st .link{min-height:34px}
 .st .link.plain{position:relative}.st .link.plain::after{content:'';position:absolute;inset:-5px 0}
-.kv .f .link{position:relative}.kv .f .link::before{content:'';position:absolute;inset:-9px 0}
+.kv .f .link{position:relative}.kv .f .link::before{content:'';position:absolute;top:-9px;bottom:-9px;left:50%;width:max(100%,44px);transform:translateX(-50%)}
 /* ---------- pace chart: one series, a labeled limit, counts only where over ---------- */
 .pacechart{margin-top:21px}
 .pc-plot{position:relative;display:flex;align-items:flex-end;gap:2px;height:89px;border-bottom:1px solid var(--line2)}
@@ -400,7 +400,7 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 :root[data-density=compact] .flags{margin-top:3px}
 :root[data-density=compact] .gh{margin-top:21px}
 .gh .link.plain,.sec-l .link.plain{position:relative}
-.gh .link.plain::after,.sec-l .link.plain::after{content:'';position:absolute;inset:-9px 0}
+.gh .link.plain::after,.sec-l .link.plain::after{content:'';position:absolute;top:-9px;bottom:-9px;left:50%;width:max(100%,44px);transform:translateX(-50%)}
 
 /* ---------- more styles. Beyond: the AETHER Beyond palette. Mariana: from lilli-style.js. Nacre: the QUID Brand Kit film.
    Papyrus: built on the AETHER Paper tokens. Chromium: a first reading, with no source yet. ---------- */
@@ -862,7 +862,7 @@ const tablePlace = id => `${ROOMS[TABLES[id].room].place}.t${id}`;       // chil
 const STAFF = {
   alex: { name: 'Alex Rivera', role: 'Maître d’', home: 'book', level: 'manager' },
   sam: { name: 'Sam Patel', role: 'Server · Dining Room', home: 'floor', level: 'associate' },
-  jordan: { name: 'Jordan Lee', role: 'Captain · Dining Room', home: 'floor', level: 'lead' },
+  jordan: { name: 'Rowan Lee', role: 'Captain · Dining Room', home: 'floor', level: 'lead' },
   riley: { name: 'Riley Chen', role: 'Server · Garden Room', home: 'floor', level: 'associate' },
   noor: { name: 'Noor Haddad', role: 'General manager', home: 'book', level: 'gm' },
   dana: { name: 'Dana Whitfield', role: 'Operator', home: 'book', level: 'admin' },
@@ -1408,7 +1408,7 @@ function seed() {
   }
   /* tonight's pre-shift: every line confirmed by the team, then the room approved by the GM seat before opening */
   {
-    const who = ['Sam', 'Jordan', 'Riley', 'Alex'], items = SERVICE_TYPES[0].pre.flatMap(([, list], i) => list.map((_, j) => `${i}.${j}`)), ticks = {};
+    const who = ['Sam', 'Rowan', 'Riley', 'Alex'], items = SERVICE_TYPES[0].pre.flatMap(([, list], i) => list.map((_, j) => `${i}.${j}`)), ticks = {};
     items.forEach((k, i) => ticks[k] = { by: who[i % 4], at: T(16, 6) + i * 70000 });
     st.preshift[dayKey(sim0)] = { svc: 'alacarte', ticks, approved: { by: 'Noor', at: T(16, 46) } };
     ev('preshift.approved', T(16, 46), { person: STAFF.noor.pid, place: VENUE.place, payload: { service: 'alacarte', items: items.length, for: dayKey(sim0) } });
@@ -1428,7 +1428,7 @@ function seed() {
   ['sam', 'jordan', 'riley', 'noor'].forEach((id, i) => ev('session.started', T(16, 30 + i * 3), { person: STAFF[id].pid, place: VENUE.place, payload: { kind: 'staff' } }));
 
   /* reads already on the access log */
-  st.access.push({ pid: maya.pid, by: STAFF.noor.pid, name: 'Noor', at: T(16, 42), purpose: 'pre-shift review' }, { pid: amara.pid, by: STAFF.noor.pid, name: 'Noor', at: T(16, 44), purpose: 'pre-shift review' }, { pid: amara.pid, by: STAFF.jordan.pid, name: 'Jordan', at: T(18, 31), purpose: 'seated at table 41' });
+  st.access.push({ pid: maya.pid, by: STAFF.noor.pid, name: 'Noor', at: T(16, 42), purpose: 'pre-shift review' }, { pid: amara.pid, by: STAFF.noor.pid, name: 'Noor', at: T(16, 44), purpose: 'pre-shift review' }, { pid: amara.pid, by: STAFF.jordan.pid, name: 'Rowan', at: T(18, 31), purpose: 'seated at table 41' });
 
   /* the week ahead: a believable book, auto-assigned by the same table logic the app uses */
   S = st;
