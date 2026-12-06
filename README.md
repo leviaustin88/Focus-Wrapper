@@ -6,7 +6,7 @@ The thinking behind it is in the brief, *TABLESIDE · The Brief*. This file desc
 
 It is a working prototype. Everything is one self-contained file, `index.html`. Fonts, styles, brand files and code are inlined, so it opens on any phone or browser with no server and no signal.
 
-The same repository builds three more apps on the same platform: **OUI CHEF**, the back of house, in `ouichef.html`; **F&BI COMMAND**, the building's command center, in `command.html`; and **POCKET OPS**, the operating environment that publishes tomorrow across the building, in `pocketops.html`. They are described in [OUI CHEF](#oui-chef), [F&BI COMMAND](#fbi-command) and [POCKET OPS](#pocket-ops) below. **Fingertip Home**, in `fingertip.html`, is a touch-first sample of the Home Screen and the corner keys across all four; see [Fingertip Home](#fingertip-home). The **Object Library**, in `objects.html`, is the Universal Object Record on the same touch frame; see [Object Library](#object-library).
+The same repository builds three more apps on the same platform: **OUI CHEF**, the back of house, in `ouichef.html`; **F&BI COMMAND**, the building's command center, in `command.html`; and **POCKET OPS**, the operating environment that publishes tomorrow across the building, in `pocketops.html`. They are described in [OUI CHEF](#oui-chef), [F&BI COMMAND](#fbi-command) and [POCKET OPS](#pocket-ops) below. **Fingertip Home**, in `fingertip.html`, is a touch-first sample of the Home Screen and the corner keys across all four; see [Fingertip Home](#fingertip-home). The **Asset Manager**, in `assets.html`, is its own app on the same touch frame: every asset filed by type, with Procurement & Product as the cycle, and one Universal Object Record behind each; see [Asset Manager](#asset-manager).
 
 ## Open it
 
@@ -562,24 +562,42 @@ Open `fingertip.html` on a phone. Hold the orb until it fills, then lift. Sound 
 - **Integrations.** Nothing is sent. Invite, share and publish only say what they would do.
 - **Haptics on a desktop.** They do nothing; a phone is needed to feel them.
 
-## Object Library
+## Asset Manager
 
-A touch-first sample of the Universal Object Record, built on the same frame as Fingertip Home. It holds four objects, with one record each. Every image, model, drawing and file is a view of that record, made from one revision, and the record says what each view may be used for. The sample runs on its own morning. The objects, people and figures are made up, and it shares no record with the other apps.
+The Asset Manager is its own app, beside Pocket Ops, LAD Studio and MA|KR. Pocket Ops keeps the day-to-day work of using and caring for assets. This is a touch-first sample of it, built on the same frame as Fingertip Home. It holds four objects, with one record each. Every image, model, drawing and file is a view of that record, made from one revision, and the record says what each view may be used for. The sample runs on its own morning. The objects, people and figures are made up, and it shares no record with the other apps.
 
-It is one self-contained file, `objects.html`.
+It is one self-contained file, `assets.html`.
 
 ### Open it
 
-Open `objects.html` on a phone. Hold the orb until it fills, then lift. The rings on Home show how far each object has matured, from M0 to M6.
+Open `assets.html` on a phone. Hold the orb until it fills, then lift. The rings on Home show how far each object has matured, from M0 to M6.
+
+### Asset types
+
+Every asset is filed under a type, and Home lists them under the deck. Tap one to see what is filed under it, and tap an entry to open it.
+
+- **Procurement & Product.** The cycle. Every asset starts here, bought or made. The steps:
+  1. A need
+  2. Check what is owned
+  3. Buy or make
+  4. Check it
+  5. Register by type
+
+  The sample files three things here: the chair (a design), the table pieces not yet checked or made, and Saturday's request for 24 coupes.
+- **Furniture.** The table pieces checked as built.
+- **Glassware.** The two lots of coupes.
+- **Equipment.** The beverage cooler.
+
+Work moves things between types. When Lot B fills Saturday's request, the request closes and nothing is bought. When piece 05 is verified, it leaves Procurement & Product and moves to Furniture.
 
 ### The four objects
 
 | Object | How it came to be | Where it is | What it asks of you |
 |---|---|---|---|
-| Oak reading chair, LAD Studio | Designed first (pipeline B) | M3 Parametric. Stage 3, Prototyping | Rights for the cane texture, three checks, then a hold to make it Engineered |
-| Ribbed coupe glass, Pocket Ops | Digitized from the real one (pipeline A) | M2 Spatial. Stage 9, Utilization. Counted by lot | Use the 24 in storage for Saturday before anyone buys new |
-| Lava side table, MA\|KR LUXE | Designed first | M5 Production master. Stage 6, Manufacturing. An edition of 10 | Check piece 05 against the master |
-| Beverage cooler, Pocket Ops | Bought in | M2 Spatial. Stage 10, Maintenance. A live twin | Restock against the planogram, and log the coil cleaning |
+| Oak reading chair. Procurement & Product | Designed first (pipeline B) | M3 Parametric. Stage 3, Prototyping | Rights for the cane texture, three checks, then a hold to make it Engineered |
+| Ribbed coupe glass. Glassware | Digitized from the real one (pipeline A) | M2 Spatial. Stage 9, Utilization. Counted by lot | Use the 24 in storage for Saturday before anyone buys new |
+| Lava side table, MA\|KR LUXE. Procurement & Product; checked pieces in Furniture | Designed first | M5 Production master. Stage 6, Manufacturing. An edition of 10 | Check piece 05 against the master |
+| Beverage cooler. Equipment | Bought in | M2 Spatial. Stage 10, Maintenance. A live twin | Restock against the planogram, and log the coil cleaning |
 
 ### What every object shows
 
@@ -621,7 +639,7 @@ Open `objects.html` on a phone. Hold the orb until it fills, then lift. The ring
   - `src/touch/frame.html` is the page and the shared styles.
   - `feel.js` holds the looks, haptics, sound and small helpers.
   - `frame.js` holds the corner keys, fans, rail, rings, deck, sheets, swipe rows, long key, drag, edge back and reach.
-- **Each app.** It adds a script and a style sheet: `fingertip.js` and `fingertip.css`, or `objects.js` and `objects.css`. Through these, it tells the frame:
+- **Each app.** It adds a script and a style sheet: `fingertip.js` and `fingertip.css`, or `assets.js` and `assets.css`. Through these, it tells the frame:
   - its apps, rings and asks
   - its views and long keys
   - what a swipe means
@@ -648,7 +666,7 @@ They need Playwright and the built files.
 - `node tests/pocketops.js` walks POCKET OPS with 381 checks: no client, vendor or building name anywhere in the build, the six seats and their safe fields, the clock, the change engine worked again by hand (what each revision remakes and carries forward), records and their sums, the proof, screens and print, an approval bound to its content and undone, publishing blocked until every unchanged group is confirmed, the allergen hold lifted by food safety, reserving and swapping (and the approvals it makes stale), Kai's card and the signed demonstration, publication and its seventeen jobs, the clock to tomorrow's opening (a forward ledger, delivery at 5:00 PM, the offline screen never acknowledged), the gates and releasing with exceptions, the camera's proposals, the served outlets released by their leads, the lotus, the library, the ledger, voice and tap targets.
 - `node tests/pocketops-stress.js` runs other afternoons with 2,561 checks: nothing approved (every outlet opens on today's versions and nothing claims a change), a late publication with the allergen change never verified, a change after publication published again, every sheet for every seat at 4:00 PM, at opening and at noon, all ten styles, and a reservation undone.
 - `node tests/fingertip.js` walks Fingertip Home with 138 checks: arrival, each corner key held, flicked and tapped, the pearl's live preview, the rail and its pause, the rings read by touch, swipe rows and undo, the wheel and a batch fired, people dragged to outlets, hold to commit (lifting early does nothing), sheets let go by dragging, edge back, the leaf's double tap, reach, every setting kept, the feel test's switches, every look, three phone sizes, voice and tap targets.
-- `node tests/objects.js` walks the Object Library with 206 checks: arrival, the rings, the chair's checks swiped both ways with undo, the long key held early and through, files remade and passed, a revision that makes geometry files go out of date and its undo, the ladder read by sliding, the glass's lots (the one in service refused, the stored one allocated), the table's pieces and piece 05 verified, the cooler's shelves and its service, every lotus answer tagged, the invite, every look, three phone sizes (each object, and every fan inside the screen), voice and tap targets.
+- `node tests/assets.js` walks the Asset Manager with 223 checks: arrival, the asset types (the cycle's steps and what is filed under each type, and how that moves as the request closes and piece 05 is verified), the rings, the chair's checks swiped both ways with undo, the long key held early and through, files remade and passed, a revision that makes geometry files go out of date and its undo, the ladder read by sliding, the glass's lots (the one in service refused, the stored one allocated), the table's pieces and piece 05 verified, the cooler's shelves and its service, every lotus answer tagged, the invite, every look, three phone sizes (each object, and every fan inside the screen), voice and tap targets.
 - `node tests/ouichef-stress.js hotel` and `node tests/ouichef-stress.js tower` are random-tap runs of 5,400 actions each across the six seats, auditing the chain, lots, batches, orders, signatures, names in the ledger, the lift plan, the pars, stray values and the frame.
 
 ## Working on it
@@ -682,12 +700,12 @@ src/
                   the house, actions, and the shell hooks
     css/          its own styles
   touch/          the touch frame (frame.html, feel.js, frame.js) and its two apps: Fingertip Home (fingertip.js,
-                  fingertip.css) and the Object Library (objects.js, objects.css, and its images in img/)
+                  fingertip.css) and the Asset Manager (assets.js, assets.css, and its images in img/)
 tests/            walkthrough and stress scripts for each app
   parts/          a module's own checks, run by the walkthrough from a fresh night
 build.mjs         builds each app into one self-contained file: TABLESIDE into index.html, OUI CHEF into ouichef.html,
                   F&BI COMMAND into command.html, POCKET OPS into pocketops.html,
-                  Fingertip Home into fingertip.html, the Object Library into objects.html
+                  Fingertip Home into fingertip.html, the Asset Manager into assets.html
 ```
 
 An app's scripts and the platform's are read in one file-name order: 00 to 09 are the platform's foundations, 10 to 89 the app, 99 the platform's runtime. An app tells the platform what differs through `SHELL` (the corner key, the lotus's name, the door line, the look, the boot) and adds its own event types to `EV`.

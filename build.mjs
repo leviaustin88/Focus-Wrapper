@@ -82,7 +82,7 @@ for (const a of APPS) {
   const tfonts = fonts.split('\n').filter(f => !/Nothing You Could Do|font-style:italic/.test(f)).join('\n');
   const touch = [
     { out: 'fingertip.html', title: 'Fingertip Home', short: 'Fingertip', app: 'fingertip', note: 'touch sample' },
-    { out: 'objects.html', title: 'Object Library', short: 'Objects', app: 'objects', note: 'object library' },
+    { out: 'assets.html', title: 'Asset Manager', short: 'Assets', app: 'assets', note: 'asset manager' },
   ];
   for (const t of touch) {
     if (!existsSync(new URL(`./src/touch/${t.app}.js`, import.meta.url))) continue;

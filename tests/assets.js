@@ -1,16 +1,17 @@
-/* Object Library walkthrough: arrival, the maturity rings, then each object end to end. The chair's checks swiped
+/* Asset Manager walkthrough: arrival, the maturity rings, the asset types (Procurement & Product is the cycle, and
+   what is filed under each type moves as work is done), then each object end to end. The chair's checks swiped
    right and left, the rights fix and its undo, the long key that raises it to M4, representations remade and passed,
    a revision that makes geometry files go out of date and its undo, and the ladder read by sliding. The glass: a lot
    in service refused, the stored lot dragged onto the reception and allocated. The table: pieces opened, piece 05
    verified. The cooler: shelves swiped, the coil cleaning held. Then the lotus questions, the invite, every look,
    three phone sizes, voice and tap targets.
-   Run: node build.mjs && node tests/objects.js */
+   Run: node build.mjs && node tests/assets.js */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
 (async () => {
-  const file = path.resolve(__dirname, '../objects.html');
+  const file = path.resolve(__dirname, '../assets.html');
   const html = fs.readFileSync(file, 'utf8'), text = html.replace(/data:[^"')]+/g, '');
   const banned = ['Morgan Stanley', '1585', 'Broadway', 'Greenmarket', 'Book Club', 'Creative Studio', 'Command Center', 'The Porch', 'Iron Bistro', 'Midtown Deli', 'Farmer’s Market', "Farmer's Market", 'Market Bar',
     'Clean & Simpl', 'Garden Table', 'Chef’s Showcase', "Chef's Showcase", 'Café XYZ', 'cafexyz', 'Thrive', 'Fauchon', 'A Study in Bloom', 'Elyxair', 'Studio 555', 'Le Petite', 'HYDR8', 'Planet Forward',
@@ -59,7 +60,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   const noWide = async where => ok(await ev(() => [...document.querySelectorAll('#app *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !e.closest('.deck,#ripples,#aura,.lenses'); }).length) === 0, `${where}: nothing wider than the screen`);
 
   /* arrival */
-  ok(await p.title() === 'Object Library', 'the page is named Object Library');
+  ok(await p.title() === 'Asset Manager', 'the page is named Asset Manager');
   ok(/One record each/.test(await ev(() => document.querySelector('#arrive').textContent)), 'the arrival says one record each');
   await voice('arrival');
   await hold('#orb', 1350); await p.waitForTimeout(900);
@@ -67,7 +68,23 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   ok(await ev(() => ['leaf', 'invite', 'pearl', 'lotus'].every(k => document.querySelector(`.key[data-k=${k}]`))), 'the four corner keys are there');
   ok(await h1() === 'Four objects want you', 'home: four objects want you');
   ok(await ev(() => document.querySelectorAll('.card[data-app]').length === 4 && [...document.querySelectorAll('.rail button')].map(b => b.textContent).join() === 'Chair,Glass,Table,Cooler'), 'four cards, and the rail names them');
+  ok(await ev(() => /Asset Manager/.test(document.querySelector('.hello .eyebrow').textContent)), 'home is the Asset Manager');
+  ok(await ev(() => [...document.querySelectorAll('.card .ct .eyebrow')].map(e => e.textContent).join() === 'Procurement & Product,Glassware,Procurement & Product,Equipment'), 'each card names its asset type');
+  const types = () => ev(() => [...document.querySelectorAll('.type')].map(t => t.querySelector('b').textContent + ': ' + t.querySelector('.lb span').textContent));
+  ok((await types()).join(' | ') === 'Procurement & Product: One design, six table pieces and one request | Furniture: Four table pieces, as built | Glassware: 72 coupes in two lots | Equipment: One beverage cooler', 'four asset types on Home, each with what is filed under it: ' + (await types()).join(' | '));
+  ok(await ev(() => document.querySelector('.type[data-t=pp]').classList.contains('cycle') && /The cycle/.test(document.querySelector('.type[data-t=pp]').textContent)), 'Procurement & Product is marked as the cycle');
   await voice('home'); await targets('home'); await noWide('home');
+  await into('.type[data-t=pp]'); await tap('.type[data-t=pp]');
+  ok(await ev(() => /Procurement & Product/.test(document.querySelector('.sheet h2').textContent) && [...document.querySelectorAll('.cyc .pill')].map(p => p.textContent).join() === 'A need,Check what is owned,Buy or make,Check it,Register by type'), 'its sheet shows the cycle: a need, check what is owned, buy or make, check it, register by type');
+  ok(await ev(() => [...document.querySelectorAll('.member b')].map(b => b.textContent).join() === 'Oak reading chair,Lava side table, piece 05,Lava side table, pieces 06 to 10,24 coupes for Saturday' && document.querySelectorAll('.member .tag').length === 4), 'filed under it: the chair design, piece 05, pieces 06 to 10, and Saturday’s request, each tagged');
+  await voice('the cycle'); await targets('the cycle');
+  await tap('.member[data-o=table]'); await p.waitForTimeout(500);
+  ok(await view() === 'app' && await h1() === 'Edition 05 is made. Check it against the master' && await ev(() => document.querySelector('.ahead .eyebrow').textContent) === 'Asset Manager · Procurement & Product', 'a tap on piece 05 opens the table, filed under Procurement & Product');
+  await back();
+  await into('.type[data-t=glassware]'); await tap('.type[data-t=glassware]');
+  ok(await ev(() => [...document.querySelectorAll('.member b')].map(b => b.textContent).join() === 'Lot A, 48 coupes,Lot B, 24 coupes' && /Deployed, Lobby café bar/.test(document.querySelector('.sheet').textContent)), 'Glassware holds two lots, each with its state and place');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  await ev(() => { document.querySelector('#homeScroll').scrollTop = 0; }); await p.waitForTimeout(200);
 
   /* the rings: each is how far one object has matured, M0 to M6 */
   { const r = await box('#pulse'); await p.mouse.move(r.x + r.width / 2, r.y + r.height * (100 - 92) / 200); await p.mouse.down(); await p.waitForTimeout(150);
@@ -83,6 +100,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   await open('chair');
   ok(await view() === 'app' && await h1() === 'The cane texture has no rights evidence', 'the chair leads with what blocks it: the cane texture’s rights');
   ok(await ev(() => /NOT RECORDED/.test(document.querySelector('.ahead').textContent) && /OBJ-CHAIR-001 · Rev 3/.test(document.querySelector('.ahead .mono').textContent)), 'tagged not recorded, with its code and revision');
+  ok(await ev(() => document.querySelector('.ahead .eyebrow').textContent) === 'Asset Manager · Procurement & Product', 'the chair is filed under Procurement & Product');
   ok(await ev(() => /Stage 03 of 12 · Prototyping · LAD Studio/.test(document.querySelector('.ident').textContent) && document.querySelector('.ident img').src.startsWith('data:image/jpeg')), 'it says where it is in its life, with its reference image');
   ok(await ev(() => document.querySelectorAll('.ladder .st.on').length === 4 && document.querySelector('.ladder .st.cur em').textContent === 'M3'), 'the ladder shows M0 to M3 reached, M3 current');
   ok(await midLabel() === 'Record four more checks' && await ev(() => document.querySelector('#mid .hold').getAttribute('aria-disabled')) === 'true', 'the long key waits on four checks');
@@ -162,6 +180,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   ok(await h1() === 'Saturday needs 24 coupes. You own 24 in storage', 'the glass leads with Saturday’s need and what is in storage');
   ok(await ev(() => /Buying new: \$432\.00/.test(document.querySelector('.need').textContent)), 'buying new would cost $432.00');
   ok(await midLabel() === 'Drag a lot first', 'the long key waits for a lot');
+  ok(await ev(() => document.querySelector('.ahead .eyebrow').textContent) === 'Asset Manager · Glassware', 'the glass is filed under Glassware');
   await voice('glass'); await targets('glass'); await noWide('glass');
   await hold('#mid .hold', 1300);
   ok(/Drag Lot B onto the reception first/.test(await toastText()), 'holding without a lot says what to do');
@@ -193,8 +212,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   await hold('#mid .hold', 1250);
   ok(/Piece 05 is as built against Rev 2/.test(await toastText()) && await h1() === 'Five of ten made and verified', 'a full hold verifies piece 05');
-  ok(await ev(() => document.querySelectorAll('.pc.verified').length === 5), 'five pieces as built');
+  ok(await ev(() => document.querySelectorAll('.pc.verified').length === 5) && /moves to Furniture/.test(await toastText()), 'five pieces as built; piece 05 moves to Furniture');
   await back();
+  ok((await types()).slice(0, 2).join(' | ') === 'Procurement & Product: One design and five table pieces | Furniture: Five table pieces, as built', 'Home: the request has closed and piece 05 has left the cycle for Furniture: ' + (await types()).join(' | '));
 
   /* the cooler: a live twin against its planogram */
   await open('cooler');
@@ -221,6 +241,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
     await hold('.k-lotus', 700); await tap(`.fp[data-i="${i}"]`);
     const a = await ev(() => [document.querySelectorAll('.answer').length, document.querySelectorAll('.answer .tag').length, document.querySelector('.sheet').textContent]);
     ok(a[0] > 0 && a[0] === a[1], `${qs[i]}: every answer line tagged (${a[1]} of ${a[0]})`);
+    if (i === 3) ok(/Furniture: Lava side table, piece 05/.test(a[2]) && /Glassware: Lot B, 24 coupes/.test(a[2]) && /Equipment: Beverage cooler/.test(a[2]), 'what we own, by type');
     if (i === 4) ok(/Unbolt, refinish and reuse the frame/i.test(a[2]) && /FORECAST/.test(a[2]), 'how it comes apart: the chair’s way back is on record now; the table’s is a forecast');
     if (i === 5) ok(/Stage 04 of 12/.test(a[2]) && /Stage 09 of 12/.test(a[2]) && /Recovery|Maintenance/.test(a[2]), 'where each one is in its life, by stage');
     await voice(`lotus ${i}`);

@@ -24,6 +24,7 @@ function homeHTML() {
       <div class="ctr" id="ctr"></div>
     </div>
     <div class="deck" id="deck" aria-label="${esc(HOME.deck)}">${APPS.map((a, i) => cardHTML(a, i)).join('')}</div>
+    ${HOME.below ? `<div id="homeBelow">${HOME.below()}</div>` : ''}
     <p class="hint">Hold any corner, slide, lift</p>
   </div>`;
 }
@@ -63,6 +64,7 @@ function refreshHome() {
   if (!$('#v-home').children.length) return;
   $('#homeH').textContent = HOME.head();
   $$('#deck .card').forEach(el => { const a = APP[el.dataset.app]; el.outerHTML = cardHTML(a, +el.dataset.i); });
+  if (HOME.below && $('#homeBelow')) $('#homeBelow').innerHTML = HOME.below();
   applyMethod(); paintPulse(); tiltDeck();
 }
 

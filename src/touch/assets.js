@@ -1,6 +1,7 @@
 /* ==========================================================================
-   The Object Library: the universal object record of LiQUID OS, on the touch frame. Part two of three: the app.
-   One record per object. An image, a 3D file, a drawing or a listing is a representation of the object; the record
+   The Asset Manager: its own app, on the touch frame. Part two of three: the app.
+   Every asset is filed by type. Procurement & Product is the cycle: a need, a check of what is owned, then buying
+   or making, a check, and registering it under its type. One record per object. An image, a 3D file, a drawing or a listing is a representation of the object; the record
    holds their revisions, how far the object has matured (M0 to M6) and what each representation may be used for.
    Four sample objects, one of each kind of identity:
    the chair is designed first (pipeline B) and has no physical piece yet; the glass was digitized from the shelf
@@ -28,8 +29,8 @@ const LEVELS = [
 /* the life of a product, and who works on it at each stage */
 const STAGES = [
   ['Intelligence', 'LiQUID OS'], ['Conception', 'LAD Studio'], ['Prototyping', 'LAD Studio'], ['Engineering', 'MA|KR'],
-  ['Certification', 'MA|KR'], ['Manufacturing', 'MA|KR'], ['Distribution', 'POCKET OPS'], ['Placement', 'LAD Studio'],
-  ['Utilization', 'POCKET OPS'], ['Maintenance', 'POCKET OPS'], ['Circulation', 'POCKET OPS'], ['Recovery', 'MA|KR'],
+  ['Certification', 'MA|KR'], ['Manufacturing', 'MA|KR'], ['Distribution', 'Asset Manager'], ['Placement', 'LAD Studio'],
+  ['Utilization', 'POCKET OPS'], ['Maintenance', 'POCKET OPS'], ['Circulation', 'Asset Manager'], ['Recovery', 'MA|KR'],
 ];
 /* what the record lets its representations be used for, by the level the object has reached */
 const USES = [
@@ -38,24 +39,33 @@ const USES = [
 ];
 /* the Universal Object Protocol: what every object must declare before it enters the library */
 const PROTOCOL = ['Identity', 'Units', 'Coordinates', 'Geometry', 'Materials', 'Parts', 'Provenance', 'Rights', 'Approval', 'Versions', 'Uses'];
-/* the life of a physical asset in service, as Pocket Ops tracks it */
+/* the life of a physical asset in service, as the Asset Manager tracks it */
 const LIFE = ['Specified', 'Acquired', 'Registered', 'Allocated', 'Deployed', 'Inspected', 'Recovered', 'Redeployed'];
+/* asset types. Procurement & Product is the cycle every asset passes through: bought or made, then checked and
+   registered under its type. What comes back is checked against new needs before anything is bought */
+const TYPES = [
+  { id: 'pp', n: 'Procurement & Product' },
+  { id: 'furniture', n: 'Furniture' },
+  { id: 'glassware', n: 'Glassware' },
+  { id: 'equipment', n: 'Equipment' },
+];
+const CYCLE = ['A need', 'Check what is owned', 'Buy or make', 'Check it', 'Register by type'];
 const PIPE = {
   A: ['Pipeline A · Digitized from the real one', ['Photograph', 'Measure', 'Reconstruct', 'Identify', 'Validate', 'Register']],
   B: ['Pipeline B · Designed first', ['Research', 'Design', 'Prototype', 'Engineer', 'Approve', 'Manufacture']],
 };
 
 const APPS = [
-  { id: 'chair', app: 'LAD STUDIO', name: 'Chair', c: 'var(--c1)' },
-  { id: 'glass', app: 'POCKET OPS', name: 'Glass', c: 'var(--c2)' },
-  { id: 'table', app: 'MA|KR LUXE', name: 'Table', c: 'var(--c3)' },
-  { id: 'cooler', app: 'POCKET OPS', name: 'Cooler', c: 'var(--c4)' },
+  { id: 'chair', app: 'Procurement & Product', name: 'Chair', c: 'var(--c1)' },
+  { id: 'glass', app: 'Glassware', name: 'Glass', c: 'var(--c2)' },
+  { id: 'table', app: 'Procurement & Product', name: 'Table', c: 'var(--c3)' },
+  { id: 'cooler', app: 'Equipment', name: 'Cooler', c: 'var(--c4)' },
 ];
 
 const S = {
   view: 'home', card: 0, reach: false, log: [],
   chair: {
-    n: 'Oak reading chair', code: 'OBJ-CHAIR-001', rev: 3, lvl: 3, stage: 3, pipe: 'B', piped: 3, img: '__IMG_chair__', events: 6,
+    n: 'Oak reading chair', type: 'pp', code: 'OBJ-CHAIR-001', rev: 3, lvl: 3, stage: 3, pipe: 'B', piped: 3, img: '__IMG_chair__', events: 6,
     family: 'Lounge seating', variants: 'Natural oak, Smoked oak', seat: 42, dims: '78 × 82 × 80 cm', units: 'Centimeters, modeled',
     revs: [[1, 'First form'], [2, 'Open sides'], [3, 'Slim arms, cane back']], apart: false,
     checks: [
@@ -82,7 +92,7 @@ const S = {
     ],
   },
   glass: {
-    n: 'Ribbed coupe glass', code: 'OBJ-GLASS-014', rev: 1, lvl: 2, stage: 9, pipe: 'A', piped: 6, img: '__IMG_glass__', events: 14,
+    n: 'Ribbed coupe glass', type: 'glassware', code: 'OBJ-GLASS-014', rev: 1, lvl: 2, stage: 9, pipe: 'A', piped: 6, img: '__IMG_glass__', events: 14,
     family: 'Glassware', variants: 'One', dims: '5.1 in tall, 4.5 in across, 7.5 oz', units: 'Inches and ounces, measured',
     each: 18, done: false, pending: null,
     lots: [{ id: 'A', q: 48, st: 4, at: 'Lobby café bar' }, { id: 'B', q: 24, st: 6, at: 'Events storage, crate 24' }],
@@ -96,7 +106,7 @@ const S = {
     parts: [['Crystal', 'Bowl and stem, one piece', 'Lead-free crystal', 'Chipped glasses leave service for glass recycling']],
   },
   table: {
-    n: 'Lava side table', code: 'OBJ-TABLE-007', rev: 2, lvl: 5, stage: 6, pipe: 'B', piped: 6, img: '__IMG_table__', events: 23,
+    n: 'Lava side table', type: 'pp', code: 'OBJ-TABLE-007', rev: 2, lvl: 5, stage: 6, pipe: 'B', piped: 6, img: '__IMG_table__', events: 23,
     family: 'Side tables', variants: 'Basalt', dims: '40 cm across, 45 cm tall, 18.0 kg', units: 'Centimeters and kilograms, engineered',
     master: [['Height', 45.0, 'cm'], ['Diameter', 40.0, 'cm'], ['Weight', 18.0, 'kg']], tol: .5,
     pieces: [
@@ -120,7 +130,7 @@ const S = {
     ],
   },
   cooler: {
-    n: 'Beverage cooler', code: 'OBJ-COOLER-003', rev: 1, lvl: 2, stage: 10, pipe: 'A', piped: 6, img: '', events: 41,
+    n: 'Beverage cooler', type: 'equipment', code: 'OBJ-COOLER-003', rev: 1, lvl: 2, stage: 10, pipe: 'A', piped: 6, img: '', events: 41,
     family: 'Refrigeration', variants: 'Glass door, one section', dims: '30 in wide, 32 in deep, 78 in tall', units: 'Inches, from the maker’s drawing',
     temp: 37, read: 10 * 60 + 40, doors: 64, serviced: false,
     shelves: [
@@ -198,22 +208,41 @@ const ASKS = {
     return { h: `The cooler holds at ${o.temp}°F`, b: `Read at ${hm(o.read)}. Next coil cleaning in three months.`, t: 'VERIFIED' };
   },
 };
+const MEMBERS = {
+  pp: () => [
+    [S.chair.n, `A design at Rev ${S.chair.rev}, ${LEVELS[S.chair.lvl][1]}. Not released to make`, 'COMMITTED', 'chair'],
+    ...S.table.pieces.filter(p => p.st === 'made').map(p => [`${S.table.n}, piece ${two(p.no)}`, 'Made, waiting for its check against the master', 'COMMITTED', 'table']),
+    [`${S.table.n}, pieces ${two(made() + 1)} to 10`, `${word(10 - made())} to make, to order`, 'FORECAST', 'table'],
+    ...(S.glass.done ? [] : [[`${S.glass.need.q} coupes for ${S.glass.need.when}`, 'A request. Owned lots are checked before anything is bought', 'CALCULATED', 'glass']]),
+  ],
+  furniture: () => S.table.pieces.filter(p => p.st === 'verified').map(p => [`${S.table.n}, piece ${two(p.no)}`, p.at, 'VERIFIED', 'table']),
+  glassware: () => S.glass.lots.map(l => [`Lot ${l.id}, ${l.q} coupes`, `${LIFE[l.st]}, ${l.at}`, 'VERIFIED', 'glass']),
+  equipment: () => [[S.cooler.n, `Market hall, grab-and-go wall. ${S.cooler.temp}°F at ${hm(S.cooler.read)}`, 'VERIFIED', 'cooler']],
+};
+const SUMMARY = {
+  pp: () => cap(listJoin(['one design', `${word(10 - verified(), 1)} table ${plural(10 - verified(), 'piece', 'pieces')}`, ...(S.glass.done ? [] : ['one request'])])),
+  furniture: () => `${word(verified())} table ${plural(verified(), 'piece', 'pieces')}, as built`,
+  glassware: () => `${S.glass.lots.reduce((s, l) => s + l.q, 0)} coupes in two lots`,
+  equipment: () => 'One beverage cooler',
+};
 const wantCount = () => APPS.filter(a => wants[a.id]()).length;
 
 /* ---------- what the frame asks of this app ---------- */
 const HOME = {
-  eyebrow: () => `${DAY} · Object Library`,
+  eyebrow: () => `${DAY} · Asset Manager`,
   head: () => { const n = wantCount(); return n ? `${word(n)} ${plural(n, 'object wants', 'objects want')} you` : 'Every object is in order'; },
   idle: () => ['Touch the rings', 'Seven levels', 'How far each object has come'],
   rings: 'Four rings: how far each object has matured', deck: 'The four objects',
+  below: () => `<div class="sec"><span class="eyebrow">Asset types</span><span class="small">Tap one</span></div>
+    <div class="types">${TYPES.map(t => `<button class="type glass ${t.id === 'pp' ? 'cycle' : ''}" data-a="type" data-t="${t.id}"><span class="lb"><b>${esc(t.n)}</b><span>${esc(SUMMARY[t.id]())}</span></span>${t.id === 'pp' ? '<span class="pill">The cycle</span>' : '<span></span>'}${I.chev}</button>`).join('')}</div>`,
 };
-const ARRIVE = { eyebrow: 'Object Library · Sample', h: 'One record each', body: 'A chair, a glass, a table and a cooler. Every image, model and drawing is a view of one record. Press, hold and slide from any corner.' };
+const ARRIVE = { eyebrow: 'Asset Manager · Sample', h: 'One record each', body: 'A chair, a glass, a table and a cooler, filed by type. Procurement & Product is the cycle where each is bought or made. Press, hold and slide from any corner.' };
 const YOU = {
-  name: 'June L.', role: 'Design lead · sample person', note: 'Sample objects, people and records. Nothing leaves this device.',
+  name: 'June L.', role: 'Asset lead · sample person', note: 'Sample assets, people and records. Nothing leaves this device.',
   grammar: [
     ['Tap a corner', 'Its main action'], ['Hold a corner', 'Every choice, then slide and lift'], ['Flick out of a corner', 'Choose without waiting'],
     ['Double-tap the leaf', 'Back'], ['Pull the top down', 'The top keys come to your thumb'], ['Slide the rail, then pause', 'The object opens'],
-    ['Slide along the ladder', 'Read each level'], ['Swipe a row', 'Right to record, left to leave open'], ['Drag a lot', 'Onto what needs it'],
+    ['Tap a type', 'Everything filed under it'], ['Slide along the ladder', 'Read each level'], ['Swipe a row', 'Right to record, left to leave open'], ['Drag a lot', 'Onto what needs it'],
     ['Hold a long key', 'It fills; lift to commit'], ['Drag from the left edge', 'Back'],
   ],
 };
@@ -231,7 +260,7 @@ const ST = {
 const pill = st => `<span class="pill ${ST[st][1]}">${ST[st][0]}</span>`;
 function aheadHTML(id) {
   const o = O(id), k = ASKS[id]();
-  return `<div class="ahead" data-g="reach"><span class="eyebrow">LiQUID OS · Object record</span>
+  return `<div class="ahead" data-g="reach"><span class="eyebrow">Asset Manager · ${esc(TYPES.find(t => t.id === o.type).n)}</span>
     <h1 class="h1">${esc(k.h)}</h1>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="mono">${esc(o.code)} · Rev ${o.rev}</span>${tag(k.t)}</div></div>`;
 }
@@ -282,21 +311,21 @@ const LENSES = {
     ['QUID', 'Who may change it', ['June L. designs it', 'MA|KR signs the engineering']],
   ],
   glass: o => [
-    ['POCKET OPS', 'Deploy, inspect and maintain', o.lots.map(l => `Lot ${l.id}, ${l.q}: ${LIFE[l.st].toLowerCase()}, ${l.at}`).concat(['Care: hand wash, polish, crate of 24'])],
+    ['POCKET OPS', 'Use and care, day to day', ['Lot A serves the lobby café bar', 'Care: hand wash, polish, crate of 24']],
     ['LAD Studio', 'Place at true scale', ['5.1 in tall, 4.5 in across', 'The simplified mesh sets a table']],
     ['LiQUID OS', 'Buy only what is not owned', [`Replacement: ${money(o.each)} each`, `Owned: ${o.lots.reduce((s, l) => s + l.q, 0)} in two lots`]],
     ['Awareness', 'Communicate', ['The photograph may appear on menus and boards']],
-    ['QUID', 'Who may change it', ['Events asks; Pocket Ops allocates', 'The bar lead moves a lot in service']],
+    ['QUID', 'Who may change it', ['Events asks; the Asset Manager allocates', 'The bar lead moves a lot in service']],
   ],
   table: () => [
     ['MA|KR LUXE', 'Limited editions', ['Edition of 10', `${made()} made, ${verified()} as built`, 'Each piece is its own record']],
     ['PLYMR', 'Engineer and verify the material', ['Composite batch 07', 'The batch record travels with every piece']],
     ['LAD HOME', 'Discover, place and own', ['Reserve or enquire for 06 to 10', 'A placed piece shows its kind of owner only']],
-    ['POCKET OPS', 'Maintain', ['Wipe with a damp cloth; no solvents', 'A loose pin is tightened, not replaced']],
+    ['POCKET OPS', 'Care, day to day', ['Wipe with a damp cloth; no solvents', 'A loose pin is tightened, not replaced']],
     ['QUID', 'Who may change it', ['MA|KR releases the master', 'An owner holds their piece’s record']],
   ],
   cooler: o => [
-    ['POCKET OPS', 'Operate and maintain', [`${o.temp}°F at ${hm(o.read)}`, `Door opened ${o.doors} times since 6:00 AM`, 'Coil cleaning every three months']],
+    ['POCKET OPS', 'Run and care, day to day', [`${o.temp}°F at ${hm(o.read)}`, `Door opened ${o.doors} times since 6:00 AM`, 'Coil cleaning every three months']],
     ['LAD Studio', 'Plan the space', ['30 × 32 × 78 in, door hinged right', 'Four inches clear behind it for air']],
     ['Awareness', 'Make the artwork', ['Door panel 22 × 58 in', 'Planogram: three shelves']],
     ['LiQUID OS', 'Replace like for like', ['The spec on record buys the same model']],
@@ -416,6 +445,14 @@ function openPiece(no) {
     <div class="sh-b">${rows.map(([k, v]) => `<div class="answer"><p>${esc(k)}<small>${esc(v)}</small></p></div>`).join('')}</div>`, `Piece ${two(no)}`);
 }
 
+function openType(tid) {
+  const t = TYPES.find(x => x.id === tid), pp = tid === 'pp';
+  Sheet.open(`<div class="sh-h" data-g="sheet"><span class="eyebrow">Asset type</span><h2 class="h2">${esc(t.n)}</h2>
+    <span class="small">${pp ? 'The cycle. Every asset starts here, bought or made. Once it is checked, it is registered under its type.' : 'Registered assets. Each keeps its own record.'}</span></div>
+    <div class="sh-b">${pp ? `<div class="cyc">${CYCLE.map(c => `<span class="pill">${esc(c)}</span>`).join('')}</div>` : ''}
+      ${MEMBERS[tid]().map(([h, b, tg, oid]) => `<button class="member glass" data-a="openObj" data-o="${oid}"><span class="lb"><b>${esc(h)}</b><span>${esc(b)}</span></span>${tag(tg)}</button>`).join('')}</div>`, t.n);
+}
+
 /* ---------- invite and the lotus ---------- */
 const INVITE = { cap: 'Slide to choose, lift to send', items: () => [{ k: 'maker', l: 'Invite a maker', s: 'MA|KR' }, { k: 'client', l: 'Hand to a client', s: 'LAD HOME' }, { k: 'share', l: 'Share this record', s: 'Link' }],
   pick: (it, e) => { fx.sel(e); toast(it.k === 'maker' ? 'Invite ready for MA|KR. This is a sample, so nothing was sent.' : it.k === 'client' ? 'The client sees only what LAD HOME may show. Sample only.' : 'A link to this record is ready. Sample only.'); } };
@@ -428,11 +465,8 @@ const ASK = {
     [S.glass.n, `Yes, ${money(S.glass.each)} each. Check the ${S.glass.lots.reduce((s, l) => s + l.q, 0)} owned first.`, 'VERIFIED'],
     [S.table.n, `Pieces ${two(made() + 1)} to 10 can be reserved. Each is made to order.`, 'COMMITTED'],
     [S.cooler.n, 'A replacement buys the same model from the spec on record.', 'VERIFIED']] },
-  own: { q: 'What do we own already', a: () => [
-    ...S.glass.lots.map(l => [`Lot ${l.id}: ${l.q} coupes`, `${LIFE[l.st]}, ${l.at}.`, 'VERIFIED']),
-    [`Table piece ${verified() >= 5 ? '05' : '04'}`, verified() >= 5 ? 'In the studio, waiting for a home.' : 'In the studio, on show.', 'VERIFIED'],
-    ['One beverage cooler', 'Market hall, grab-and-go wall.', 'VERIFIED'],
-    ['The chair: none', 'It exists only as a design.', 'COMMITTED']] },
+  own: { q: 'What do we own already', a: () => TYPES.filter(t => t.id !== 'pp').flatMap(t => MEMBERS[t.id]().map(([h, b, tg]) => [`${t.n}: ${h}`, `${b}.`, tg]))
+    .concat([['Procurement & Product: the chair', 'A design only. Nothing owned yet.', 'COMMITTED']]) },
   apart: { q: 'How does each come apart', a: () => [
     [S.chair.n, S.chair.apart ? S.chair.parts.map(p => `${p[0]}: ${p[3].toLowerCase()}`).join('. ') + '.' : 'Not recorded yet. It must be recorded before the chair can be Engineered.', S.chair.apart ? 'COMMITTED' : 'NOT RECORDED'],
     [S.glass.n, 'One piece of crystal. Chipped glasses leave service for glass recycling.', 'COMMITTED'],
@@ -465,6 +499,8 @@ const A_APP = {
     if (r.st === 'rejected') { fx.ok(e); change(d.o, 'The weaver’s license is attached. The cane texture can be used.', () => { r.st = 'ok'; log(d.o, 'Rights evidence attached to the cane texture'); }); }
   },
   piece(d, e) { fx.tap(e); openPiece(+d.no); },
+  type(d, e) { fx.tap(e); openType(d.t); },
+  openObj(d, e) { fx.nav(e); Sheet.close(); setTimeout(() => openApp(d.o), 260); },
   revise(d, e) {
     fx.sel(e);
     change('chair', () => { const o = S.chair, stale = o.reps.filter(r => r.st === 'stale').length, carried = o.reps.filter(r => !r.geo).length;
@@ -486,14 +522,14 @@ const COMMIT = {
   },
   allocate(e) {
     fx.ok(e); const q = S.glass.need.q;
-    change('glass', `${word(q)} coupes allocated from Lot B. Nothing to buy: ${money(q * S.glass.each)} kept.`.replace(/^./, c => c.toUpperCase()), o => {
+    change('glass', `${word(q)} coupes allocated from Lot B. Nothing to buy: ${money(q * S.glass.each)} kept. The request closes.`.replace(/^./, c => c.toUpperCase()), o => {
       const l = o.lots.find(x => x.id === o.pending); l.st = 3; l.at = `${o.need.n}, ${o.need.when}`; o.done = true; o.pending = null;
       log('glass', `Lot ${l.id} allocated to the ${o.need.n.toLowerCase()}`);
     });
   },
   verify(e) {
     fx.ok(e);
-    change('table', 'Piece 05 is as built against Rev 2. It has its own record now.', o => { const p = o.pieces[4]; p.st = 'verified'; p.at = 'The studio, waiting for a home'; log('table', 'Piece 05 verified as built'); });
+    change('table', 'Piece 05 is as built against Rev 2. It moves to Furniture with its own record.', o => { const p = o.pieces[4]; p.st = 'verified'; p.at = 'The studio, waiting for a home'; log('table', 'Piece 05 verified as built'); });
   },
   service(e) {
     fx.ok(e);
