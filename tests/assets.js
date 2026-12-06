@@ -51,7 +51,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } };
     ok(!/!|%/.test(t), `${where}: exclamation mark or percentage`);
     ok(!/\bactually\b|sustainab|regenerat|\bvegan\b|unlock|supercharge|recognis|colour/i.test(t), `${where}: off-voice word`);
     ok(!/\b(pending|in progress|coming soon|deposit|discount)\b|was \$/i.test(t), `${where}: a word the client never reads`);
-    ok(!/\$\d*9(\.\d\d)?(?![\d.])/.test(t), `${where}: a price ending in 9`);
+    ok(!/\$[\d,]*9(\.\d\d)?(?![\d.,])/.test(t), `${where}: a price ending in 9`);
     ok(!/ — |^—$|\.\.(?!\.)/m.test(t), `${where}: a dash for a value or a double period`);
   };
   const targets = async where => {
