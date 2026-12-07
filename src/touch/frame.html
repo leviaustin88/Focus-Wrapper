@@ -287,6 +287,42 @@ img{max-width:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 :root.still *,:root.still *::before,:root.still *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 @media (max-height:700px){.pulse{width:min(100%,200px)}.card{min-height:180px}}
+
+/* ---------- tablet and desktop, in portrait and landscape ----------
+   The whole screen, not a phone in the middle of it. The corner keys keep their corners on a wider margin (34, the
+   next step of the frame's sequence); the rail and the long key keep to the middle. Home lays every card out at once,
+   so the rail marks a card instead of turning to it; in landscape the greeting and the rings stand at the left.
+   Inside a place, its head stays full width and the rest flows into columns. A sheet rises from the bottom in portrait
+   and stands at the right edge in landscape. */
+.hl,.hr{display:contents}
+@media (min-width:700px) and (min-height:560px){
+  :root{--m:34px;--gut:max(var(--m),calc((100% - 1480px) / 2))}
+  body{display:block;place-items:normal;background:var(--flat)}
+  #app{width:auto;max-width:none;height:100%;border-radius:0;box-shadow:none}
+  .scroll{padding-left:var(--gut);padding-right:var(--gut)}
+  .ahead{max-width:900px}
+  .flow{columns:330px auto;column-gap:21px}
+  .flow>*>*,.flow .glass,.flow .sw-row,.flow li{break-inside:avoid}
+  .flow .sec,.flow .eyebrow,.flow h2,.flow h3{break-after:avoid}
+  .k-mid{left:max(calc(var(--m) + 47px),calc(50% - 300px));right:max(calc(var(--m) + 68px),calc(50% - 300px))}
+  #toast{left:max(var(--m),calc(50% - 280px));right:max(var(--m),calc(50% - 280px))}
+  .sheet{left:max(0px,calc(50% - 330px));right:max(0px,calc(50% - 330px));max-height:84%}
+  .pulse{width:min(100%,38vh,360px)}
+  .pulse .ctr b{font-size:34px}
+  .deck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:21px;overflow:visible;margin:34px 0 0;padding:0;perspective:none;scroll-snap-type:none}
+  .deck .card{width:auto;transform:none;min-height:200px}
+  .deck .card.sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 70%,transparent),var(--glass-sh)}
+  #homeBelow{margin-top:13px}
+  #arrive .mid .h1{font-size:62px}
+}
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){
+  #homeScroll{display:grid;grid-template-columns:minmax(300px,5fr) 7fr;column-gap:55px;align-items:start}
+  .hl{display:block;position:sticky;top:0}
+  .hr{display:block;min-width:0}
+  .hl .pulse{margin-top:34px}
+  .deck{margin-top:0}
+  .sheet{left:auto;right:0;top:0;bottom:0;width:min(480px,48%);max-height:none;border-radius:28px 0 0 28px;transform:translate3d(calc(100% + 21px),0,0)}
+}
 </style>
 </head>
 <body>

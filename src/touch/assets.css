@@ -210,3 +210,6 @@
 .lifebar.late i{background:var(--amber-t)}
 .lifeg{display:flex;flex-direction:column;gap:6px}
 .lifeg .lifebar{height:8px;border-radius:4px}
+
+/* tablet and desktop: inside a column the lenses keep to it, rather than reaching for the screen's edges */
+@media (min-width:700px) and (min-height:560px){.flow .lenses{margin:0;padding:2px 0 8px;scroll-padding:0}}

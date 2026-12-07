@@ -395,3 +395,31 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 :root[data-look=ivory]{--flat:#f6f1e7;--bg:radial-gradient(1000px 640px at 84% -8%,rgba(253,249,242,.9) 0,transparent 60%),radial-gradient(900px 600px at -10% 40%,rgba(160,135,82,.12) 0,transparent 60%),#f6f1e7;--ink:#1a1815;--text:#1a1815;--ink2:#4a443b;--ink3:#5e574d;--eyebrow:#5e574d;--line:rgba(160,135,82,.24);--line2:rgba(26,24,21,.3);--glass:rgba(253,249,242,.62);--glass-b:rgba(253,249,242,.85);--glass-sh:inset 0 1px 0 rgba(255,253,248,.9),0 14px 34px -20px rgba(90,70,30,.32);--raised:rgba(253,249,242,.97);--solid:#fdf9f2;--sec:rgba(253,249,242,.8);--sec-b:rgba(160,135,82,.3);--violet:#4b1fa6;--violet-anon:#6b5aa8;--action:linear-gradient(100deg,#6f5a2e,#8a7240 52%,#a08752);--action-ink:#fdf9f2;--action-b:rgba(253,249,242,.45);--action-sh:inset 0 1px 0 rgba(255,255,255,.35),0 12px 26px -12px rgba(138,114,64,.55);--link:#6f5a2e;--blue-ink:#4a6346;--sage:#5d7a58;--sage-bg:rgba(93,122,88,.14);--sage-t:#43593f;--amber:#9a6a12;--amber-bg:rgba(154,106,18,.15);--amber-t:#7a530c;--coral:#b8513e;--coral-bg:rgba(184,81,62,.12);--coral-t:#963f2f;--signal:#3f5f9a;--signal-bg:rgba(63,95,154,.12);--signal-t:#2f4a7d;--neutral-bg:#efe7d8;--neutral-t:#4a443b;--dash:#b5a684;--nacre:linear-gradient(120deg,#efe7d8,#c9b38a,#efe7d8);--pearl:radial-gradient(circle at 34% 30%,#fff 0 9%,#fdf9f2 20%,#efe7d8 48%,#c9b38a 76%,#8a7240 100%);--pearl-sh:0 5px 13px -5px rgba(90,70,30,.5),inset 0 0 0 1px rgba(255,255,255,.5);--leaf-sh:drop-shadow(0 0 .5px rgba(26,24,21,.8)) drop-shadow(0 3px 5px rgba(90,70,30,.28));--scrim:rgba(26,24,21,.32);--toast:#1a1815;--toast-ink:#f6f1e7;--paper:rgba(253,249,242,.6)}
 :root[data-look=beyond] .pw-day,:root[data-look=mariana] .pw-day,:root[data-look=oldmoney] .pw-day{display:none}
 :root[data-look=beyond] .pw-pearl,:root[data-look=mariana] .pw-pearl,:root[data-look=oldmoney] .pw-pearl{display:block}
+
+/* ---------- tablet and desktop, in portrait and landscape ----------
+   The whole screen, not a phone in the middle of it. The corner keys keep their corners on a wider margin; the row
+   between the pearl and the lotus keeps to the middle. What a view lists flows into columns, a phone's width or
+   wider each (the runtime gathers it into .flow). A sheet rises from the bottom in portrait and stands at the right
+   edge in landscape, so the view it came from stays in sight. */
+@media (min-width:700px) and (min-height:560px){
+  :root{--m:34px;--disp:54px;--wmax:1480px;--gut:max(var(--m),calc((100% - var(--wmax)) / 2))}
+  body{display:block;place-items:normal}
+  #shell{width:auto;max-width:none;height:100dvh;border-radius:0;box-shadow:none}
+  .scroll,.top{padding-left:var(--gut);padding-right:var(--gut)}
+  .head{max-width:900px}
+  .flow{columns:330px auto;column-gap:21px}
+  .flow>*>*,.flow .fold>*,.flow tr,.flow li{break-inside:avoid}
+  .flow .eyebrow,.flow h2,.flow h3,.flow .foldh,.flow .seg,.flow .tabs,.flow .gh,.flow .sec-l,.flow .th{break-after:avoid}
+  .flow .tbl,.flow svg{break-inside:avoid}
+  .k-mid{left:max(calc(var(--m) + 47px),calc(50% - 300px));right:max(calc(var(--m) + 68px),calc(50% - 300px))}
+  #toast{left:max(var(--m),calc(50% - 280px));right:max(var(--m),calc(50% - 280px))}
+  .sheet{left:max(0px,calc(50% - 330px));right:max(0px,calc(50% - 330px));max-height:84%}
+  .sh-h{padding-top:26px}
+  .door{padding-left:max(34px,calc(50% - 250px));padding-right:max(34px,calc(50% - 250px))}
+  .door .ring{margin-top:auto}
+}
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){
+  .sheet{left:auto;right:0;top:0;bottom:0;width:min(480px,48%);max-height:none;border-radius:22px 0 0 22px;border:1px solid var(--glass-b);border-right:0;animation:aside .3s ease both}
+  .sheet>:last-child{padding-bottom:calc(var(--sb) + 21px)}
+  @keyframes aside{from{opacity:0;transform:translateX(21px)}}
+}

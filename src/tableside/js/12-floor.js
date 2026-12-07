@@ -124,13 +124,15 @@ TABS.floor = () => {
     ${detail ? `<p class="small" style="margin-top:13px">Solid is yours. A violet ring is a guest with a QUID. A dot means the table needs someone.</p>`
       : `<div class="legend">${LEGEND.map(([k, l]) => `<span><i class="lg ${k}"></i>${l}</span>`).join('')}</div>`}
     <div class="links"><button class="link plain" data-a="planStyle">${detail ? 'Show numbers only' : 'Show states on tables'}</button></div>`;
-  return page(`<div class="scroll" data-scroll="main">
+  const tabs = `<div class="tabs">${[['plan', 'Plan'], ['list', 'List'], ['pace', 'Pace']].map(([k, l]) => `<button data-a="floorView" data-v="${k}" aria-pressed="${view === k}">${l}</button>`).join('')}<span class="sp"></span>
+      <button data-a="mineOnly" aria-pressed="${ui.mineOnly}">${ui.mineOnly ? 'Mine only' : 'Everyone'}</button></div>`;
+  const upNextH = view === 'pace' ? '' : `<div class="gh"><span class="eyebrow">Up next</span><b>within the hour</b></div>
+    ${next || `<div class="empty"><b>Nothing waiting</b>No one at the door, and nothing booked in the next hour.</div>`}`;
+  /* the plan keeps its own layout on a tablet or a computer: large beside the list in landscape, above it in portrait */
+  const plan = view === 'plan';
+  return page(`<div class="scroll" data-scroll="main"${plan ? ' data-flow="none"' : ''}>
     ${head(`${esc(VENUE.name)} · ${serviceLabel()}`, 'Floor', { aside: toSeat ? `${numWord(toSeat)} to seat` : '', sub: `<span class="asof">${st.seatsFree} of ${st.seats} seats open</span>` })}
     ${collideLine()}
-    <div class="tabs">${[['plan', 'Plan'], ['list', 'List'], ['pace', 'Pace']].map(([k, l]) => `<button data-a="floorView" data-v="${k}" aria-pressed="${view === k}">${l}</button>`).join('')}<span class="sp"></span>
-      <button data-a="mineOnly" aria-pressed="${ui.mineOnly}">${ui.mineOnly ? 'Mine only' : 'Everyone'}</button></div>
-    ${body}
-    ${view === 'pace' ? '' : `<div class="gh"><span class="eyebrow">Up next</span><b>within the hour</b></div>
-    ${next || `<div class="empty"><b>Nothing waiting</b>No one at the door, and nothing booked in the next hour.</div>`}`}
+    ${plan ? `<div class="floorwide"><div class="fl-plan">${tabs}${body}</div><div class="fl-next">${upNextH}</div></div>` : `${tabs}${body}${upNextH}`}
   </div>`);
 };

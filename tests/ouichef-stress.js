@@ -2,7 +2,9 @@
 const { chromium, devices } = require('playwright');
 (async () => {
   const b = await chromium.launch();
-  const p = await (await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 })).newPage();
+  /* VIEW=1180x820 runs it at another size, such as a tablet or a desktop; a phone by default */
+  const VIEW = process.env.VIEW && process.env.VIEW.split('x').map(Number);
+  const p = await (await b.newContext(VIEW ? { viewport: { width: VIEW[0], height: VIEW[1] }, hasTouch: true, deviceScaleFactor: 1 } : { ...devices['iPhone 13'], deviceScaleFactor: 1 })).newPage();
   const errs = new Map();
   let last = '', bad = 0;
   p.on('pageerror', e => { const k = e.message + ' @ ' + last; errs.set(k, (errs.get(k) || 0) + 1); });

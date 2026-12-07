@@ -415,6 +415,34 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
 :root[data-look=beyond] .pw-day,:root[data-look=mariana] .pw-day,:root[data-look=oldmoney] .pw-day{display:none}
 :root[data-look=beyond] .pw-pearl,:root[data-look=mariana] .pw-pearl,:root[data-look=oldmoney] .pw-pearl{display:block}
 
+/* ---------- tablet and desktop, in portrait and landscape ----------
+   The whole screen, not a phone in the middle of it. The corner keys keep their corners on a wider margin; the row
+   between the pearl and the lotus keeps to the middle. What a view lists flows into columns, a phone's width or
+   wider each (the runtime gathers it into .flow). A sheet rises from the bottom in portrait and stands at the right
+   edge in landscape, so the view it came from stays in sight. */
+@media (min-width:700px) and (min-height:560px){
+  :root{--m:34px;--disp:54px;--wmax:1480px;--gut:max(var(--m),calc((100% - var(--wmax)) / 2))}
+  body{display:block;place-items:normal}
+  #shell{width:auto;max-width:none;height:100dvh;border-radius:0;box-shadow:none}
+  .scroll,.top{padding-left:var(--gut);padding-right:var(--gut)}
+  .head{max-width:900px}
+  .flow{columns:330px auto;column-gap:21px}
+  .flow>*>*,.flow .fold>*,.flow tr,.flow li{break-inside:avoid}
+  .flow .eyebrow,.flow h2,.flow h3,.flow .foldh,.flow .seg,.flow .tabs,.flow .gh,.flow .sec-l,.flow .th{break-after:avoid}
+  .flow .tbl,.flow svg{break-inside:avoid}
+  .k-mid{left:max(calc(var(--m) + 47px),calc(50% - 300px));right:max(calc(var(--m) + 68px),calc(50% - 300px))}
+  #toast{left:max(var(--m),calc(50% - 280px));right:max(var(--m),calc(50% - 280px))}
+  .sheet{left:max(0px,calc(50% - 330px));right:max(0px,calc(50% - 330px));max-height:84%}
+  .sh-h{padding-top:26px}
+  .door{padding-left:max(34px,calc(50% - 250px));padding-right:max(34px,calc(50% - 250px))}
+  .door .ring{margin-top:auto}
+}
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){
+  .sheet{left:auto;right:0;top:0;bottom:0;width:min(480px,48%);max-height:none;border-radius:22px 0 0 22px;border:1px solid var(--glass-b);border-right:0;animation:aside .3s ease both}
+  .sheet>:last-child{padding-bottom:calc(var(--sb) + 21px)}
+  @keyframes aside{from{opacity:0;transform:translateX(21px)}}
+}
+
 /* ==========================================================================
    OUI CHEF: the kitchen's own pieces. Capacity bars and the hour chart, the recipe map, the resolution
    sequence, the in-room promise. Everything else is the platform's design system (src/platform/styles.css).
@@ -4581,6 +4609,21 @@ function applyLook() {
   document.documentElement.dataset.density = S && S.user ? pref('density') : 'comfortable';
 }
 
+/* Tablet and desktop: what a view lists flows into columns. Its head stays above them, full width. The phone keeps one
+   column, so nothing here runs there. A view can keep one column by marking its scroll data-flow="none". */
+const WIDE = matchMedia('(min-width:700px) and (min-height:560px)');
+function flowWide(root) {
+  root.querySelectorAll('.scroll:not(.inner)').forEach(sc => {
+    if (sc.dataset.flow === 'none' || sc.querySelector(':scope > .flow')) return;
+    const kids = [...sc.children], at = kids.findIndex(k => !k.matches('.head,.top,header'));
+    if (at < 0 || kids.length - at < 2) return;
+    const f = document.createElement('div'); f.className = 'flow';
+    kids.slice(at).forEach(k => f.appendChild(k));
+    sc.appendChild(f);
+  });
+}
+WIDE.addEventListener('change', () => render());
+
 function render() {
   const keep = {};
   document.querySelectorAll('[data-scroll]').forEach(el => keep[el.dataset.scroll] = [el.scrollTop, el.scrollLeft]);
@@ -4589,6 +4632,7 @@ function render() {
   if (!S.user && ui.screen !== 'door') ui.screen = 'door';
   applyLook();
   app.innerHTML = SCREENS[ui.screen]();
+  if (WIDE.matches) flowWide(app);
   const view = SHELL.viewKey();
   if (view !== lastView) { const pg = app.querySelector('.page'); pg && pg.classList.add('enter'); lastView = view; }
   $('#toast').classList.toggle('up', !!app.querySelector('.sumline'));

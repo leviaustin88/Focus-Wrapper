@@ -876,7 +876,7 @@ function coolDown(run) {
   c.t.walkin -= 1; c.rec.push({ m: c.recAt + (c.rec.length + 1) * 3, v: c.t.walkin });
   if (c.t.walkin === 41) { Snd.sel(); H.fire([6, 24, 6], null); }
   if (S.view === 'cold') {
-    const sc = $('#appScroll'), top = sc.scrollTop; sc.innerHTML = APPV.cold(); sc.scrollTop = top;
+    const sc = $('#appScroll'), top = sc.scrollTop; sc.innerHTML = APPV.cold(); flowView(sc); sc.scrollTop = top;
     const m = MID.cold(); if (m !== coldMid) { coldMid = m; paintMid(); }
   }
   refreshHome();

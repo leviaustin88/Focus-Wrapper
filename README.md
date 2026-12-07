@@ -27,7 +27,7 @@ The demo opens mid-service at 7:07 PM and then runs in real time. **Leaf → Res
 
 ## The frame
 
-Four corner keys, placed by the Corner Keys Fibonacci guide, composition E (the golden frame), at phone size.
+Four corner keys, placed by the Corner Keys Fibonacci guide, composition E (the golden frame), at phone size. On a tablet or a desktop they keep the same corners on a 34 margin; see [Tablet and desktop](#tablet-and-desktop).
 
 | Corner | Key | Size | Here it opens |
 |---|---|---|---|
@@ -40,6 +40,27 @@ Four corner keys, placed by the Corner Keys Fibonacci guide, composition E (the 
 - Between pearl and lotus sit the four tabs, or the one primary action of the view.
 - No fifth key. No key leaves its corner.
 - The keys are put away in two places: the door, before anyone has signed in, and the payment screens a guest holds.
+
+## Tablet and desktop
+
+Every app has a tablet and a desktop version, in landscape and in portrait: TABLESIDE, OUI CHEF, F&BI COMMAND, POCKET OPS, Fingertip Home and the Asset Manager. It is the same file. The layout follows the screen.
+
+| Screen | Checked at | Layout |
+|---|---|---|
+| Phone | 390 x 844, and 360, 375 and 430 wide | One column, as designed |
+| Tablet, portrait | 820 x 1180 | Two columns. Sheets rise from the bottom, centered |
+| Tablet, landscape | 1180 x 820 | Three columns. Sheets stand at the right edge |
+| Desktop, landscape | 1440 x 900 | Three columns, up to 1,480 px of content. Sheets stand at the right edge |
+| Desktop, portrait | 1080 x 1920 | Two columns. Sheets rise from the bottom, centered |
+
+- **The line.** At 700 px wide and 560 px tall or more, an app takes the whole screen. Below that it keeps the phone layout, so a phone turned on its side stays a phone.
+- **The corner keys.** They keep their corners, on a 34 margin instead of 21, the next step of the guide's sequence. The row between the pearl and the lotus keeps to the middle, at most 600 wide.
+- **Columns.** A view's head stays full width. What it lists flows into columns, each at least 330 wide, about a phone's width. A row never splits across two columns, and a heading stays with what follows it.
+- **Sheets.** In portrait they rise from the bottom, centered, at most 660 wide. In landscape they stand at the right edge, full height, at most 480 wide, so the view they came from stays in sight.
+- **The door.** One centered column.
+- **TABLESIDE's floor.** The plan keeps its own layout: large, with Up next beside it in landscape and under it in portrait.
+- **Fingertip Home and the Asset Manager.** Home lays every card out at once, two to a row, and the rail marks the card it names instead of turning the deck. In landscape the greeting and the rings stand at the left. Inside a place, its head stays full width and the rest flows into columns. Every gesture works the same way: slide to read, swipe, hold, the left edge and the fans.
+- **Turning the screen.** The view lays itself out again, and an open sheet moves to its new place.
 
 ## TABLESIDE PRO
 
@@ -712,6 +733,8 @@ They need Playwright and the built files.
 - `node tests/fingertip.js` walks Fingertip Home with 138 checks: arrival, each corner key held, flicked and tapped, the pearl's live preview, the rail and its pause, the rings read by touch, swipe rows and undo, the wheel and a batch fired, people dragged to outlets, hold to commit (lifting early does nothing), sheets let go by dragging, edge back, the leaf's double tap, reach, every setting kept, the feel test's switches, every look, three phone sizes, voice and tap targets.
 - `node tests/assets.js` walks the Asset Manager with 359 checks: arrival, the four places and their rings, the asset types (the cycle's steps, what is filed under each type and how that moves, a machine's sheet), Supply (the closed loop read by sliding round it and back to the start, stock counted five ways, sources swiped one step on with undo, recovery), back to the place a record was opened from (by key and by the left edge), the chair's checks with undo, the long key held early and through, files remade and passed, a revision and its undo, the ladder read by sliding, the glass's lots (the one in service refused, the stored one allocated), Cold (the history read by sliding, the door closed and undone, the walk-in coming down, the alarm closed, the freezer's history, the cooler's record from its unit), Probes (retired, adjusted, readings taken again, the log signed), Equipment (machines in order, a sheet's own long key, parts used, a part not yet arrived), every lotus answer tagged, the invite, every look, three phone sizes (each place and each record, the long key's words, every fan inside the screen), voice and tap targets.
 - `node tests/ouichef-stress.js hotel` and `node tests/ouichef-stress.js tower` are random-tap runs of 5,400 actions each across the six seats, auditing the chain, lots, batches, orders, signatures, names in the ledger, the lift plan, the pars, stray values and the frame.
+- `node tests/wide.js` runs every app at a tablet and a desktop, in portrait and landscape, with 1,794 checks: the app fills the screen, the corner keys keep their corners, the middle row keeps to the middle, the door is one centered column, every tab of every seat (on the tablet in landscape) flows into columns with nothing wider than its column or the screen, 44 px targets, sheets at the right edge in landscape and from the bottom in portrait, the touch apps' Home (every card at once, the rail marking a card, the rings at the left in landscape), each place in columns, the fans inside the screen, the gestures in columns (sliding to read, a swipe, the long key, the left edge), and the screen turning and coming back to a phone.
+- `VIEW=1180x820` before `node tests/stress.js`, `node tests/command-stress.js` or `node tests/ouichef-stress.js` runs that random-tap run at another size, such as a tablet or a desktop. A phone is the default.
 
 ## Working on it
 

@@ -101,3 +101,17 @@
 .lg.mine{background:var(--ink);border-color:var(--ink)}.lg.other{background:var(--neutral-bg)}
 .lg.pay{background:var(--amber-bg);border-color:var(--amber)}.lg.dirty{border:1px dotted var(--ink3);background:none}
 .lg.flag{width:8px;height:8px;background:var(--coral);border-color:var(--coral)}
+
+/* tablet and desktop: the plan, large, beside the list in landscape and above it in portrait */
+@media (min-width:700px) and (min-height:560px){
+  .floorwide .plan{margin:13px 0 0}
+  .floorwide .plan svg{max-height:calc(100dvh - 330px);margin:0 auto}
+  .fl-next{columns:330px auto;column-gap:21px}
+  .fl-next>*>*{break-inside:avoid}
+  .fl-next .gh{column-span:all}
+}
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){
+  .floorwide{display:grid;grid-template-columns:minmax(0,3fr) minmax(330px,2fr);gap:0 34px;align-items:start}
+  .fl-next{columns:auto}
+  .fl-next .gh{margin-top:13px}
+}

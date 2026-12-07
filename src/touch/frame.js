@@ -6,11 +6,22 @@
    ========================================================================== */
 const APP = Object.fromEntries(APPS.map(a => [a.id, a]));
 
+/* Tablet and desktop, in portrait and landscape: the whole screen. Inside a place, its head stays full width and the
+   rest flows into columns, a phone's width or wider each. The phone keeps one column, so nothing here runs there. */
+const WIDEQ = matchMedia('(min-width:700px) and (min-height:560px)');
+function flowView(sc) {
+  if (!sc || !WIDEQ.matches || sc.querySelector(':scope > .flow')) return;
+  const kids = [...sc.children], at = kids.findIndex(k => !k.matches('.ahead,.hello,header'));
+  if (at < 0 || kids.length - at < 2) return;
+  const f = document.createElement('div'); f.className = 'flow';
+  kids.slice(at).forEach(k => f.appendChild(k)); sc.appendChild(f);
+}
+
 /* ---------- home: read at the top, act in the lower half ---------- */
 const RADII = [92, 80, 68, 56];
 const C = r => 2 * Math.PI * r;
 function homeHTML() {
-  return `<div class="scroll" id="homeScroll">
+  return `<div class="scroll" id="homeScroll"><div class="hl">
     <div class="hello" data-g="reach">
       <div class="row"><span class="eyebrow">${esc(HOME.eyebrow())}</span><span class="tag">Sample</span></div>
       <h1 class="h1" id="homeH">${esc(HOME.head())}</h1>
@@ -22,11 +33,11 @@ function homeHTML() {
         ${APPS.map(a => `<circle class="head" data-h="${a.id}" r="2.6" fill="${a.c}" stroke="#fff" stroke-opacity=".7" stroke-width=".8" cx="100" cy="8"/>`).join('')}
       </svg>
       <div class="ctr" id="ctr"></div>
-    </div>
+    </div></div><div class="hr">
     <div class="deck" id="deck" aria-label="${esc(HOME.deck)}">${APPS.map((a, i) => cardHTML(a, i)).join('')}</div>
     ${HOME.below ? `<div id="homeBelow">${HOME.below()}</div>` : ''}
     <p class="hint">Hold any corner, slide, lift</p>
-  </div>`;
+  </div></div>`;
 }
 function cardHTML(a, i) {
   const k = ASKS[a.id]();
@@ -72,6 +83,7 @@ function refreshHome() {
 let deckRaf = 0;
 function tiltDeck() {
   const d = $('#deck'); if (!d || vHome.hidden) return;
+  if (WIDEQ.matches) { markCard(S.card); return; }
   const r = d.getBoundingClientRect(), cx = r.left + r.width / 2; let best = 0, bd = 1e9;
   $$('.card', d).forEach((c, i) => {
     const cr = c.getBoundingClientRect(), t = clamp((cr.left + cr.width / 2 - cx) / cr.width, -1, 1);
@@ -80,8 +92,10 @@ function tiltDeck() {
   });
   if (best !== S.card) { S.card = best; setBead(best); if (!railScrub) fx.detent(); }
 }
+const markCard = i => $$('#deck .card').forEach((c, j) => c.classList.toggle('sel', j === i));
 function deckTo(i, smooth = true) {
   const d = $('#deck'); if (!d) return; const c = $$('.card', d)[i]; if (!c) return;
+  if (WIDEQ.matches) { markCard(i); c.scrollIntoView({ block: 'nearest', behavior: smooth && !PREF.still ? 'smooth' : 'auto' }); return; }
   d.scrollTo({ left: c.offsetLeft - parseFloat(getComputedStyle(d).paddingLeft), behavior: smooth && !PREF.still ? 'smooth' : 'auto' });
 }
 
@@ -119,6 +133,7 @@ function openApp(id, fromEl) {
   S.view = id; S.reach = false; setReach(0); vApp.dataset.view = id;
   if (OPEN[id]) OPEN[id]();
   vApp.innerHTML = `<div class="scroll" id="appScroll">${APPV[id]()}</div><div class="edge" data-g="edge" aria-hidden="true" style="position:absolute;left:0;top:0;bottom:0;width:21px;z-index:6;touch-action:none"></div>`;
+  flowView($('#appScroll'));
   const ar = app.getBoundingClientRect();
   if (fromEl) { const r = fromEl.getBoundingClientRect(); vApp.style.setProperty('--fx', `${Math.round(r.left + r.width / 2 - ar.left - ar.width / 2) * .4}px`); vApp.style.setProperty('--fy', `${Math.round(r.top + r.height / 2 - ar.top - ar.height / 2) * .4}px`); }
   else { vApp.style.setProperty('--fx', '0px'); vApp.style.setProperty('--fy', '21px'); }
@@ -128,7 +143,9 @@ function openApp(id, fromEl) {
 }
 function afterApp(id) { if (AFTER[id]) AFTER[id](); }
 const paintBack = () => { const b = $('.k-back'); b.setAttribute('aria-hidden', S.view === 'home'); b.tabIndex = S.view === 'home' ? -1 : 0; };
-function rerenderApp() { if (S.view === 'home') return; const sc = $('#appScroll'), top = sc ? sc.scrollTop : 0; $('#appScroll').innerHTML = APPV[S.view](); $('#appScroll').scrollTop = top; paintMid(); afterApp(S.view); }
+function rerenderApp() { if (S.view === 'home') return; const sc = $('#appScroll'), top = sc ? sc.scrollTop : 0; sc.innerHTML = APPV[S.view](); flowView(sc); sc.scrollTop = top; paintMid(); afterApp(S.view); }
+/* turning the screen, or a window resized across the line, lays the view out again */
+WIDEQ.addEventListener('change', () => { if (S.view === 'home') { refreshHome(); deckTo(S.card, false); } else rerenderApp(); });
 
 /* ---------- reach: pull the frame down so the top keys come to your thumb ---------- */
 const unreach = () => { if (S.reach) { S.reach = false; setReach(0); } };

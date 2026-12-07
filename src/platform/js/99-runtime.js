@@ -12,6 +12,21 @@ function applyLook() {
   document.documentElement.dataset.density = S && S.user ? pref('density') : 'comfortable';
 }
 
+/* Tablet and desktop: what a view lists flows into columns. Its head stays above them, full width. The phone keeps one
+   column, so nothing here runs there. A view can keep one column by marking its scroll data-flow="none". */
+const WIDE = matchMedia('(min-width:700px) and (min-height:560px)');
+function flowWide(root) {
+  root.querySelectorAll('.scroll:not(.inner)').forEach(sc => {
+    if (sc.dataset.flow === 'none' || sc.querySelector(':scope > .flow')) return;
+    const kids = [...sc.children], at = kids.findIndex(k => !k.matches('.head,.top,header'));
+    if (at < 0 || kids.length - at < 2) return;
+    const f = document.createElement('div'); f.className = 'flow';
+    kids.slice(at).forEach(k => f.appendChild(k));
+    sc.appendChild(f);
+  });
+}
+WIDE.addEventListener('change', () => render());
+
 function render() {
   const keep = {};
   document.querySelectorAll('[data-scroll]').forEach(el => keep[el.dataset.scroll] = [el.scrollTop, el.scrollLeft]);
@@ -20,6 +35,7 @@ function render() {
   if (!S.user && ui.screen !== 'door') ui.screen = 'door';
   applyLook();
   app.innerHTML = SCREENS[ui.screen]();
+  if (WIDE.matches) flowWide(app);
   const view = SHELL.viewKey();
   if (view !== lastView) { const pg = app.querySelector('.page'); pg && pg.classList.add('enter'); lastView = view; }
   $('#toast').classList.toggle('up', !!app.querySelector('.sumline'));
