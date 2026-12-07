@@ -109,7 +109,15 @@ function railHTML() {
 const setBead = i => { const r = $('.rail'); if (!r) return; r.querySelector('.bead').style.setProperty('--bi', i); $$('button', r).forEach((b, j) => b.setAttribute('aria-selected', j === i)); };
 const holdHTML = (id, label, ready, full) => `<div class="hold glass" data-g="hold" data-h="${id}" role="button" tabindex="0" aria-disabled="${!ready}" data-full="${esc(full)}" data-label="${esc(label)}">
   <span class="lb">${esc(label)}</span><span class="fill" aria-hidden="true"><span class="lb">${esc(label)}</span></span></div>`;
+/* held sideways on a tablet or a computer, the places stand in a rail at the left edge, each with its icon, so every
+   view keeps its way around. Home first. Navigation, not a key: the four corners stay as they are. */
+function paintNav() {
+  const t = $('#tnav'); if (!t) return;
+  const on = S.view === 'home' ? 'home' : (APP[S.view] ? S.view : S.up);
+  t.innerHTML = [{ id: 'home', name: 'Home', ic: 'home' }, ...APPS].map(a => `<button data-a="tnav" data-id="${a.id}" aria-current="${a.id === on}" style="--c:${a.c || 'var(--ink)'}"><span class="ni">${I[a.ic] || ''}</span><span class="nl">${esc(a.name)}</span></button>`).join('');
+}
 function paintMid() {
+  paintNav();
   mid.innerHTML = S.view === 'home' ? railHTML() : MID[S.view]();
   applyMethod();
 }
@@ -266,6 +274,7 @@ function toast(msg, undo) {
 /* ---------- taps: one table of actions ---------- */
 let leafTaps = 0, leafT = 0;
 const A = {
+  tnav(d, e) { fx.nav(e); if (d.id === 'home') goHome(e); else openApp(d.id); },
   ...A_APP,
   key(d, e, el) {
     const k = el.dataset.k;

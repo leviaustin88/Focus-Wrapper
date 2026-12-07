@@ -23,7 +23,36 @@ function flowWide(root) {
     const f = document.createElement('div'); f.className = 'flow';
     kids.slice(at).forEach(k => f.appendChild(k));
     sc.appendChild(f);
+    panes(sc, f);
   });
+}
+/* A section starts at a heading or a fold; what comes before the first heading (the filters and the list they
+   filter) is the lead pane. The figures that open a view stand beside its head, as a band. */
+function panes(sc, f) {
+  const hd = sc.querySelector(':scope > .head');
+  const lead = [...f.children]; const fi = lead.findIndex(k => k.matches('.figs'));
+  if (hd && fi >= 0 && lead.slice(0, fi).every(k => k.matches('.hs,.cats,.daynav'))) {
+    const band = document.createElement('div'); band.className = 'hband'; sc.insertBefore(band, hd); band.appendChild(hd);
+    const fg = document.createElement('div'); fg.className = 'hfigs'; band.appendChild(fg);
+    fg.appendChild(lead[fi]); if (lead[fi + 1] && lead[fi + 1].matches('p.small')) fg.appendChild(lead[fi + 1]);
+  }
+  /* a plain wrapper that holds headed sections gives them up, so each becomes its own pane */
+  [...f.children].forEach(k => { if (k.matches('div:not([class])') && k.querySelector(':scope > .gh, :scope > .sec-l')) k.replaceWith(...k.children); });
+  const groups = []; let cur = null;
+  [...f.children].forEach(k => {
+    const starts = k.matches('.gh,.sec-l') || (k.matches('.fold') && !(cur && cur.fold));
+    if (!cur || starts) { cur = { els: [], fold: k.matches('.fold') }; groups.push(cur); }
+    cur.els.push(k);
+  });
+  if (groups.length < 2 && !(groups[0] && groups[0].els.length > 6)) return;
+  /* filters and notes with nothing under them yet make a toolbar above the panes, not a pane of their own */
+  const CTRL = '.daynav,.hs,.cats,.search,.tabs,.chips,.callout,.lbls,.seg,p.small';
+  if (groups.length > 1 && groups[0].els.every(e => e.matches(CTRL) || (e.matches('div:not([class])') && e.children.length === 1 && e.firstElementChild.matches(CTRL)))) {
+    const bar = document.createElement('div'); bar.className = 'ptools'; groups.shift().els.forEach(e => bar.appendChild(e)); sc.insertBefore(bar, f);
+  }
+  f.innerHTML = '';
+  groups.forEach(g => { const p = document.createElement('section'); p.className = 'pane'; g.els.forEach(e => p.appendChild(e)); f.appendChild(p); });
+  f.classList.add('panes'); f.dataset.n = groups.length;
 }
 WIDE.addEventListener('change', () => render());
 

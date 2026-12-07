@@ -48,15 +48,22 @@ Every app has a tablet and a desktop version, in landscape and in portrait: TABL
 | Screen | Checked at | Layout |
 |---|---|---|
 | Phone | 390 x 844, and 360, 375 and 430 wide | One column, as designed |
-| Tablet, portrait | 820 x 1180 | Two columns. Sheets rise from the bottom, centered |
-| Tablet, landscape | 1180 x 820 | Three columns. Sheets stand at the right edge |
-| Desktop, landscape | 1440 x 900 | Three columns, up to 1,480 px of content. Sheets stand at the right edge |
-| Desktop, portrait | 1080 x 1920 | Two columns. Sheets rise from the bottom, centered |
+| Tablet, portrait | 820 x 1180 | Two columns. Tabs with icons. Sheets rise from the bottom, centered |
+| Tablet, landscape | 1180 x 820 | The workspace: a rail of icons, panes side by side, an inspector at the right |
+| Desktop, landscape | 1440 x 900 | The workspace, up to 1,480 px of content |
+| Desktop, portrait | 1080 x 1920 | Two columns. Tabs with icons. Sheets rise from the bottom, centered |
 
 - **The line.** At 700 px wide and 560 px tall or more, an app takes the whole screen. Below that it keeps the phone layout, so a phone turned on its side stays a phone.
 - **The corner keys.** They keep their corners, on a 34 margin instead of 21, the next step of the guide's sequence. The row between the pearl and the lotus keeps to the middle, at most 600 wide.
-- **Columns.** A view's head stays full width. What it lists flows into columns, each at least 330 wide, about a phone's width. A row never splits across two columns, and a heading stays with what follows it.
-- **Sheets.** In portrait they rise from the bottom, centered, at most 660 wide. In landscape they stand at the right edge, full height, at most 480 wide, so the view they came from stays in sight.
+- **Held sideways, the workspace.** Landscape is laid out as a desktop tool, not a phone in columns.
+  - **The rail.** The tabs stand at the left edge, between the leaf and the pearl, each with its icon and what waits on it. Every view keeps them, including the ones opened from a tab, such as a check or a recipe. In Fingertip Home and the Asset Manager the rail holds Home and the four places.
+  - **Panes.** A view's sections stand side by side, each in its own glass pane that scrolls on its own. A section starts at a heading or a fold. What comes before the first heading (the filters and the list they filter) is the lead pane.
+  - **The head band.** The figures that open a view stand beside its title.
+  - **The toolbar.** Filters, searches and notes with nothing under them yet sit above the panes, not in a pane of their own.
+  - **The inspector.** A sheet docks at the right, between the top-right key and the lotus, and the panes make room for it. The view stays live beside it: tap another row and the inspector shows that one.
+  - **The corner keys** do not move.
+- **Columns, in portrait.** A view's head stays full width. What it lists flows into columns, each at least 330 wide, about a phone's width. A row never splits across two columns, and a heading stays with what follows it.
+- **Sheets.** In portrait they rise from the bottom, centered, at most 660 wide. In landscape they dock as the inspector, at most 440 wide.
 - **The door.** One centered column.
 - **TABLESIDE's floor.** The plan keeps its own layout: large, with Up next beside it in landscape and under it in portrait.
 - **Fingertip Home and the Asset Manager.** Home lays every card out at once, two to a row, and the rail marks the card it names instead of turning the deck. In landscape the greeting and the rings stand at the left. Inside a place, its head stays full width and the rest flows into columns. Every gesture works the same way: slide to read, swipe, hold, the left edge and the fans.
@@ -733,7 +740,7 @@ They need Playwright and the built files.
 - `node tests/fingertip.js` walks Fingertip Home with 138 checks: arrival, each corner key held, flicked and tapped, the pearl's live preview, the rail and its pause, the rings read by touch, swipe rows and undo, the wheel and a batch fired, people dragged to outlets, hold to commit (lifting early does nothing), sheets let go by dragging, edge back, the leaf's double tap, reach, every setting kept, the feel test's switches, every look, three phone sizes, voice and tap targets.
 - `node tests/assets.js` walks the Asset Manager with 359 checks: arrival, the four places and their rings, the asset types (the cycle's steps, what is filed under each type and how that moves, a machine's sheet), Supply (the closed loop read by sliding round it and back to the start, stock counted five ways, sources swiped one step on with undo, recovery), back to the place a record was opened from (by key and by the left edge), the chair's checks with undo, the long key held early and through, files remade and passed, a revision and its undo, the ladder read by sliding, the glass's lots (the one in service refused, the stored one allocated), Cold (the history read by sliding, the door closed and undone, the walk-in coming down, the alarm closed, the freezer's history, the cooler's record from its unit), Probes (retired, adjusted, readings taken again, the log signed), Equipment (machines in order, a sheet's own long key, parts used, a part not yet arrived), every lotus answer tagged, the invite, every look, three phone sizes (each place and each record, the long key's words, every fan inside the screen), voice and tap targets.
 - `node tests/ouichef-stress.js hotel` and `node tests/ouichef-stress.js tower` are random-tap runs of 5,400 actions each across the six seats, auditing the chain, lots, batches, orders, signatures, names in the ledger, the lift plan, the pars, stray values and the frame.
-- `node tests/wide.js` runs every app at a tablet and a desktop, in portrait and landscape, with 1,794 checks: the app fills the screen, the corner keys keep their corners, the middle row keeps to the middle, the door is one centered column, every tab of every seat (on the tablet in landscape) flows into columns with nothing wider than its column or the screen, 44 px targets, sheets at the right edge in landscape and from the bottom in portrait, the touch apps' Home (every card at once, the rail marking a card, the rings at the left in landscape), each place in columns, the fans inside the screen, the gestures in columns (sliding to read, a swipe, the long key, the left edge), and the screen turning and coming back to a phone.
+- `node tests/wide.js` runs every app at a tablet and a desktop, in portrait and landscape, with 1,850 checks: the app fills the screen, the corner keys keep their corners, the middle row keeps to the middle, the door is one centered column, every tab of every seat (on the tablet in landscape) flows into columns with nothing wider than its column or the screen, 44 px targets, held sideways the rail of tab icons at the left edge, panes side by side and the sheet docked as an inspector, in portrait sheets from the bottom, the touch apps' Home (every card at once, the rail marking a card, the rings at the left in landscape), each place in columns, the fans inside the screen, the gestures in columns (sliding to read, a swipe, the long key, the left edge), and the screen turning and coming back to a phone.
 - `VIEW=1180x820` before `node tests/stress.js`, `node tests/command-stress.js` or `node tests/ouichef-stress.js` runs that random-tap run at another size, such as a tablet or a desktop. A phone is the default.
 
 ## Working on it

@@ -419,7 +419,45 @@ textarea.field{height:auto;padding:13px 21px;border-radius:18px;resize:none;line
   .door .ring{margin-top:auto}
 }
 @media (min-width:700px) and (min-height:560px) and (orientation:landscape){
-  .sheet{left:auto;right:0;top:0;bottom:0;width:min(480px,48%);max-height:none;border-radius:22px 0 0 22px;border:1px solid var(--glass-b);border-right:0;animation:aside .3s ease both}
-  .sheet>:last-child{padding-bottom:calc(var(--sb) + 21px)}
   @keyframes aside{from{opacity:0;transform:translateX(21px)}}
+
+  /* the workspace. The rail at the left edge carries the tabs with their icons; the view's sections stand side by side
+     as panes, each scrolling on its own; the figures sit beside the title; a sheet docks at the right as an inspector,
+     between the invite key and the lotus, and the panes make room for it. The four corner keys do not move. */
+  :root{--rail:76px}
+  .k-mid.has-nav,.railnav{display:block;position:absolute;left:calc(var(--m) - 21px);right:auto;top:50%;bottom:auto;width:var(--rail);height:auto;transform:translateY(-50%);pointer-events:auto}
+  .k-mid.has-nav .nav,.railnav .nav{flex-direction:column;gap:8px}
+  .k-mid.has-nav .nav button,.railnav .nav button{flex:none;width:var(--rail);height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:21px;line-height:1;letter-spacing:.16em;font-size:9px;border:1px solid transparent}
+  .k-mid.has-nav .nav button[aria-current=true],.railnav .nav button[aria-current=true]{background:var(--glass);border-color:var(--glass-b);box-shadow:var(--glass-sh)}
+  .k-mid.has-nav .nav button::before,.railnav .nav button::before{display:none}
+  .k-mid.has-nav .nav sup,.railnav .nav sup{position:absolute;top:9px;left:calc(50% + 9px);margin:0;font-size:9px;line-height:1;vertical-align:0}
+  .scroll,.top{padding-left:max(calc(var(--m) + var(--rail) + 13px),var(--gut))}
+  .scroll:has(>.flow.panes){overflow:hidden;display:flex;flex-direction:column;padding-bottom:calc(var(--sb) + 89px);-webkit-mask-image:none;mask-image:none}
+  #app:has(.sumline) .scroll:has(>.flow.panes){padding-bottom:calc(var(--sb) + 123px)}
+  .flow.panes{columns:auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(300px,1fr);gap:21px;flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+  .pane{min-height:0;max-height:100%;align-self:start;overflow-y:auto;scrollbar-width:thin;background:var(--glass);border:1px solid var(--glass-b);box-shadow:var(--glass-sh);border-radius:21px;padding:8px 21px 21px}
+  .ptools{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 21px;margin-bottom:13px}
+  .ptools>*{margin-top:0;margin-bottom:0;max-width:100%}
+  .ptools .search{flex:0 1 420px}
+  .ptools .callout{flex:1 1 100%}
+  .pane>.gh:first-child,.pane>.sec-l:first-child{margin-top:8px}
+  .pane>.fold:first-child{margin-top:0}
+  .hband{display:flex;align-items:flex-end;justify-content:space-between;gap:34px;margin-bottom:21px;flex:none}
+  .hband .head{margin-bottom:0;flex:1 1 auto}
+  .hfigs{flex:0 1 560px}
+  .hfigs .figs{margin:0}
+  #sheet{pointer-events:none}
+  #sheet .scrim{display:none}
+  #sheet.open .sheet{pointer-events:auto}
+  .sheet{left:auto;right:var(--m);top:calc(var(--st) + 76px);bottom:calc(var(--sb) + 89px);width:min(440px,40%);max-height:none;border-radius:22px;border:1px solid var(--glass-b);animation:aside .3s ease both}
+  #shell:has(#sheet.open) .scroll{padding-right:calc(var(--m) + min(440px,40%) + 21px)}
+}
+/* the tab icons show only on a wide screen; the phone keeps its row of words */
+.nav .ni{display:none}
+.railnav{display:none}
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){.nav .ni,.railnav{display:block}.nav .ni svg{width:22px;height:22px;display:block}}
+@media (min-width:700px) and (min-height:560px) and (orientation:portrait){
+  .k-mid .nav button{height:55px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;line-height:1}
+  .k-mid .nav .ni{display:block}.k-mid .nav .ni svg{width:21px;height:21px;display:block}
+  .k-mid .nav button[aria-current=true]::before{bottom:2px}
 }

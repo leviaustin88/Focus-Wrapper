@@ -4,7 +4,8 @@
    Each size: the app fills the screen; the corner keys keep their corners; the row between the pearl and the lotus
    keeps to the middle; the door is one centered column; every view flows into two columns or more, and nothing in a
    column is wider than it; nothing is wider than the screen; every target is 44 px or more; sheets rise from the
-   bottom in portrait and stand at the right edge in landscape. The touch apps: Home lays every card out at once, the
+   bottom in portrait and dock at the right as an inspector in landscape, where the tabs stand in a rail of icons at
+   the left edge and a view's sections stand side by side as panes. The touch apps: Home lays every card out at once, the
    rail marks a card, the greeting and rings stand at the left in landscape, each place flows into columns, the fans
    sit inside the screen, and the gestures (slide to read, swipe, hold, the edge) work there too. Then the screen
    turns, and comes back to a phone, which keeps its one column.
@@ -26,6 +27,16 @@ function audit(scope) {
   const flows = [...document.querySelectorAll('.flow')].filter(vis);
   out.flow = flows.length > 0;
   flows.forEach(f => {
+    /* held sideways a view stands in panes, side by side: each pane is a column, and nothing in it is wider than it */
+    if (f.classList.contains('panes')) {
+      out.cols = Math.max(out.cols, f.children.length);
+      f.querySelectorAll('.pane *').forEach(e => {
+        if (!vis(e) || e.closest('.hs,[class*=strip],[class*=chips],.lenses,svg,.deck')) return;
+        const pw = e.closest('.pane').clientWidth, w = Math.max(0, ...[...e.getClientRects()].map(r => r.width));
+        if (w > pw + 2) out.spill.push(`${e.tagName}.${String(e.className).split(' ')[0]} ${Math.round(w)}>${Math.round(pw)}`);
+      });
+      return;
+    }
     const W = f.clientWidth, cols = Math.max(1, Math.floor((W + 21) / 351)), cw = (W - (cols - 1) * 21) / cols;
     out.cols = Math.max(out.cols, cols);
     f.querySelectorAll('*').forEach(e => {
@@ -49,7 +60,8 @@ function audit(scope) {
 /* where the corner keys and the middle row stand */
 function corners() {
   const r = s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { l: b.left, r: innerWidth - b.right, t: b.top, b: innerHeight - b.bottom, w: b.width, cx: b.left + b.width / 2 }; };
-  return { leaf: r('.k-leaf'), invite: r('.k-invite'), pearl: r('.k-pearl'), lotus: r('.k-lotus'), mid: r('.k-mid'), W: innerWidth, H: innerHeight };
+  const navs = [...document.querySelectorAll('.k-mid.has-nav .nav button,.railnav .nav button,.tnav button')].filter(e => e.getClientRects().length);
+  return { nav: r('.k-mid.has-nav') || r('.railnav') || r('.tnav'), navIcons: navs.length && navs.every(e => e.querySelector('.ni svg') && e.querySelector('.ni svg').getBoundingClientRect().width >= 20), navN: navs.length, leaf: r('.k-leaf'), invite: r('.k-invite'), pearl: r('.k-pearl'), lotus: r('.k-lotus'), mid: r('.k-mid'), W: innerWidth, H: innerHeight };
 }
 function sheetBox() { const s = document.querySelector('#sheet.open .sheet'); if (!s) return null; const b = s.getBoundingClientRect(); return { l: b.left, r: innerWidth - b.right, t: b.top, b: innerHeight - b.bottom, w: b.width, h: b.height, W: innerWidth, H: innerHeight }; }
 
@@ -66,12 +78,16 @@ const keysAt = (where, k, m) => {
   ok(k.invite && Math.abs(k.invite.r - m) < 2 && k.invite.t < 80, `${where}: the top-right key keeps its corner`);
   ok(k.pearl && Math.abs(k.pearl.l - m) < 2 && k.pearl.b < 80, `${where}: the pearl keeps the bottom-left corner`);
   ok(k.lotus && Math.abs(k.lotus.r - m) < 2 && k.lotus.b < 80, `${where}: the lotus keeps the bottom-right corner`);
-  ok(k.mid && k.mid.w <= 601 && Math.abs(k.mid.cx - k.W / 2) < 30, `${where}: the middle row keeps to the middle (${k.mid && Math.round(k.mid.w)} wide)`);
+  if (k.W > k.H && k.nav) {
+    ok(k.nav.l < m && k.nav.w <= 80 && Math.abs(k.nav.t - k.nav.b) < 30, `${where}: held sideways, the tabs stand in a rail at the left edge, between the leaf and the pearl`);
+    ok(k.navIcons && k.navN >= 4, `${where}: every tab in the rail has its icon (${k.navN} tabs)`);
+    ok(k.nav.t > k.leaf.t + 34 && k.nav.b > k.pearl.b + 34, `${where}: the rail clears the leaf and the pearl`);
+  } else ok(k.mid && k.mid.w <= 601 && Math.abs(k.mid.cx - k.W / 2) < 30, `${where}: the middle row keeps to the middle (${k.mid && Math.round(k.mid.w)} wide)`);
 };
 const sheetAt = (where, s, land) => {
   ok(!!s, `${where}: a sheet opens`);
   if (!s) return;
-  if (land) ok(s.r < 1 && s.t < 1 && s.b < 1 && s.w <= 481 && s.w < s.W * .5, `${where}: in landscape the sheet stands at the right edge, full height (${Math.round(s.w)} wide)`);
+  if (land) ok(Math.abs(s.r - 34) < 2 && s.t >= 70 && s.b >= 85 && s.w <= 441 && s.w < s.W * .45, `${where}: in landscape the sheet docks at the right as an inspector, between the top-right key and the lotus (${Math.round(s.w)} wide)`);
   else ok(s.b < 1 && s.w <= 661 && Math.abs(s.l - s.r) < 2, `${where}: in portrait the sheet rises from the bottom, centered (${Math.round(s.w)} wide)`);
 };
 

@@ -150,7 +150,7 @@ SHEETS.quid = () => {
     const g = guestByQuid(v), p = DIRECTORY[v];
     msg = `${chk.why}. ${g ? esc(g.name) + ', in your guest book.' : p ? esc(p.name) + ', first visit here.' : 'Resolves at the id layer.'}`;
   }
-  const title = { identify: 'Their QUID', find: 'Find by QUID', nr: 'Guest QUID', wl: 'Guest QUID', seat: `QUID for seat ${sh.seat}` }[sh.mode];
+  const title = { identify: 'Their QUID', find: 'Find by QUID', nr: 'Guest QUID', wl: 'Guest QUID', door: 'Their QUID, at the door', pay: 'Pay with QUID', seat: `QUID for seat ${sh.seat}` }[sh.mode] || 'Their QUID';
   const keysL = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'];
   return sheetHead(title, msg, sh.mode === 'identify' ? 'The person’s act' : '') + `
   <div class="sh-b">

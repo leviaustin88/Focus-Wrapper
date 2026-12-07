@@ -66,10 +66,10 @@ const SRC_NEXT = ['Next: name the brand', 'Next: name the supplier', 'Next: atta
 
 /* ---------- the four places on the rail, and the records that open from them ---------- */
 const APPS = [
-  { id: 'supply', app: 'The closed loop', name: 'Supply', c: 'var(--c1)' },
-  { id: 'cold', app: 'Refrigeration', name: 'Cold', c: 'var(--c2)' },
-  { id: 'probes', app: 'Thermometers', name: 'Probes', c: 'var(--c3)' },
-  { id: 'equip', app: 'Machines', name: 'Equipment', c: 'var(--c4)' },
+  { id: 'supply', app: 'The closed loop', name: 'Supply', c: 'var(--c1)', ic: 'loop' },
+  { id: 'cold', app: 'Refrigeration', name: 'Cold', c: 'var(--c2)', ic: 'snow' },
+  { id: 'probes', app: 'Thermometers', name: 'Probes', c: 'var(--c3)', ic: 'probe' },
+  { id: 'equip', app: 'Machines', name: 'Equipment', c: 'var(--c4)', ic: 'gear' },
 ];
 const RECS = ['chair', 'glass', 'table', 'cooler'];
 

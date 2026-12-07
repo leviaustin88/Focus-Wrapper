@@ -11,10 +11,10 @@ const T0 = Date.now(), START = 11 * 60 + 42, LUNCH_END = 13 * 60 + 30;
 const nowMin = () => START + (Date.now() - T0) / 60000;
 const DAY = new Date().toLocaleDateString('en-US', { weekday: 'long' });
 const APPS = [
-  { id: 'floor', app: 'TABLESIDE', name: 'Floor', c: 'var(--c1)' },
-  { id: 'kitchen', app: 'OUI CHEF', name: 'Kitchen', c: 'var(--c2)' },
-  { id: 'building', app: 'F&BI COMMAND', name: 'Building', c: 'var(--c3)' },
-  { id: 'tomorrow', app: 'POCKET OPS', name: 'Tomorrow', c: 'var(--c4)' },
+  { id: 'floor', app: 'TABLESIDE', name: 'Floor', c: 'var(--c1)', ic: 'floor' },
+  { id: 'kitchen', app: 'OUI CHEF', name: 'Kitchen', c: 'var(--c2)', ic: 'pot' },
+  { id: 'building', app: 'F&BI COMMAND', name: 'Building', c: 'var(--c3)', ic: 'store' },
+  { id: 'tomorrow', app: 'POCKET OPS', name: 'Tomorrow', c: 'var(--c4)', ic: 'clock' },
 ];
 const S = {
   view: 'home', card: 0, reach: false,

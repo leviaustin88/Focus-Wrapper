@@ -49,13 +49,19 @@ const numWord = n => NUMW[n] || String(n);
    Leaf opens the house (Lilli OS). The top-right key is the app's one way in. The pearl is you. The lotus answers.
    Never a fifth key, and no key leaves its corner. The row between pearl and lotus carries the tabs or the one
    primary action of the view.                                                                                   */
+/* Tablet or computer held sideways: the tabs stand in a rail at the left edge, each with its icon, between the leaf and
+   the pearl, so every view keeps its way around. The rail is navigation, not a key: the four corners stay as they are. */
+const NAV_ICON = { book: 'book', floor: 'floor', guests: 'guests', checks: 'receipt', today: 'sun', make: 'pot', recipes: 'recipe', stock: 'box',
+  outlets: 'store', labor: 'guests', menu: 'list', ready: 'clock', proof: 'shield', kits: 'box', learn: 'cap' };
+const withIcons = html => html.replace(/(<button data-a="tab" data-t="(\w+)"[^>]*>)([\s\S]*?)<\/button>/g, (m, open, k, label) => `${open}<span class="ni">${I[NAV_ICON[k]] || ''}</span><span class="nl">${label}</span></button>`);
 function keys(o = {}) {
   return `<div class="keys">
+    ${o.mid === undefined ? '' : `<nav class="railnav" aria-label="Sections">${withIcons(navBar())}</nav>`}
     <button class="k-leaf" data-a="os" aria-label="The house"><img src="${BRAND.leaf}" alt=""></button>
     ${o.back ? `<button class="k-back" data-a="${o.back[1]}">‹ ${o.back[0]}</button>` : ''}
     <button class="k-invite" data-a="${SHELL.corner[0]}">${SHELL.corner[1]}</button>
     <button class="k-pearl" data-a="you" aria-label="You, ${esc(me().name)}"></button>
-    <div class="k-mid">${o.mid ?? navBar()}</div>
+    <div class="k-mid${o.mid === undefined ? ' has-nav' : ''}">${o.mid ?? withIcons(navBar())}</div>
     ${o.sum ? `<div class="sumline">${o.sum}</div>` : ''}
     <button class="k-lotus" data-a="ask" aria-label="${SHELL.ask}">${LOTUS}</button>
   </div>`;
